@@ -1,14 +1,29 @@
 import type { ReactNode } from "react";
 import { Check, LockKeyhole } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
+import { useHousehold } from "../household/HouseholdContext";
 import { CalendarConnectionPanel } from "./CalendarConnectionPanel";
 import { useGoogleCalendar } from "./GoogleCalendarContext";
 
 export function CalendarSetupBoundary({ children }: { children: ReactNode }) {
   const { status, user } = useAuth();
+  const { state: householdState, error: householdError, refresh: refreshHousehold } = useHousehold();
   const { connection, state } = useGoogleCalendar();
 
   if (status === "unconfigured") return children;
+  if (householdState === "error") {
+    return (
+      <main className="setup-screen">
+        <section className="setup-card">
+          <img src="/planner-mark.svg" alt="" />
+          <p className="section-eyebrow">Household setup</p>
+          <h1>We couldn’t load your household</h1>
+          <p className="settings-error" role="alert">{householdError}</p>
+          <button onClick={() => void refreshHousehold()} type="button">Try again</button>
+        </section>
+      </main>
+    );
+  }
   if (state === "ready" && connection?.connected && connection.defaultCalendarId) {
     return children;
   }

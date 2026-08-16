@@ -1,8 +1,11 @@
 import { useMemo, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { profiles } from "../../data/fixtures";
+import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import type { PlannerEvent, ProfileId } from "../../data/fixtures";
+import { createGoogleCalendarEvent, setGoogleCalendarEventColour } from "../../integrations/googleCalendar";
+import { useAuth } from "../auth/AuthContext";
+import { useHousehold } from "../household/HouseholdContext";
+import { profileOrHousehold, tintForColour, usePlannerProfiles } from "../household/profilePresentation";
 import { useGoogleCalendarEvents } from "./calendarEvents";
 
 type CalendarView = "day" | "week" | "month";
@@ -11,7 +14,6 @@ const START_HOUR = 0;
 const END_HOUR = 24;
 const HOUR_HEIGHT = 56;
 const TIMELINE_HEIGHT = (END_HOUR - START_HOUR) * HOUR_HEIGHT;
-const memberIds: ProfileId[] = ["martin", "anna", "max"];
 const hourMarkers = Array.from(
   { length: END_HOUR - START_HOUR + 1 },
   (_, index) => START_HOUR + index,
@@ -111,7 +113,8 @@ function eventPosition(event: PlannerEvent): CSSProperties {
 }
 
 function ProfileAvatar({ id, small = false }: { id: ProfileId; small?: boolean }) {
-  const profile = profiles[id];
+  const { byId } = usePlannerProfiles();
+  const profile = profileOrHousehold(byId, id);
   return (
     <span
       aria-label={profile.name}
@@ -124,41 +127,50 @@ function ProfileAvatar({ id, small = false }: { id: ProfileId; small?: boolean }
   );
 }
 
-function CalendarEventBlock({ event, accentId }: { event: PlannerEvent; accentId?: ProfileId }) {
-  const accent = profiles[
-    event.profiles.includes("family") ? "family" : (accentId ?? event.profiles[0] ?? "family")
-  ];
+function CalendarEventBlock({ event, accentId, onSelect }: { event: PlannerEvent; accentId?: ProfileId; onSelect?: (event: PlannerEvent) => void }) {
+  const { byId } = usePlannerProfiles();
+  const accent = profileOrHousehold(
+    byId,
+    event.profiles.includes("family") ? "family" : (accentId ?? event.profiles[0]),
+  );
   const position = eventPosition(event);
   const compact = Number(position.height) < 50;
+  const colour = event.colour ?? accent.colour;
 
   return (
-    <article
+    <button
       aria-label={`${event.title}, ${event.start} to ${event.end}`}
       className={`calendar-event-block${compact ? " compact" : ""}`}
+      onClick={() => onSelect?.(event)}
       style={{
         ...position,
-        backgroundColor: accent.tint,
-        borderLeftColor: accent.colour,
-        color: accent.colour,
+        backgroundColor: event.colour ? tintForColour(event.colour) : accent.tint,
+        borderLeftColor: colour,
+        color: colour,
       }}
       title={event.location ? `${event.title} · ${event.location}` : event.title}
+      type="button"
     >
       <strong>{event.title}</strong>
       <span>{event.start}</span>
-    </article>
+    </button>
   );
 }
 
-function AllDayEvent({ event }: { event: PlannerEvent }) {
-  const accent = profiles[event.profiles[0] ?? "family"];
+function AllDayEvent({ event, onSelect }: { event: PlannerEvent; onSelect?: (event: PlannerEvent) => void }) {
+  const { byId } = usePlannerProfiles();
+  const accent = profileOrHousehold(byId, event.profiles[0]);
+  const colour = event.colour ?? accent.colour;
   return (
-    <span
+    <button
       className="calendar-all-day-event"
-      style={{ backgroundColor: accent.tint, borderLeftColor: accent.colour, color: accent.colour }}
+      onClick={() => onSelect?.(event)}
+      style={{ backgroundColor: event.colour ? tintForColour(event.colour) : accent.tint, borderLeftColor: colour, color: colour }}
       title={event.title}
+      type="button"
     >
       {event.title}
-    </span>
+    </button>
   );
 }
 
@@ -190,11 +202,14 @@ function TimeColumn({ children }: { children: ReactNode }) {
   );
 }
 
-function DayView({ selectedDate, week, events }: {
+function DayView({ selectedDate, week, events, onSelectEvent }: {
   selectedDate: string;
   week: ReturnType<typeof weekFor>;
   events: PlannerEvent[];
+  onSelectEvent?: (event: PlannerEvent) => void;
 }) {
+  const { members, byId } = usePlannerProfiles();
+  const memberIds = members.map((profile) => profile.id);
   const day = week.find((candidate) => candidate.date === selectedDate) ?? week[0];
   const dayEvents = events.filter((event) => event.date === selectedDate);
   const allDayEvents = dayEvents.filter((event) => event.allDay);
@@ -215,7 +230,7 @@ function DayView({ selectedDate, week, events }: {
             {memberIds.map((id) => (
               <div className="calendar-member-heading" key={id}>
                 <ProfileAvatar id={id} />
-                <strong>{profiles[id].name}</strong>
+                <strong>{profileOrHousehold(byId, id).name}</strong>
               </div>
             ))}
           </div>
@@ -225,8 +240,8 @@ function DayView({ selectedDate, week, events }: {
               {memberIds.map((id) => (
                 <div key={id}>
                   {allDayEvents
-                    .filter((event) => event.profiles.includes(id) || event.profiles.includes("family"))
-                    .map((event) => <AllDayEvent event={event} key={`${id}-${event.id}`} />)}
+                    .filter((event) => event.profiles.length === 0 || event.profiles.includes(id) || event.profiles.includes("family"))
+                    .map((event) => <AllDayEvent event={event} key={`${id}-${event.id}`} onSelect={onSelectEvent} />)}
                 </div>
               ))}
             </div>
@@ -237,9 +252,9 @@ function DayView({ selectedDate, week, events }: {
               <TimeColumn key={id}>
                 {dayEvents
                   .filter((event) => !event.allDay)
-                  .filter((event) => event.profiles.includes(id) || event.profiles.includes("family"))
+                  .filter((event) => event.profiles.length === 0 || event.profiles.includes(id) || event.profiles.includes("family"))
                   .map((event) => (
-                    <CalendarEventBlock accentId={id} event={event} key={`${id}-${event.id}`} />
+                    <CalendarEventBlock accentId={id} event={event} key={`${id}-${event.id}`} onSelect={onSelectEvent} />
                   ))}
               </TimeColumn>
             ))}
@@ -250,7 +265,7 @@ function DayView({ selectedDate, week, events }: {
   );
 }
 
-function WeekView({ week, events }: { week: ReturnType<typeof weekFor>; events: PlannerEvent[] }) {
+function WeekView({ week, events, onSelectEvent }: { week: ReturnType<typeof weekFor>; events: PlannerEvent[]; onSelectEvent?: (event: PlannerEvent) => void }) {
   const weekEvents = events.filter((event) => week.some((day) => day.date === event.date));
   const allDayEvents = weekEvents.filter((event) => event.allDay);
   const weekLabel = `${week[0].number}–${new Intl.DateTimeFormat("en-AU", {
@@ -286,7 +301,7 @@ function WeekView({ week, events }: { week: ReturnType<typeof weekFor>; events: 
                 <div key={day.date}>
                   {allDayEvents
                     .filter((event) => event.date === day.date)
-                    .map((event) => <AllDayEvent event={event} key={event.id} />)}
+                    .map((event) => <AllDayEvent event={event} key={event.id} onSelect={onSelectEvent} />)}
                 </div>
               ))}
             </div>
@@ -297,7 +312,7 @@ function WeekView({ week, events }: { week: ReturnType<typeof weekFor>; events: 
               <TimeColumn key={day.date}>
                 {weekEvents
                   .filter((event) => !event.allDay && event.date === day.date)
-                  .map((event) => <CalendarEventBlock event={event} key={event.id} />)}
+                  .map((event) => <CalendarEventBlock event={event} key={event.id} onSelect={onSelectEvent} />)}
               </TimeColumn>
             ))}
           </div>
@@ -313,6 +328,7 @@ function MonthView({ cursorDate, monthDays, events, onSelectDate }: {
   events: PlannerEvent[];
   onSelectDate: (date: string) => void;
 }) {
+  const { byId } = usePlannerProfiles();
   const today = dateKey(new Date());
   const monthLabel = new Intl.DateTimeFormat("en-AU", { month: "long", year: "numeric" }).format(
     cursorDate,
@@ -347,12 +363,12 @@ function MonthView({ cursorDate, monthDays, events, onSelectDate }: {
                 <time dateTime={day.date}>{day.dayNumber}</time>
                 <div className="month-events">
                   {dayEvents.slice(0, 3).map((event) => {
-                    const accent = profiles[event.profiles[0] ?? "family"];
+                    const accent = profileOrHousehold(byId, event.profiles[0]);
                     return (
                       <div
                         className="month-event"
                         key={event.id}
-                        style={{ borderLeftColor: accent.colour }}
+                        style={{ borderLeftColor: event.colour ?? accent.colour }}
                         title={`${event.allDay ? "All day" : event.start} · ${event.title}`}
                       >
                         {event.title}
@@ -370,13 +386,148 @@ function MonthView({ cursorDate, monthDays, events, onSelectDate }: {
   );
 }
 
+function EventColourDialog({ event, onClose, onSaved }: {
+  event: PlannerEvent;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const { household, profiles } = useHousehold();
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const colours = [...new Set([...profiles.map((profile) => profile.colour), "#8a6929", "#a44735"])]
+    .slice(0, 8);
+
+  const save = (colour: string | null) => {
+    if (!household) return;
+    setSaving(true);
+    setError(null);
+    void setGoogleCalendarEventColour(household.id, event.sourceId ?? event.id, colour)
+      .then(() => {
+        onSaved();
+        onClose();
+      })
+      .catch(() => setError("The local colour override could not be saved."))
+      .finally(() => setSaving(false));
+  };
+
+  return (
+    <div className="event-dialog-backdrop" role="presentation">
+      <section aria-label="Event display options" aria-modal="true" className="event-dialog event-colour-dialog" role="dialog">
+        <div className="event-dialog-heading">
+          <div><p className="section-eyebrow">Local planner override</p><h3>{event.title}</h3></div>
+          <button aria-label="Close event options" onClick={onClose} type="button"><X size={19} aria-hidden="true" /></button>
+        </div>
+        <p>Choose a colour for this planner only. The Google Calendar event itself is unchanged.</p>
+        <div className="event-colour-options">
+          {colours.map((colour) => (
+            <button
+              aria-label={`Use colour ${colour}`}
+              disabled={saving}
+              key={colour}
+              onClick={() => save(colour)}
+              style={{ backgroundColor: colour }}
+              type="button"
+            />
+          ))}
+        </div>
+        {error ? <p className="settings-error" role="alert">{error}</p> : null}
+        <div className="event-dialog-actions">
+          <button className="secondary-button" disabled={saving || !event.colour} onClick={() => save(null)} type="button">Use assigned profile colour</button>
+          {event.htmlLink ? <a href={event.htmlLink} rel="noreferrer" target="_blank">Open in Google Calendar</a> : null}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function CreateEventDialog({
+  selectedDate,
+  onClose,
+  onCreated,
+}: {
+  selectedDate: string;
+  onClose: () => void;
+  onCreated: () => void;
+}) {
+  const { household, profiles } = useHousehold();
+  const [title, setTitle] = useState("");
+  const [date, setDate] = useState(selectedDate);
+  const [startTime, setStartTime] = useState("09:00");
+  const [endTime, setEndTime] = useState("10:00");
+  const [location, setLocation] = useState("");
+  const [allDay, setAllDay] = useState(false);
+  const [profileIds, setProfileIds] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  return (
+    <div className="event-dialog-backdrop" role="presentation">
+      <section aria-label="Create calendar event" aria-modal="true" className="event-dialog" role="dialog">
+        <div className="event-dialog-heading">
+          <div><p className="section-eyebrow">Google Calendar</p><h3>Add event</h3></div>
+          <button aria-label="Close event form" onClick={onClose} type="button"><X size={19} aria-hidden="true" /></button>
+        </div>
+        <form onSubmit={(event) => {
+          event.preventDefault();
+          if (!household) return;
+          setSaving(true);
+          setError(null);
+          const start = allDay ? date : new Date(`${date}T${startTime}`).toISOString();
+          const end = allDay
+            ? dateKey(addDays(dateFromKey(date), 1))
+            : new Date(`${date}T${endTime}`).toISOString();
+          void createGoogleCalendarEvent(household.id, {
+            summary: title.trim(),
+            location: location.trim() || undefined,
+            profileIds,
+            allDay,
+            start,
+            end,
+          }).then(() => {
+            onCreated();
+            onClose();
+          }).catch(() => setError("The event could not be added to Google Calendar.")).finally(() => setSaving(false));
+        }}>
+          <label><span>Title</span><input autoFocus maxLength={200} required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
+          <label><span>Date</span><input required type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label>
+          <label className="event-all-day"><input checked={allDay} onChange={(event) => setAllDay(event.target.checked)} type="checkbox" /><span>All day</span></label>
+          {!allDay ? <div className="event-time-fields">
+            <label><span>Starts</span><input required type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} /></label>
+            <label><span>Ends</span><input required type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} /></label>
+          </div> : null}
+          <label><span>Location (optional)</span><input maxLength={500} value={location} onChange={(event) => setLocation(event.target.value)} /></label>
+          <fieldset className="event-profile-options">
+            <legend>Assign to profiles</legend>
+            <p>Leave everyone unselected for a household-wide event.</p>
+            <div>{profiles.map((profile) => (
+              <label key={profile.id} style={{ borderColor: profileIds.includes(profile.id) ? profile.colour : undefined }}>
+                <input
+                  checked={profileIds.includes(profile.id)}
+                  onChange={(event) => setProfileIds((current) => event.target.checked ? [...current, profile.id] : current.filter((id) => id !== profile.id))}
+                  type="checkbox"
+                />
+                <span style={{ backgroundColor: profile.colour }} />{profile.name}
+              </label>
+            ))}</div>
+          </fieldset>
+          {error ? <p className="settings-error" role="alert">{error}</p> : null}
+          <div className="event-dialog-actions"><button className="secondary-button" onClick={onClose} type="button">Cancel</button><button disabled={saving || !title.trim()} type="submit">{saving ? "Adding…" : "Add to calendar"}</button></div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
 export function CalendarPage() {
+  const { status: authStatus } = useAuth();
   const [view, setView] = useState<CalendarView>("day");
   const [cursorDate, setCursorDate] = useState(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     return today;
   });
+  const [creatingEvent, setCreatingEvent] = useState(false);
+  const [selectedEvent, setSelectedEvent] = useState<PlannerEvent | null>(null);
   const selectedDate = dateKey(cursorDate);
   const week = useMemo(() => weekFor(cursorDate), [cursorDate]);
   const monthDays = useMemo(() => monthGridFor(cursorDate), [cursorDate]);
@@ -389,7 +540,7 @@ export function CalendarPage() {
     }
     return { min: dateFromKey(week[0].date), max: addDays(dateFromKey(week[6].date), 1) };
   }, [monthDays, view, week]);
-  const { events, state, error } = useGoogleCalendarEvents(range.min, range.max);
+  const { events, state, error, refresh } = useGoogleCalendarEvents(range.min, range.max);
 
   const move = (direction: -1 | 1) => {
     setCursorDate((current) => {
@@ -413,6 +564,11 @@ export function CalendarPage() {
           <h2>Calendar</h2>
         </div>
         <div className="calendar-heading-actions">
+          {authStatus === "signedIn" ? (
+            <button className="calendar-add-event" onClick={() => setCreatingEvent(true)} type="button">
+              <Plus size={18} aria-hidden="true" />Add event
+            </button>
+          ) : null}
           <div aria-label="Calendar date navigation" className="calendar-date-navigation" role="group">
             <button aria-label="Previous" onClick={() => move(-1)} type="button">
               <ChevronLeft size={19} aria-hidden="true" />
@@ -457,8 +613,8 @@ export function CalendarPage() {
 
       {state === "loading" ? <p className="calendar-data-message">Loading Google Calendar events…</p> : null}
       {state === "error" ? <p className="calendar-data-message error">{error}</p> : null}
-      {view === "day" ? <DayView events={events} selectedDate={selectedDate} week={week} /> : null}
-      {view === "week" ? <WeekView events={events} week={week} /> : null}
+      {view === "day" ? <DayView events={events} selectedDate={selectedDate} week={week} onSelectEvent={authStatus === "signedIn" ? setSelectedEvent : undefined} /> : null}
+      {view === "week" ? <WeekView events={events} week={week} onSelectEvent={authStatus === "signedIn" ? setSelectedEvent : undefined} /> : null}
       {view === "month" ? (
         <MonthView
           cursorDate={cursorDate}
@@ -470,6 +626,8 @@ export function CalendarPage() {
           }}
         />
       ) : null}
+      {creatingEvent ? <CreateEventDialog selectedDate={selectedDate} onClose={() => setCreatingEvent(false)} onCreated={refresh} /> : null}
+      {selectedEvent ? <EventColourDialog event={selectedEvent} onClose={() => setSelectedEvent(null)} onSaved={refresh} /> : null}
     </div>
   );
 }

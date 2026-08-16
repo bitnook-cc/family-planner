@@ -20,6 +20,8 @@ Build a single TypeScript responsive PWA with a hosted Postgres backend. Start o
 - **Supabase Postgres** as the system of record.
 - **Supabase Auth** for adult accounts and household invitations.
 - Use Google as the initial Supabase Auth provider. Keep a stable application profile separate from the auth identity so a child profile can later be linked to an account.
+- Enforce one household membership per authenticated account. A fresh signup creates a household unless its verified email matches an active invitation, in which case the signup joins that household and optionally claims an existing profile.
+- Put `household_id` on every tenant-owned record and verify the requested household against authenticated membership in both RLS policies and secret-bearing Edge Functions. Supporting many isolated households does not imply a household switcher.
 - **Row Level Security** on every household-owned table.
 - **Supabase Realtime** for quick propagation between phones and the wall display.
 - **Supabase Storage** later for household photos and notice images.
@@ -78,16 +80,16 @@ Calendar onboarding lists the connected adult's existing writable calendars firs
 
 Profile assignment is distinct from Google Calendar attendance. For writable events, encode the stable profile IDs in a namespaced `extendedProperties.shared` value and mirror them into the local event projection. Shared extended properties are hidden application metadata supported by the Calendar API and remain associated with copies of the event. Do not add child profiles to `attendees`, because that field represents invitations to email accounts.
 
-For read-only calendars, derive profile presentation from calendar-profile configuration and recognized adult attendee accounts, then allow an explicit local override. Store the override against the household, source calendar ID, source event ID, and recurrence-instance identity. Label it as Family Planner-only in the UI and retain it through event refreshes.
+For read-only calendars, derive profile presentation from calendar-profile configuration and recognized adult attendee accounts. A separate local colour override may be stored against the household, source calendar ID, source event ID, and recurrence-instance identity. Label it as Family Planner-only in the UI and retain it through event refreshes.
 
-Profile-assignment precedence is:
+Event-colour precedence is:
 
-1. Explicit local Family Planner override.
-2. Profile IDs stored in the writable event's shared extended property.
-3. Recognized Google attendees.
-4. Calendar-to-profile mapping.
+1. Explicit local Family Planner colour override.
+2. The first assigned profile's colour.
+3. Recognized Google attendee or calendar-to-profile mapping when those are implemented.
+4. The neutral household colour.
 
-When the source event is confirmed permanently deleted, delete its local override. A local override changes only planner presentation; it never modifies the source event's title, time, attendees, or other Google Calendar data.
+When the source event is confirmed permanently deleted, delete its local override. A local override changes only planner presentation; it never modifies the source event's title, time, attendees, profile assignments, or other Google Calendar data.
 
 Google sign-in and Google Calendar authorization should be treated as separate concerns even though both use the same Google identity. Calendar access requires explicit scopes and a server-held refresh token; signing into the application alone must not silently imply calendar access.
 

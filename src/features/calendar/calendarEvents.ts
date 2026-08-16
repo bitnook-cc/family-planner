@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
-import { profiles } from "../../data/fixtures";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { PlannerEvent, ProfileId } from "../../data/fixtures";
 import { getGoogleCalendarEvents } from "../../integrations/googleCalendar";
 import type { GoogleCalendarEvent } from "../../integrations/googleCalendar";
 import { useAuth } from "../auth/AuthContext";
+import { useHousehold } from "../household/HouseholdContext";
 import { useGoogleCalendar } from "./GoogleCalendarContext";
 
 function zonedDateKey(value: string, timeZone: string) {
@@ -29,19 +29,20 @@ function zonedTime(value: string, timeZone: string) {
     .toLocaleLowerCase("en-AU");
 }
 
-function eventProfiles(event: GoogleCalendarEvent): ProfileId[] {
+function eventProfiles(event: GoogleCalendarEvent, validProfileIds?: ReadonlySet<string>): ProfileId[] {
   const encoded = event.extendedProperties?.shared?.familyPlannerProfileIds;
-  if (!encoded) return ["family"];
+  if (!encoded) return [];
 
   try {
     const values = JSON.parse(encoded) as unknown;
-    if (!Array.isArray(values)) return ["family"];
+    if (!Array.isArray(values)) return [];
     const ids = values.filter(
-      (value): value is ProfileId => typeof value === "string" && value in profiles,
+      (value): value is ProfileId =>
+        typeof value === "string" && (!validProfileIds || validProfileIds.has(value)),
     );
-    return ids.length ? ids : ["family"];
+    return ids;
   } catch {
-    return ["family"];
+    return [];
   }
 }
 
@@ -56,13 +57,18 @@ function dateRange(start: string, exclusiveEnd: string) {
   return dates;
 }
 
-export function mapGoogleEvent(event: GoogleCalendarEvent, timeZone: string): PlannerEvent[] {
+export function mapGoogleEvent(
+  event: GoogleCalendarEvent,
+  timeZone: string,
+  validProfileIds?: ReadonlySet<string>,
+): PlannerEvent[] {
   const title = event.summary?.trim() || "Untitled event";
   const common = {
     title,
     location: event.location,
-    profiles: eventProfiles(event),
+    profiles: eventProfiles(event, validProfileIds),
     htmlLink: event.htmlLink,
+    colour: event.localColour,
   };
 
   if (event.start.date && event.end.date) {
@@ -97,15 +103,18 @@ export type CalendarEventsState = "idle" | "loading" | "ready" | "error";
 
 export function useGoogleCalendarEvents(timeMin: Date, timeMax: Date) {
   const { status } = useAuth();
+  const { household, profiles } = useHousehold();
   const { connection } = useGoogleCalendar();
   const [events, setEvents] = useState<PlannerEvent[]>([]);
   const [state, setState] = useState<CalendarEventsState>("idle");
   const [error, setError] = useState<string | null>(null);
+  const [revision, setRevision] = useState(0);
+  const validProfileIds = useMemo(() => new Set(profiles.map((profile) => profile.id)), [profiles]);
   const min = timeMin.toISOString();
   const max = timeMax.toISOString();
 
   useEffect(() => {
-    if (status !== "signedIn" || !connection?.defaultCalendarId) {
+    if (status !== "signedIn" || !household || !connection?.defaultCalendarId) {
       return;
     }
 
@@ -116,11 +125,13 @@ export function useGoogleCalendarEvents(timeMin: Date, timeMax: Date) {
           setState("loading");
           setError(null);
         }
-        return getGoogleCalendarEvents(min, max);
+        return getGoogleCalendarEvents(household.id, min, max);
       })
       .then((result) => {
         if (!active) return;
-        setEvents(result.events.flatMap((event) => mapGoogleEvent(event, result.timeZone)));
+        setEvents(
+          result.events.flatMap((event) => mapGoogleEvent(event, result.timeZone, validProfileIds)),
+        );
         setState("ready");
       })
       .catch(() => {
@@ -133,7 +144,8 @@ export function useGoogleCalendarEvents(timeMin: Date, timeMax: Date) {
     return () => {
       active = false;
     };
-  }, [connection?.defaultCalendarId, max, min, status]);
+  }, [connection?.defaultCalendarId, household, max, min, revision, status, validProfileIds]);
 
-  return { events, state, error };
+  const refresh = useCallback(() => setRevision((current) => current + 1), []);
+  return { events, state, error, refresh };
 }

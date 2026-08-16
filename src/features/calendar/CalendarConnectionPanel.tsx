@@ -25,6 +25,10 @@ export function CalendarConnectionPanel({
     connection?.calendars.filter((calendar) =>
       ["writer", "owner"].includes(calendar.accessRole),
     ) ?? [];
+  const canManageCalendars = connection?.canManageCalendars !== false;
+  const selectedCalendarVisible = writableCalendars.some(
+    (calendar) => calendar.id === connection?.defaultCalendarId,
+  );
   const unconfigured = authStatus === "unconfigured";
   const loading = !unconfigured && (state === "idle" || state === "loading");
 
@@ -66,12 +70,18 @@ export function CalendarConnectionPanel({
             <span>
               {connection.calendars.length} visible calendars · {writableCalendars.length} writable
             </span>
+            {!canManageCalendars ? (
+              <span>
+                This calendar is connected by another adult. Connect your own Google account to
+                change the household calendar.
+              </span>
+            ) : null}
             <div className="calendar-connection-controls">
               <label htmlFor={`${variant}-household-calendar`}>Shared default calendar</label>
               <select
                 id={`${variant}-household-calendar`}
                 value={connection.defaultCalendarId ?? ""}
-                disabled={saving}
+                disabled={saving || !canManageCalendars}
                 onChange={(event) =>
                   void run(
                     () => selectDefault(event.target.value),
@@ -82,13 +92,16 @@ export function CalendarConnectionPanel({
                 <option value="" disabled>
                   Choose a writable calendar
                 </option>
+                {connection.defaultCalendarId && !selectedCalendarVisible ? (
+                  <option value={connection.defaultCalendarId}>Current household calendar</option>
+                ) : null}
                 {writableCalendars.map((calendar) => (
                   <option key={calendar.id} value={calendar.id}>
                     {calendar.summary}{calendar.primary ? " (primary)" : ""}
                   </option>
                 ))}
               </select>
-              <form
+              {canManageCalendars ? <form
                 className="calendar-create-form"
                 onSubmit={(event) => {
                   event.preventDefault();
@@ -113,7 +126,7 @@ export function CalendarConnectionPanel({
                     {saving ? "Saving…" : "Create"}
                   </button>
                 </div>
-              </form>
+              </form> : null}
             </div>
           </>
         ) : null}
@@ -150,7 +163,7 @@ export function CalendarConnectionPanel({
           onClick={() => void run(connect, "Google Calendar authorization could not be started.")}
           type="button"
         >
-          Reconnect
+          {canManageCalendars ? "Reconnect" : "Connect your Google account"}
           <ExternalLink size={15} aria-hidden="true" />
         </button>
       ) : null}

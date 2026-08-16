@@ -33,7 +33,9 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 ## Users and access
 
 - A household contains adult accounts and child profiles.
+- Each adult account belongs to exactly one household. The service supports many mutually isolated households, but does not need household switching for an account.
 - Adults sign in using their individual Google accounts.
+- A first-time sign-in without an invitation creates a new household. A first-time sign-in matching a pending invitation joins the inviter's household instead.
 - A profile is a household identity separate from its login identity. It has a name, distinct accent colour, avatar or initials, and optional linked account.
 - A child profile can later be promoted to an account without changing its profile ID, colour, assignments, completion history, or calendar associations.
 - Adults can administer the household and integrations.
@@ -61,6 +63,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 ### 1. Household and members
 
 - Create a household and invite another adult.
+- Allow an invitation to create a new linked adult profile or promote an existing unlinked profile without changing that profile's ID, colour, or assignments.
 - Add members who do not need their own login.
 - Assign a stable colour and display identity to each member.
 - Configure household timezone, address or general location, and week-start preference.
@@ -99,7 +102,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Calculate **leave by** time from the household location to an event's Google Calendar location using Google Maps routing and traffic estimates.
 - When an event has no usable location, omit the leave estimate rather than asking for duplicate planner-only event data.
 - For an event on a read-only calendar, initially derive profile display from calendar-to-profile mapping and recognized attendees.
-- Allow a household member to override the derived profile assignment locally. Make it clear that this assignment is visible only in Family Planner and is not written to Google Calendar.
+- Allow a household member to override an event's display colour locally. Make it clear that this colour is visible only in Family Planner and is not written to Google Calendar.
 - Preserve local overrides across calendar resynchronization and remove them when the source event is permanently deleted.
 
 ### 4. Tasks and routines

@@ -6,6 +6,7 @@ import { App } from "./App";
 import { AuthBoundary, AuthProvider } from "./features/auth/AuthProvider";
 import { CalendarSetupBoundary } from "./features/calendar/CalendarSetupBoundary";
 import { GoogleCalendarProvider } from "./features/calendar/GoogleCalendarProvider";
+import { HouseholdProvider } from "./features/household/HouseholdProvider";
 import "./styles.css";
 
 if (import.meta.env.PROD) {
@@ -17,11 +18,13 @@ createRoot(document.getElementById("root")!).render(
     <BrowserRouter>
       <AuthProvider>
         <AuthBoundary>
-          <GoogleCalendarProvider>
-            <CalendarSetupBoundary>
-              <App />
-            </CalendarSetupBoundary>
-          </GoogleCalendarProvider>
+          <HouseholdProvider>
+            <GoogleCalendarProvider>
+              <CalendarSetupBoundary>
+                <App />
+              </CalendarSetupBoundary>
+            </GoogleCalendarProvider>
+          </HouseholdProvider>
         </AuthBoundary>
       </AuthProvider>
     </BrowserRouter>

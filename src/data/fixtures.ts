@@ -1,4 +1,4 @@
-export type ProfileId = "martin" | "anna" | "max" | "family";
+export type ProfileId = string;
 
 export interface Profile {
   id: ProfileId;
@@ -21,6 +21,7 @@ export interface PlannerEvent {
   htmlLink?: string;
   startDateTime?: string;
   endDateTime?: string;
+  colour?: string;
 }
 
 export interface TaskItem {
@@ -46,7 +47,7 @@ export interface ShoppingItem {
   completed: boolean;
 }
 
-export const profiles: Record<ProfileId, Profile> = {
+export const profiles: Record<string, Profile> = {
   martin: {
     id: "martin",
     name: "Martin",

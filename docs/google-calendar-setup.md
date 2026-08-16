@@ -68,9 +68,9 @@ Apply pending migrations first and then deploy every function:
 
 The script passes credentials to an ephemeral CLI container through process environment variables, does not print them, and restores any previous process values before exiting. Function-specific JWT verification remains defined in `supabase/config.toml`, including the public OAuth callback.
 
-The migration creates households, adult/child profiles, membership policies, encrypted Google connection records, and short-lived OAuth states. A new Google-authenticated adult automatically receives an owner membership and linked adult profile.
+The migrations create households, adult/child profiles, invitation and membership policies, encrypted Google connection records, local event-colour overrides, and short-lived OAuth states. An account can belong to exactly one household. A new Google-authenticated adult creates a household and linked owner profile unless its email matches a pending invitation; an invited signup joins the existing household and can claim a profile selected for promotion.
 
-After signing in, the setup flow requires the adult to connect Google Calendar and select an existing writable calendar as the household default, or create a new secondary calendar. The dashboard and day/week/month calendar views then read live events from that selected calendar. Calendar management, reconnect, optional local settings PIN, and sign-out live under Settings. Event creation, member assignment controls, and local overrides remain future slices.
+After signing in, the setup flow requires the first adult to connect Google Calendar and select an existing writable calendar as the household default, or create a new secondary calendar. Other invited adults use that same household connection. The dashboard and day/week/month views read live events from the selected calendar. Calendar management, profile administration, invitations, reconnect, optional local settings PIN, and sign-out live under Settings. The Calendar page can create timed or all-day Google events, store profile assignments in shared extended properties, and apply planner-only colour overrides.
 
 ## 5. Set Edge Function secrets
 

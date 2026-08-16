@@ -3,6 +3,7 @@ import type { FormEvent } from "react";
 import { KeyRound, LockKeyhole, LogOut, ShieldCheck } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { CalendarConnectionPanel } from "../calendar/CalendarConnectionPanel";
+import { HouseholdProfilesPanel } from "../household/HouseholdProfilesPanel";
 import {
   hasSettingsPin,
   removeSettingsPin,
@@ -138,6 +139,8 @@ function SettingsContent({
         </div>
         <CalendarConnectionPanel variant="settings" />
       </section>
+
+      <HouseholdProfilesPanel />
 
       <section className="panel settings-section">
         <div className="settings-section-heading">

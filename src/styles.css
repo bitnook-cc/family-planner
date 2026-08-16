@@ -893,6 +893,25 @@ select:focus-visible {
   gap: 8px;
 }
 
+.calendar-heading-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.calendar-add-event {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--brand-dark);
+  color: white;
+  cursor: pointer;
+  font-weight: 750;
+}
+
 .calendar-date-navigation {
   padding: 4px;
   border: 1px solid var(--line);
@@ -1157,8 +1176,14 @@ select:focus-visible {
   gap: 2px;
   padding: 7px 8px;
   border-left: 4px solid;
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
   border-radius: 8px;
   box-shadow: 0 2px 7px rgba(47, 64, 58, 0.08);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
 }
 
 .calendar-event-block strong {
@@ -1480,6 +1505,300 @@ select:focus-visible {
 .settings-error {
   margin: 0;
   font-size: 0.8rem;
+}
+
+.household-profile-list {
+  display: grid;
+  gap: 8px;
+}
+
+.household-profile-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface-soft);
+}
+
+.household-profile-row > div:not(.household-profile-actions) {
+  display: grid;
+  gap: 2px;
+}
+
+.household-profile-row > div > span,
+.adult-invitations > p {
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.household-profile-actions {
+  display: flex;
+  gap: 5px;
+}
+
+.household-profile-actions button,
+.profile-editor-heading button,
+.event-dialog-heading > button {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--brand-dark);
+  cursor: pointer;
+}
+
+.profile-editor,
+.adult-invitations {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface-soft);
+}
+
+.profile-editor-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.profile-editor > label,
+.event-dialog label {
+  display: grid;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.profile-editor input:not([type="radio"]),
+.profile-editor select,
+.adult-invitations input,
+.adult-invitations select,
+.event-dialog input:not([type="checkbox"]) {
+  min-height: 44px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.adult-invitation-fields {
+  display: grid;
+  gap: 7px;
+}
+
+.profile-editor > button,
+.adult-invitations form > button,
+.event-dialog-actions > button:last-child {
+  min-height: 42px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--brand-dark);
+  color: white;
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.profile-colours {
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.profile-colours legend {
+  margin-bottom: 8px;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.profile-colours label {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 3px solid transparent;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.profile-colours label:has(input:checked) {
+  border-color: var(--ink);
+}
+
+.profile-colours input {
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.adult-invitations h4,
+.adult-invitations p {
+  margin: 0;
+}
+
+.adult-invitations form {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+}
+
+.pending-invitations {
+  display: grid;
+  gap: 7px;
+}
+
+.pending-invitations > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+  font-size: 0.78rem;
+}
+
+.pending-invitations button {
+  border: 0;
+  background: transparent;
+  color: #a44735;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.event-dialog-backdrop {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  overflow: auto;
+  place-items: center;
+  padding: 20px;
+  background: rgba(28, 37, 34, 0.42);
+}
+
+.event-dialog {
+  display: grid;
+  width: min(620px, 100%);
+  gap: 18px;
+  padding: 24px;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 24px 80px rgba(24, 36, 32, 0.24);
+}
+
+.event-dialog-heading,
+.event-dialog-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.event-dialog-heading h3 {
+  margin: 3px 0 0;
+  font-size: 1.5rem;
+}
+
+.event-dialog form {
+  display: grid;
+  gap: 13px;
+}
+
+.event-all-day {
+  display: flex !important;
+  align-items: center;
+}
+
+.event-time-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.event-profile-options {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+
+.event-profile-options legend {
+  padding-inline: 4px;
+  font-weight: 750;
+}
+
+.event-profile-options > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.event-profile-options > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.event-profile-options label {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.event-profile-options label > span {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+}
+
+.event-colour-dialog > p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.event-colour-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.event-colour-options button {
+  width: 44px;
+  height: 44px;
+  border: 4px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line);
+  cursor: pointer;
+}
+
+.event-dialog-actions a {
+  color: var(--brand-dark);
+  font-size: 0.82rem;
+  font-weight: 750;
 }
 
 .settings-unlock-page {

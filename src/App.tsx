@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Navigate, NavLink, Route, Routes } from "react-router-dom";
-import { initialChecklist, initialShopping, initialTasks, profiles } from "./data/fixtures";
+import { initialChecklist, initialShopping, initialTasks } from "./data/fixtures";
 import type {
   ChecklistItem,
   PlannerEvent,
@@ -33,6 +33,10 @@ import {
 import { CalendarPage } from "./features/calendar/CalendarPage";
 import { useGoogleCalendarEvents } from "./features/calendar/calendarEvents";
 import { SettingsPage } from "./features/settings/SettingsPage";
+import {
+  profileOrHousehold,
+  usePlannerProfiles,
+} from "./features/household/profilePresentation";
 
 interface NavItem {
   to: string;
@@ -50,51 +54,60 @@ const navigation: NavItem[] = [
 ];
 
 function ProfileDots({ ids }: { ids: ProfileId[] }) {
+  const { byId } = usePlannerProfiles();
   if (ids.length === 0) {
     return <span className="household-label">Household</span>;
   }
 
   return (
-    <span className="profile-dots" aria-label={ids.map((id) => profiles[id].name).join(", ")}>
-      {ids.map((id) => (
+    <span className="profile-dots" aria-label={ids.map((id) => profileOrHousehold(byId, id).name).join(", ")}>
+      {ids.map((id) => {
+        const profile = profileOrHousehold(byId, id);
+        return (
         <span
           className="profile-dot"
           key={id}
-          style={{ backgroundColor: profiles[id].colour }}
-          title={profiles[id].name}
+          style={{ backgroundColor: profile.colour }}
+          title={profile.name}
         />
-      ))}
+        );
+      })}
     </span>
   );
 }
 
 function ProfileAvatars({ ids }: { ids: ProfileId[] }) {
+  const { byId } = usePlannerProfiles();
   const profileIds = ids.length ? ids : (["family"] as ProfileId[]);
 
   return (
     <span
-      aria-label={profileIds.map((id) => profiles[id].name).join(", ")}
+      aria-label={profileIds.map((id) => profileOrHousehold(byId, id).name).join(", ")}
       className="profile-avatars"
     >
-      {profileIds.map((id) => (
+      {profileIds.map((id) => {
+        const profile = profileOrHousehold(byId, id);
+        return (
         <span
           aria-hidden="true"
           className="profile-avatar"
           key={id}
-          style={{ backgroundColor: profiles[id].tint, color: profiles[id].colour }}
-          title={profiles[id].name}
+          style={{ backgroundColor: profile.tint, color: profile.colour }}
+          title={profile.name}
         >
-          {profiles[id].initial}
+          {profile.initial}
         </span>
-      ))}
+        );
+      })}
     </span>
   );
 }
 
 function ProfileStrip() {
+  const { members } = usePlannerProfiles();
   return (
     <div className="profile-strip" aria-label="Household profiles">
-      {Object.values(profiles).map((profile) => (
+      {members.map((profile) => (
         <div className="profile-chip" key={profile.id}>
           <span
             className="profile-avatar"
@@ -200,10 +213,11 @@ function SectionHeader({
 }
 
 function EventRow({ event }: { event: PlannerEvent }) {
-  const accent = profiles[event.profiles[0] ?? "family"];
+  const { byId } = usePlannerProfiles();
+  const accent = profileOrHousehold(byId, event.profiles[0]);
 
   return (
-    <article className="event-row" style={{ borderLeftColor: accent.colour }}>
+    <article className="event-row" style={{ borderLeftColor: event.colour ?? accent.colour }}>
       <div className="event-time">
         <strong>{event.allDay ? "All day" : event.start}</strong>
         {!event.allDay ? <span>{event.end}</span> : null}

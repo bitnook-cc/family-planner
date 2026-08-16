@@ -30,9 +30,17 @@ Deno.serve(async (request) => {
       .eq("state_hash", stateHash)
       .is("used_at", null)
       .gt("expires_at", new Date().toISOString())
-      .select("user_id")
-      .maybeSingle<{ user_id: string }>();
+      .select("user_id, household_id")
+      .maybeSingle<{ user_id: string; household_id: string }>();
     if (stateError || !oauthState) return redirectToApp("error", "invalid_state");
+
+    const { data: membership } = await admin
+      .from("household_members")
+      .select("user_id")
+      .eq("user_id", oauthState.user_id)
+      .eq("household_id", oauthState.household_id)
+      .maybeSingle();
+    if (!membership) return redirectToApp("error", "invalid_household");
 
     const tokens = await exchangeAuthorizationCode(code);
     const providerEmail = await googleAccountEmail(tokens.access_token);

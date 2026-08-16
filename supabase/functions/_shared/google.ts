@@ -33,6 +33,14 @@ export interface GoogleCalendarEventEntry {
   extendedProperties?: { shared?: Record<string, string> };
 }
 
+export interface GoogleCalendarEventInput {
+  summary: string;
+  location?: string;
+  start: { date?: string; dateTime?: string; timeZone?: string };
+  end: { date?: string; dateTime?: string; timeZone?: string };
+  extendedProperties?: { shared?: Record<string, string> };
+}
+
 function requiredEnvironment(name: string) {
   const value = Deno.env.get(name);
   if (!value) throw new Error(`Missing ${name}`);
@@ -173,6 +181,26 @@ export async function listGoogleCalendarEvents(
   } while (pageToken);
 
   return events;
+}
+
+export async function insertGoogleCalendarEvent(
+  accessToken: string,
+  calendarId: string,
+  event: GoogleCalendarEventInput,
+) {
+  const url = new URL(
+    `https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events`,
+  );
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(event),
+  });
+  if (!response.ok) throw new Error(`Google Calendar event creation failed (${response.status})`);
+  return (await response.json()) as GoogleCalendarEventEntry;
 }
 
 export function grantedScopes(scope?: string) {

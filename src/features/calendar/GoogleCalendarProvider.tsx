@@ -8,6 +8,7 @@ import {
 } from "../../integrations/googleCalendar";
 import type { GoogleCalendarStatus } from "../../integrations/googleCalendar";
 import { useAuth } from "../auth/AuthContext";
+import { useHousehold } from "../household/HouseholdContext";
 import { GoogleCalendarContext } from "./GoogleCalendarContext";
 import type {
   CalendarConnectionState,
@@ -16,27 +17,28 @@ import type {
 
 export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
   const { status } = useAuth();
+  const { household, state: householdState } = useHousehold();
   const [state, setState] = useState<CalendarConnectionState>("idle");
   const [connection, setConnection] = useState<GoogleCalendarStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
-    if (status !== "signedIn") return;
+    if (status !== "signedIn" || !household) return;
     setState("loading");
     setError(null);
     try {
-      setConnection(await getGoogleCalendarStatus());
+      setConnection(await getGoogleCalendarStatus(household.id));
       setState("ready");
     } catch {
       setError("Google Calendar status could not be loaded.");
       setState("error");
     }
-  }, [status]);
+  }, [household, status]);
 
   useEffect(() => {
-    if (status !== "signedIn") return;
+    if (status !== "signedIn" || householdState !== "ready" || !household) return;
     let active = true;
-    void getGoogleCalendarStatus()
+    void getGoogleCalendarStatus(household.id)
       .then((result) => {
         if (!active) return;
         setConnection(result);
@@ -50,7 +52,7 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [status]);
+  }, [household, householdState, status]);
 
   const value = useMemo<GoogleCalendarContextValue>(
     () => ({
@@ -58,22 +60,25 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
       connection,
       error,
       connect: async () => {
+        if (!household) throw new Error("Household is unavailable");
         setError(null);
-        await beginGoogleCalendarConnection();
+        await beginGoogleCalendarConnection(household.id);
       },
       createCalendar: async (summary: string) => {
+        if (!household) throw new Error("Household is unavailable");
         setError(null);
-        setConnection(await createHouseholdGoogleCalendar(summary));
+        setConnection(await createHouseholdGoogleCalendar(household.id, summary));
         setState("ready");
       },
       refresh,
       selectDefault: async (calendarId: string) => {
+        if (!household) throw new Error("Household is unavailable");
         setError(null);
-        setConnection(await setDefaultGoogleCalendar(calendarId));
+        setConnection(await setDefaultGoogleCalendar(household.id, calendarId));
         setState("ready");
       },
     }),
-    [connection, error, refresh, state],
+    [connection, error, household, refresh, state],
   );
 
   return (

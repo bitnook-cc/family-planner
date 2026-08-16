@@ -10,6 +10,7 @@ export interface ConnectedCalendar {
 
 export interface GoogleCalendarStatus {
   connected: boolean;
+  canManageCalendars?: boolean;
   email?: string;
   calendars: ConnectedCalendar[];
   defaultCalendarId?: string;
@@ -23,6 +24,7 @@ export interface GoogleCalendarEvent {
   start: { date?: string; dateTime?: string; timeZone?: string };
   end: { date?: string; dateTime?: string; timeZone?: string };
   extendedProperties?: { shared?: Record<string, string> };
+  localColour?: string;
 }
 
 export interface GoogleCalendarEventsResult {
@@ -31,9 +33,25 @@ export interface GoogleCalendarEventsResult {
   events: GoogleCalendarEvent[];
 }
 
-type CalendarAction = "connect" | "list" | "setDefault" | "create" | "events";
+export interface CreateGoogleCalendarEventInput {
+  summary: string;
+  location?: string;
+  profileIds: string[];
+  allDay: boolean;
+  start: string;
+  end: string;
+}
 
-async function invokeCalendar<T>(action: CalendarAction, input: Record<string, string> = {}): Promise<T> {
+type CalendarAction =
+  | "connect"
+  | "list"
+  | "setDefault"
+  | "create"
+  | "events"
+  | "createEvent"
+  | "setEventColour";
+
+async function invokeCalendar<T>(action: CalendarAction, input: Record<string, unknown>): Promise<T> {
   if (!supabase) throw new Error("Supabase is not configured");
   const { data, error } = await supabase.functions.invoke<T>("google-calendar", {
     body: { action, ...input },
@@ -43,23 +61,38 @@ async function invokeCalendar<T>(action: CalendarAction, input: Record<string, s
   return data;
 }
 
-export function getGoogleCalendarStatus() {
-  return invokeCalendar<GoogleCalendarStatus>("list");
+export function getGoogleCalendarStatus(householdId: string) {
+  return invokeCalendar<GoogleCalendarStatus>("list", { householdId });
 }
 
-export async function beginGoogleCalendarConnection() {
-  const data = await invokeCalendar<{ authorizationUrl: string }>("connect");
+export async function beginGoogleCalendarConnection(householdId: string) {
+  const data = await invokeCalendar<{ authorizationUrl: string }>("connect", { householdId });
   window.location.assign(data.authorizationUrl);
 }
 
-export function setDefaultGoogleCalendar(calendarId: string) {
-  return invokeCalendar<GoogleCalendarStatus>("setDefault", { calendarId });
+export function setDefaultGoogleCalendar(householdId: string, calendarId: string) {
+  return invokeCalendar<GoogleCalendarStatus>("setDefault", { householdId, calendarId });
 }
 
-export function createHouseholdGoogleCalendar(summary: string) {
-  return invokeCalendar<GoogleCalendarStatus>("create", { summary });
+export function createHouseholdGoogleCalendar(householdId: string, summary: string) {
+  return invokeCalendar<GoogleCalendarStatus>("create", { householdId, summary });
 }
 
-export function getGoogleCalendarEvents(timeMin: string, timeMax: string) {
-  return invokeCalendar<GoogleCalendarEventsResult>("events", { timeMin, timeMax });
+export function getGoogleCalendarEvents(householdId: string, timeMin: string, timeMax: string) {
+  return invokeCalendar<GoogleCalendarEventsResult>("events", { householdId, timeMin, timeMax });
+}
+
+export function createGoogleCalendarEvent(
+  householdId: string,
+  input: CreateGoogleCalendarEventInput,
+) {
+  return invokeCalendar<{ event: GoogleCalendarEvent }>("createEvent", { householdId, ...input });
+}
+
+export function setGoogleCalendarEventColour(
+  householdId: string,
+  eventId: string,
+  colour: string | null,
+) {
+  return invokeCalendar<{ saved: boolean }>("setEventColour", { householdId, eventId, colour });
 }
