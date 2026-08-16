@@ -1072,6 +1072,11 @@ select:focus-visible {
 }
 
 .calendar-all-day-event {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
   overflow: hidden;
   padding: 4px 6px;
   border-left: 3px solid;
@@ -1080,6 +1085,22 @@ select:focus-visible {
   font-weight: 700;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.calendar-all-day-event > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.multi-day-count {
+  flex: 0 0 auto;
+  padding: 1px 4px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.58rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.35;
 }
 
 .calendar-canvas-header {
@@ -1312,6 +1333,9 @@ select:focus-visible {
 }
 
 .month-event {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   overflow: hidden;
   padding: 4px 5px;
   border-left: 3px solid;
@@ -1322,6 +1346,17 @@ select:focus-visible {
   font-weight: 650;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.month-event.multi-day {
+  padding-block: 3px;
+  background: #e5eee9;
+  font-weight: 720;
+}
+
+.month-event > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .month-events > span {

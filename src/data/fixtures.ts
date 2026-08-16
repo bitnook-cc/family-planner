@@ -22,6 +22,8 @@ export interface PlannerEvent {
   startDateTime?: string;
   endDateTime?: string;
   colour?: string;
+  multiDayIndex?: number;
+  multiDayTotal?: number;
 }
 
 export interface TaskItem {

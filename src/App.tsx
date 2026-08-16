@@ -227,6 +227,9 @@ function SectionHeader({
 function EventRow({ event }: { event: PlannerEvent }) {
   const { byId } = usePlannerProfiles();
   const accent = profileOrHousehold(byId, event.profiles[0]);
+  const multiDayProgress = (event.multiDayTotal ?? 1) > 1
+    ? `${event.multiDayIndex}/${event.multiDayTotal}`
+    : null;
 
   return (
     <article className="event-row" style={{ borderLeftColor: event.colour ?? accent.colour }}>
@@ -237,6 +240,7 @@ function EventRow({ event }: { event: PlannerEvent }) {
       <div className="event-copy">
         <div className="event-title-line">
           <h3>{event.title}</h3>
+          {multiDayProgress ? <span className="multi-day-count">{multiDayProgress}</span> : null}
           <ProfileAvatars ids={event.profiles} />
         </div>
         {event.location ? (
@@ -349,7 +353,11 @@ function TodayPage({
       })[0] ?? null;
 
   const countdown = (() => {
-    if (!nextEvent || nextEvent.allDay || !nextEvent.startDateTime) return nextEvent ? "today" : null;
+    if (!nextEvent) return null;
+    if ((nextEvent.multiDayTotal ?? 1) > 1) {
+      return `${nextEvent.multiDayIndex}/${nextEvent.multiDayTotal}`;
+    }
+    if (nextEvent.allDay || !nextEvent.startDateTime) return "today";
     const minutes = Math.max(0, Math.round((new Date(nextEvent.startDateTime).getTime() - now) / 60_000));
     if (minutes < 60) return `in ${minutes}m`;
     const hours = Math.floor(minutes / 60);

@@ -55,6 +55,16 @@ function dateRange(start: string, exclusiveEnd: string) {
   return dates;
 }
 
+function nextDate(date: string) {
+  const value = new Date(`${date}T00:00:00Z`);
+  value.setUTCDate(value.getUTCDate() + 1);
+  return value.toISOString().slice(0, 10);
+}
+
+function multiDayPosition(index: number, total: number) {
+  return total > 1 ? { multiDayIndex: index + 1, multiDayTotal: total } : {};
+}
+
 export function mapGoogleEvent(
   event: GoogleCalendarEvent,
   timeZone: string,
@@ -70,7 +80,8 @@ export function mapGoogleEvent(
   };
 
   if (event.start.date && event.end.date) {
-    return dateRange(event.start.date, event.end.date).map((date) => ({
+    const dates = dateRange(event.start.date, event.end.date);
+    return dates.map((date, index) => ({
       ...common,
       id: `${event.id}:${date}`,
       sourceId: event.id,
@@ -78,23 +89,32 @@ export function mapGoogleEvent(
       start: "All day",
       end: "",
       allDay: true,
+      ...multiDayPosition(index, dates.length),
     }));
   }
 
   if (!event.start.dateTime || !event.end.dateTime) return [];
-  return [
-    {
-      ...common,
-      id: event.id,
-      sourceId: event.id,
-      date: zonedDateKey(event.start.dateTime, timeZone),
-      start: zonedTime(event.start.dateTime, timeZone),
-      end: zonedTime(event.end.dateTime, timeZone),
-      startDateTime: event.start.dateTime,
-      endDateTime: event.end.dateTime,
-      allDay: false,
-    },
-  ];
+  const startDateTime = event.start.dateTime;
+  const endDateTime = event.end.dateTime;
+  const startDate = zonedDateKey(startDateTime, timeZone);
+  const endDate = zonedDateKey(endDateTime, timeZone);
+  const endAtMidnight = zonedTime(endDateTime, timeZone) === "12:00 am";
+  const dates = dateRange(startDate, endAtMidnight ? endDate : nextDate(endDate));
+  const segments = dates.length ? dates : [startDate];
+  return segments.map((date, index) => ({
+    ...common,
+    id: segments.length > 1 ? `${event.id}:${date}` : event.id,
+    sourceId: event.id,
+    date,
+    start: index === 0 ? zonedTime(startDateTime, timeZone) : "12:00 am",
+    end: index === segments.length - 1
+      ? zonedTime(endDateTime, timeZone)
+      : "12:00 am",
+    startDateTime,
+    endDateTime,
+    allDay: false,
+    ...multiDayPosition(index, segments.length),
+  }));
 }
 
 export type CalendarEventsState = "idle" | "loading" | "ready" | "offline" | "error";

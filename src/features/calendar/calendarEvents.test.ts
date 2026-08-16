@@ -43,5 +43,50 @@ describe("Google Calendar event mapping", () => {
 
     expect(events.map((event) => event.date)).toEqual(["2026-09-01", "2026-09-02"]);
     expect(events.every((event) => event.allDay)).toBe(true);
+    expect(events.map((event) => `${event.multiDayIndex}/${event.multiDayTotal}`))
+      .toEqual(["1/2", "2/2"]);
+  });
+
+  it("segments a timed multi-day event in the household timezone", () => {
+    const events = mapGoogleEvent(
+      {
+        id: "google-3",
+        summary: "Family road trip",
+        start: { dateTime: "2026-09-01T15:00:00+10:00" },
+        end: { dateTime: "2026-09-03T10:30:00+10:00" },
+      },
+      "Australia/Sydney",
+    );
+
+    expect(events.map((event) => ({
+      date: event.date,
+      start: event.start,
+      end: event.end,
+      progress: `${event.multiDayIndex}/${event.multiDayTotal}`,
+    }))).toEqual([
+      { date: "2026-09-01", start: "3:00 pm", end: "12:00 am", progress: "1/3" },
+      { date: "2026-09-02", start: "12:00 am", end: "12:00 am", progress: "2/3" },
+      { date: "2026-09-03", start: "12:00 am", end: "10:30 am", progress: "3/3" },
+    ]);
+  });
+
+  it("does not add an empty segment when a timed event ends at midnight", () => {
+    const events = mapGoogleEvent(
+      {
+        id: "google-4",
+        summary: "Overnight care",
+        start: { dateTime: "2026-09-01T20:00:00+10:00" },
+        end: { dateTime: "2026-09-02T00:00:00+10:00" },
+      },
+      "Australia/Sydney",
+    );
+
+    expect(events).toHaveLength(1);
+    expect(events[0]).toEqual(expect.objectContaining({
+      id: "google-4",
+      date: "2026-09-01",
+    }));
+    expect(events[0].multiDayIndex).toBeUndefined();
+    expect(events[0].multiDayTotal).toBeUndefined();
   });
 });

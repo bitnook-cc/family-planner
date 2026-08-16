@@ -101,6 +101,20 @@ function timeToMinutes(value: string) {
   return hour * 60 + minute;
 }
 
+function isMultiDayEvent(event: PlannerEvent) {
+  return (event.multiDayTotal ?? 1) > 1;
+}
+
+function multiDayText(event: PlannerEvent) {
+  return isMultiDayEvent(event) ? `${event.multiDayIndex}/${event.multiDayTotal}` : null;
+}
+
+function calendarEventOrder(left: PlannerEvent, right: PlannerEvent) {
+  if (isMultiDayEvent(left) !== isMultiDayEvent(right)) return isMultiDayEvent(left) ? -1 : 1;
+  if (Boolean(left.allDay) !== Boolean(right.allDay)) return left.allDay ? -1 : 1;
+  return left.start.localeCompare(right.start) || left.title.localeCompare(right.title);
+}
+
 function eventPosition(event: PlannerEvent): CSSProperties {
   const start = timeToMinutes(event.start);
   let end = timeToMinutes(event.end);
@@ -161,15 +175,18 @@ function AllDayEvent({ event, onSelect }: { event: PlannerEvent; onSelect?: (eve
   const { byId } = usePlannerProfiles();
   const accent = profileOrHousehold(byId, event.profiles[0]);
   const colour = event.colour ?? accent.colour;
+  const progress = multiDayText(event);
   return (
     <button
+      aria-label={progress ? `${event.title}, day ${event.multiDayIndex} of ${event.multiDayTotal}` : event.title}
       className="calendar-all-day-event"
       onClick={() => onSelect?.(event)}
       style={{ backgroundColor: event.colour ? tintForColour(event.colour) : accent.tint, borderLeftColor: colour, color: colour }}
       title={event.title}
       type="button"
     >
-      {event.title}
+      <span>{event.title}</span>
+      {progress ? <strong className="multi-day-count">{progress}</strong> : null}
     </button>
   );
 }
@@ -212,7 +229,9 @@ function DayView({ selectedDate, week, events, onSelectEvent }: {
   const memberIds = members.map((profile) => profile.id);
   const day = week.find((candidate) => candidate.date === selectedDate) ?? week[0];
   const dayEvents = events.filter((event) => event.date === selectedDate);
-  const allDayEvents = dayEvents.filter((event) => event.allDay);
+  const topEvents = dayEvents
+    .filter((event) => event.allDay || isMultiDayEvent(event))
+    .sort(calendarEventOrder);
 
   return (
     <section aria-label="Daily calendar" className="calendar-view-panel">
@@ -234,12 +253,12 @@ function DayView({ selectedDate, week, events, onSelectEvent }: {
               </div>
             ))}
           </div>
-          {allDayEvents.length ? (
+          {topEvents.length ? (
             <div className="calendar-all-day-row calendar-day-columns">
-              <span>All day</span>
+              <span title="All-day and multi-day events">All day +</span>
               {memberIds.map((id) => (
                 <div key={id}>
-                  {allDayEvents
+                  {topEvents
                     .filter((event) => event.profiles.length === 0 || event.profiles.includes(id) || event.profiles.includes("family"))
                     .map((event) => <AllDayEvent event={event} key={`${id}-${event.id}`} onSelect={onSelectEvent} />)}
                 </div>
@@ -251,7 +270,7 @@ function DayView({ selectedDate, week, events, onSelectEvent }: {
             {memberIds.map((id) => (
               <TimeColumn key={id}>
                 {dayEvents
-                  .filter((event) => !event.allDay)
+                  .filter((event) => !event.allDay && !isMultiDayEvent(event))
                   .filter((event) => event.profiles.length === 0 || event.profiles.includes(id) || event.profiles.includes("family"))
                   .map((event) => (
                     <CalendarEventBlock accentId={id} event={event} key={`${id}-${event.id}`} onSelect={onSelectEvent} />
@@ -267,7 +286,10 @@ function DayView({ selectedDate, week, events, onSelectEvent }: {
 
 function WeekView({ week, events, onSelectEvent }: { week: ReturnType<typeof weekFor>; events: PlannerEvent[]; onSelectEvent?: (event: PlannerEvent) => void }) {
   const weekEvents = events.filter((event) => week.some((day) => day.date === event.date));
-  const allDayEvents = weekEvents.filter((event) => event.allDay);
+  const topEvents = weekEvents
+    .filter((event) => event.allDay || isMultiDayEvent(event))
+    .sort(calendarEventOrder);
+  const eventCount = new Set(weekEvents.map((event) => event.sourceId ?? event.id)).size;
   const weekLabel = `${week[0].number}–${new Intl.DateTimeFormat("en-AU", {
     day: "numeric",
     month: "long",
@@ -281,7 +303,7 @@ function WeekView({ week, events, onSelectEvent }: { week: ReturnType<typeof wee
           <p className="section-eyebrow">Combined week</p>
           <h3>{weekLabel}</h3>
         </div>
-        <span>{weekEvents.length} {weekEvents.length === 1 ? "event" : "events"}</span>
+        <span>{eventCount} {eventCount === 1 ? "event" : "events"}</span>
       </div>
       <div className="calendar-canvas-scroll">
         <div className="calendar-canvas calendar-week-canvas">
@@ -294,12 +316,12 @@ function WeekView({ week, events, onSelectEvent }: { week: ReturnType<typeof wee
               </div>
             ))}
           </div>
-          {allDayEvents.length ? (
+          {topEvents.length ? (
             <div className="calendar-all-day-row calendar-week-columns">
-              <span>All day</span>
+              <span title="All-day and multi-day events">All day +</span>
               {week.map((day) => (
                 <div key={day.date}>
-                  {allDayEvents
+                  {topEvents
                     .filter((event) => event.date === day.date)
                     .map((event) => <AllDayEvent event={event} key={event.id} onSelect={onSelectEvent} />)}
                 </div>
@@ -311,7 +333,7 @@ function WeekView({ week, events, onSelectEvent }: { week: ReturnType<typeof wee
             {week.map((day) => (
               <TimeColumn key={day.date}>
                 {weekEvents
-                  .filter((event) => !event.allDay && event.date === day.date)
+                  .filter((event) => !event.allDay && !isMultiDayEvent(event) && event.date === day.date)
                   .map((event) => <CalendarEventBlock event={event} key={event.id} onSelect={onSelectEvent} />)}
               </TimeColumn>
             ))}
@@ -348,7 +370,9 @@ function MonthView({ cursorDate, monthDays, events, onSelectDate }: {
             <div className="month-weekday" key={day} role="columnheader">{day}</div>
           ))}
           {monthDays.map((day) => {
-            const dayEvents = events.filter((event) => event.date === day.date);
+            const dayEvents = events
+              .filter((event) => event.date === day.date)
+              .sort(calendarEventOrder);
             return (
               <button
                 aria-label={day.label}
@@ -364,14 +388,17 @@ function MonthView({ cursorDate, monthDays, events, onSelectDate }: {
                 <div className="month-events">
                   {dayEvents.slice(0, 3).map((event) => {
                     const accent = profileOrHousehold(byId, event.profiles[0]);
+                    const progress = multiDayText(event);
                     return (
                       <div
-                        className="month-event"
+                        aria-label={progress ? `${event.title}, day ${event.multiDayIndex} of ${event.multiDayTotal}` : undefined}
+                        className={`month-event${progress ? " multi-day" : ""}`}
                         key={event.id}
                         style={{ borderLeftColor: event.colour ?? accent.colour }}
                         title={`${event.allDay ? "All day" : event.start} · ${event.title}`}
                       >
-                        {event.title}
+                        {progress ? <strong className="multi-day-count">{progress}</strong> : null}
+                        <span>{event.title}</span>
                       </div>
                     );
                   })}

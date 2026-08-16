@@ -100,6 +100,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Use attendees only for real Google account invitations and RSVP state; profile assignment must not send an invitation.
 - Support Google Calendar's native event attributes plus the planner's profile-assignment extended property rather than maintaining separate planner-only event fields in the MVP.
 - Handle recurring events, all-day events, attendees, reminders, locations, descriptions, conferencing, cancellations, and timezone data as supplied by Google Calendar.
+- Render all-day and timed multi-day events on every occupied date, place them before ordinary events in each day, and label each segment with its position such as `2/4`.
 - Preserve calendar, event, recurrence, and version identifiers so synchronization is idempotent and deletions can be reconciled.
 - Calculate **leave by** time from the household location to an event's Google Calendar location using Google Maps routing and traffic estimates.
 - When an event has no usable location, omit the leave estimate rather than asking for duplicate planner-only event data.
