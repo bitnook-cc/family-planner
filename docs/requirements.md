@@ -1,0 +1,220 @@
+# Product requirements (draft)
+
+## Vision
+
+Family Planner is a calm, shared household dashboard. It combines schedules, responsibilities, checklists, weather, and short practical reminders into a display that answers what is happening, what is next, and what needs attention.
+
+It is not intended to reproduce every feature of Google Calendar or a general-purpose task manager.
+
+## Primary surfaces
+
+### Wall display
+
+- Optimized first for a 14-inch Android tablet mounted in portrait orientation on a kitchen wall and viewed from one to three metres away.
+- Fully support both portrait and landscape orientations without requiring separate configuration.
+- Always-on or motion-woken kiosk experience.
+- Useful at a glance; common questions should not require touch.
+- Large touch targets for quick household interactions.
+- Context changes by time of day without hiding important items.
+- A persistent navigation bar provides focused Calendar, Tasks, Checklists, and other enabled views.
+- Preserve the same information hierarchy and available actions when orientation changes, while allowing components to reflow rather than merely scale down.
+
+### Phone
+
+- Fast capture and editing.
+- Shopping-list use while away from home.
+- Photo import for school notices and similar documents.
+- Notifications and reminders.
+
+### Desktop
+
+- Comfortable setup, bulk editing, calendar connection, and household administration.
+
+## Users and access
+
+- A household contains adult accounts and child profiles.
+- Adults sign in using their individual Google accounts.
+- A profile is a household identity separate from its login identity. It has a name, distinct accent colour, avatar or initials, and optional linked account.
+- A child profile can later be promoted to an account without changing its profile ID, colour, assignments, completion history, or calendar associations.
+- Adults can administer the household and integrations.
+- Children initially use the shared wall session without an account.
+- A wall device has a persistent household session. Normal planner interactions do not require a PIN; settings require an adult PIN.
+
+## Product principles
+
+1. **Glanceable first.** Show the smallest amount of information needed to act.
+2. **People, not calendars.** Household profiles and their distinct colours organize information from multiple calendar sources.
+3. **One quick capture path.** Adding an event, task, checklist item, or shopping item should start from the same obvious action.
+4. **Progressive detail.** The wall shows summaries; tapping reveals details; phones and desktop handle complex editing.
+5. **Calm by default.** Avoid dense grids, tiny text, and constant attention-seeking animation.
+6. **Resilient display.** The wall remains useful during a temporary internet outage.
+
+## Visual direction
+
+- Calm, minimal surfaces with restrained typography and generous spacing.
+- Neutral base colours with one distinct, accessible accent colour for each household profile.
+- Profile colours identify ownership and participation without colouring entire screens.
+- Stable navigation and layout; animation is reserved for meaningful state changes.
+
+## MVP requirements
+
+### 1. Household and members
+
+- Create a household and invite another adult.
+- Add members who do not need their own login.
+- Assign a stable colour and display identity to each member.
+- Configure household timezone, address or general location, and week-start preference.
+
+### 2. Today dashboard
+
+- Show the date, current weather summary, and the household's next important items.
+- Show today's schedule grouped by person without duplicating shared events confusingly.
+- Show a prominent **Next up** item with start time and countdown.
+- Show overdue and due-today responsibilities.
+- Show a compact preview of tomorrow.
+- Automatically emphasize morning preparation, afternoon pickup/activities, evening responsibilities, or tomorrow preparation based on time of day.
+- Keep the overall layout and navigation stable while emphasis changes, so household members do not have to relearn the screen throughout the day.
+- Allow switching from the adaptive dashboard to focused Calendar, Tasks, and Checklists tabs at any time.
+
+### 3. Calendar and events
+
+- Day and week views designed around household members.
+- Google Calendar is the source of truth for events; the application keeps a local synchronized projection for fast dashboards and cached viewing.
+- Each adult can connect Google Calendar access independently from signing in.
+- Discover and allow selection from the calendars visible to a connected account, including primary, owned, shared, and subscribed calendars. Respect each calendar's actual read/write access role.
+- Configure one writable shared Google Calendar as the household default.
+- During onboarding, first offer the adult's existing writable calendars for selection.
+- Also offer an explicit **Create new calendar** option. A newly created calendar is owned by the adult performing setup and can be shared with the other connected adults with write access.
+- Map selected calendars to one or more household profiles for colour and grouping.
+- Create events in the household's default calendar unless the user explicitly selects another writable calendar.
+- Create and edit events in the application by writing through to Google Calendar.
+- Assign an event to zero or more household profiles independently of its Google Calendar attendees.
+- Store assigned stable profile IDs in a namespaced Google Calendar shared extended property on writable events. This keeps the assignment on the authoritative event without inviting child profiles or exposing it in the normal Google Calendar UI.
+- Use attendees only for real Google account invitations and RSVP state; profile assignment must not send an invitation.
+- Support Google Calendar's native event attributes plus the planner's profile-assignment extended property rather than maintaining separate planner-only event fields in the MVP.
+- Handle recurring events, all-day events, attendees, reminders, locations, descriptions, conferencing, cancellations, and timezone data as supplied by Google Calendar.
+- Preserve calendar, event, recurrence, and version identifiers so synchronization is idempotent and deletions can be reconciled.
+- Calculate **leave by** time from the household location to an event's Google Calendar location using Google Maps routing and traffic estimates.
+- When an event has no usable location, omit the leave estimate rather than asking for duplicate planner-only event data.
+- For an event on a read-only calendar, initially derive profile display from calendar-to-profile mapping and recognized attendees.
+- Allow a household member to override the derived profile assignment locally. Make it clear that this assignment is visible only in Family Planner and is not written to Google Calendar.
+- Preserve local overrides across calendar resynchronization and remove them when the source event is permanently deleted.
+
+### 4. Tasks and routines
+
+- Create one-off and recurring tasks.
+- Keep tasks and checklists in Family Planner's own database; do not depend on Google Keep.
+- Assign a task to zero or more household profiles. An unassigned task belongs to the household.
+- Mark tasks complete from the wall with one tap.
+- Show completion state across devices quickly.
+- Support due date, optional due time, and short notes.
+- Support daily recurrence, selected weekdays, weekly recurrence, alternating weeks, monthly recurrence, and custom every-N-days/weeks/months intervals.
+- Monthly recurrence supports both a day of month and an ordinal weekday such as the second Tuesday.
+- A recurring task can have a start date, optional end date, and household timezone.
+- Keep rewards, points, and streaks out of the MVP data model unless the family actually wants them.
+
+### 5. Checklists
+
+- Create reusable named checklists such as Morning, Leaving, School Bag, or Closing the House.
+- A checklist contains ordered items that can be checked independently.
+- Items may be assigned to zero or more profiles.
+- A checklist can run daily, on selected weekdays, weekly, or only when started manually.
+- Support starting a fresh checklist run without losing the template or prior completion history.
+- Every recurring checklist occurrence starts with all items unchecked.
+- Incomplete items never carry into the next occurrence; the previous run is retained in history exactly as it ended.
+- Show the contextually relevant checklist on the adaptive dashboard.
+- Defer rewards and streaks while preserving enough completion history to add them later.
+
+### 6. Shopping
+
+- Maintain a first-class shared shopping list grouped by simple categories.
+- Each item supports a name, optional quantity and unit, optional category, optional note, completion state, and creation time.
+- Add and complete shopping items quickly from phone or wall.
+- Provide a phone-optimized supermarket view with large completion targets and completed items separated from active items.
+- Propagate additions and completion changes quickly between household devices.
+- Keep shopping items independent from recurring checklist templates and runs.
+- Meal planning, recipes, pantry inventory, and automatic ingredient calculation are outside the MVP.
+
+### 7. Quick capture
+
+- A global add action offers Event, Task, Checklist item, and—if retained as a separate feature—Shopping item.
+- Remember sensible defaults based on the device and current view.
+- Voice and natural-language parsing are later enhancements; the MVP capture flow must remain fast without them.
+
+### 8. Weather
+
+- Show current conditions and today's high/low for the configured household location.
+- Highlight weather that changes an immediate household decision, such as rain near school pickup time.
+- Keep the weather provider behind an adapter so cost, licensing, and data quality can be evaluated independently.
+
+### 9. Kiosk and ambient behaviour
+
+- Installable PWA with a standalone display mode.
+- Dedicated wall route with no browser-oriented navigation chrome.
+- Prevent accidental session logout from the normal wall UI.
+- Require the household settings PIN before opening or changing settings.
+- Optional photo/clock ambient screen after inactivity.
+- Restore the dashboard immediately on touch or app resume.
+- Display a visible stale/offline indicator without replacing cached information with an error screen.
+
+### 10. Push notifications — deferred MVP milestone
+
+- Reserve room in the MVP architecture for standards-based Web Push, but do not implement notification delivery in the first build milestone.
+- Notifications are opt-in per adult and per device; never request browser permission on initial sign-in.
+- An adult can enable or disable notification categories independently on each device.
+- An adult-assigned task targets that adult's subscribed devices.
+- A child-assigned task or relevant event targets the guardian accounts configured for that child profile.
+- An unassigned household task targets adults who opted into household alerts.
+- Use planner notifications for calculated leave times and assigned tasks initially; rely on Google Calendar for ordinary event reminders to avoid duplicates.
+- The kitchen wall display has notifications disabled by default.
+- Children do not receive notifications until their profile is linked to an authenticated account.
+- Tapping a notification opens the relevant event or task in Family Planner.
+
+## Quality requirements
+
+- The wall dashboard should become interactive within two seconds on the target tablet after cached startup.
+- Core text meets WCAG AA contrast and remains legible at the intended viewing distance.
+- Primary wall controls have at least 48 by 48 CSS-pixel touch targets.
+- The dashboard remains usable at the target tablet's portrait and landscape viewports, including orientation changes while the application is running.
+- Orientation changes must not lose navigation position, unsaved form input, or loaded dashboard state.
+- All stored timestamps use UTC plus an explicit IANA timezone where local interpretation matters.
+- Recurring events and tasks behave correctly across daylight-saving changes.
+- Household data is isolated at the database-policy level, not only in application code.
+- Calendar OAuth tokens and other integration secrets are never exposed to the browser.
+- The last successfully loaded day view is available offline.
+- Cached calendar, weather, task, and checklist data remains readable offline; offline editing is not required in the MVP.
+- Important writes are idempotent and tolerate client retry.
+
+## Later candidates
+
+- Photo/OCR import of school notices with a review-before-save flow.
+- Natural-language and voice capture.
+- Recipes, ingredients, and a lightweight pantry/freezer list.
+- Meal planning.
+- Photo-frame mode backed by a private household album.
+- Home Assistant controls and status.
+- Rewards or streaks for children.
+- Native wrappers only if browser/PWA limitations become concrete blockers.
+
+## Initial domain model
+
+- Household
+- Authenticated account / Membership / Profile / Profile-account link
+- Device session
+- Calendar connection / External calendar
+- Calendar-profile mapping / Synchronized event projection
+- Local event profile override
+- Travel-time estimate
+- Task / Task recurrence / Task completion
+- Checklist / Checklist item / Checklist run / Checklist completion
+- Shopping item
+- Note
+- Weather snapshot
+- Dashboard preference
+- Device push subscription / Notification preference / Guardian notification routing
+
+## Decisions still needed
+
+1. Which exact Google calendar categories must work at launch: personal, shared family, subscribed, birthdays, holidays, school, and Workspace calendars?
+2. Which weather details matter beyond current conditions and daily high/low?
+3. How is the settings PIN created, recovered, and changed?

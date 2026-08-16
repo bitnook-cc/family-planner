@@ -1,0 +1,203 @@
+# Technical approach (draft)
+
+## Recommendation
+
+Build a single TypeScript responsive PWA with a hosted Postgres backend. Start online-first with a resilient cached wall view, then add narrowly scoped offline writes only if real use shows they are needed.
+
+## Proposed stack
+
+### Client
+
+- **React + TypeScript + Vite** for the application shell.
+- **React Router** for wall, phone, calendar, and settings routes.
+- **TanStack Query** for server-state caching, retry, invalidation, and offline-aware network behaviour.
+- **vite-plugin-pwa / Workbox** for the web manifest, installability, application-shell precaching, and runtime caching.
+- **Tailwind CSS with project-owned design tokens** for fast responsive layout work; use small accessible headless primitives only where they help.
+- **date-fns** plus the browser `Intl` APIs for presentation. Keep recurrence and timezone rules in well-tested domain code rather than scattering date arithmetic through components.
+
+### Backend
+
+- **Supabase Postgres** as the system of record.
+- **Supabase Auth** for adult accounts and household invitations.
+- Use Google as the initial Supabase Auth provider. Keep a stable application profile separate from the auth identity so a child profile can later be linked to an account.
+- **Row Level Security** on every household-owned table.
+- **Supabase Realtime** for quick propagation between phones and the wall display.
+- **Supabase Storage** later for household photos and notice images.
+- **Supabase Edge Functions** for Google OAuth callbacks, calendar webhooks, token refresh, OCR/AI calls, and operations that require secrets.
+- **Supabase Cron** for calendar watch renewal, reconciliation, reminders, and recurrence maintenance.
+- **Google Maps Routes API** for traffic-aware travel duration and calculated leave times.
+- A server-side weather provider adapter, with Google Weather API as one candidate to evaluate for cost and licensing.
+
+### Validation and data access
+
+- Generate TypeScript database types from the Supabase schema.
+- Use SQL migrations as the authoritative schema history.
+- Use **Zod** at external boundaries such as forms, webhook payloads, and Edge Function inputs.
+- Start with the Supabase client rather than adding a separate ORM or custom API server.
+
+### Testing and quality
+
+- **Vitest + Testing Library** for domain and component tests.
+- **Playwright** for critical flows at phone viewports and the 14-inch tablet in both portrait and landscape orientations.
+- Seeded household fixtures for deterministic screenshots and end-to-end tests.
+- ESLint and Prettier initially; revisit only if they become a meaningful maintenance cost.
+- CI should run type checking, linting, unit tests, production build, and a small critical-path browser suite.
+
+### Deployment
+
+- Static PWA hosting on Vercel or Cloudflare Pages; choose based on the account already in use.
+- Hosted Supabase project for Postgres, Auth, Realtime, Storage, Cron, and Edge Functions.
+- A preview deployment per pull request once CI is introduced.
+
+## Why this shape
+
+- Server rendering adds little value to a private authenticated kiosk application, so a Vite SPA is simpler than a full SSR framework.
+- Supabase covers the early backend needs without committing the domain model to a proprietary document database.
+- Postgres suits recurring schedules, household membership, reporting, and integration bookkeeping.
+- A service worker plus persisted query cache is sufficient for a wall that must survive short outages; a full local-first sync engine would add substantial conflict complexity before the product needs it.
+- A single application keeps wall and phone behaviour consistent while allowing layouts and navigation to diverge by route and viewport.
+
+## Calendar integration boundary
+
+Google Calendar synchronisation should be isolated behind an internal adapter from the start.
+
+The adapter should:
+
+- Keep OAuth refresh tokens server-side and encrypted at rest.
+- Store external calendar and event identifiers.
+- Use incremental reconciliation, not only webhook delivery.
+- Treat webhook notifications as hints to sync because delivery is not guaranteed.
+- Renew expiring watch channels with a scheduled job.
+- Define ownership before enabling two-way writes to avoid event loops and surprise invitation emails.
+
+MVP policy: Google Calendar is authoritative. Family Planner maintains a normalized local projection, writes new or edited events through to a selected writable Google calendar, and refreshes its projection from Google. The product must respect access roles for primary, owned, shared, and subscribed calendars.
+
+Each household stores one default writable Google Calendar ID. Event creation targets that calendar unless another writable calendar is explicitly selected.
+
+Calendar onboarding lists the connected adult's existing writable calendars first. It also supports creating a secondary Google Calendar, recording the creating adult as its owner, and offering writer access to the other connected household adults. Calendar creation and ACL changes are explicit setup actions rather than hidden side effects of sign-in.
+
+Profile assignment is distinct from Google Calendar attendance. For writable events, encode the stable profile IDs in a namespaced `extendedProperties.shared` value and mirror them into the local event projection. Shared extended properties are hidden application metadata supported by the Calendar API and remain associated with copies of the event. Do not add child profiles to `attendees`, because that field represents invitations to email accounts.
+
+For read-only calendars, derive profile presentation from calendar-profile configuration and recognized adult attendee accounts, then allow an explicit local override. Store the override against the household, source calendar ID, source event ID, and recurrence-instance identity. Label it as Family Planner-only in the UI and retain it through event refreshes.
+
+Profile-assignment precedence is:
+
+1. Explicit local Family Planner override.
+2. Profile IDs stored in the writable event's shared extended property.
+3. Recognized Google attendees.
+4. Calendar-to-profile mapping.
+
+When the source event is confirmed permanently deleted, delete its local override. A local override changes only planner presentation; it never modifies the source event's title, time, attendees, or other Google Calendar data.
+
+Google sign-in and Google Calendar authorization should be treated as separate concerns even though both use the same Google identity. Calendar access requires explicit scopes and a server-held refresh token; signing into the application alone must not silently imply calendar access.
+
+## Tasks and checklist boundary
+
+Tasks, reusable checklist templates, checklist runs, assignments, and completion history belong in the application's Postgres database.
+
+Model task recurrence as structured rules rather than pre-creating an unlimited series of task rows. The rule model must cover daily, selected-weekday, weekly, alternating-week, monthly-by-date, monthly-by-ordinal-weekday, and every-N-days/weeks/months schedules. Materialize only the occurrences needed for the active dashboard window and completion history, with explicit household-timezone handling.
+
+Model recurring checklists as a template plus distinct runs. Creating a scheduled run snapshots the template items into a fully unchecked occurrence. A completed or expired run remains immutable history; incomplete items are recorded but never copied into the next run.
+
+Checklist schedules deliberately use a smaller rule set than tasks: daily, selected weekdays, weekly, or manual-only.
+
+Google Keep is not a suitable system of record: its public API is aimed at enterprise administration through Google Workspace domain-wide delegation, and it exposes create, get, list, and delete operations without a note-content update method. Google Tasks has a usable per-user API, but its collaboration model does not represent household profiles without Google accounts. A future opt-in personal Google Tasks sync can be considered separately.
+
+## Travel-time boundary
+
+- Resolve the configured household location and Google Calendar event location to stable place identifiers where possible.
+- Use Google Maps Routes API with a future departure time and traffic-aware routing.
+- Cache estimates briefly to control cost, but refresh them as departure approaches.
+- Apply a configurable preparation buffer to the route duration to produce **leave by**.
+- Omit the estimate when a location cannot be resolved; never invent a destination.
+
+## Offline boundary
+
+### MVP
+
+- Precache the application shell and fonts/icons required by the wall.
+- When offline, show cached data with its last-updated time.
+- Persist the most recent dashboard, events, weather, tasks, checklists, and shopping list in IndexedDB.
+- Disable writes while offline; never imply a write was saved when it was not.
+
+### Later, if required
+
+- Persist mutation intents with client-generated IDs.
+- Make server commands idempotent.
+- Define conflict rules per entity instead of using a blanket last-write-wins policy.
+
+## Notification boundary
+
+Push notifications are part of the MVP product boundary but intentionally follow the core application milestones.
+
+- Keep notification preference and guardian-routing concepts separate from tasks and events so notification delivery can be added without changing their ownership models.
+- Model subscriptions per authenticated adult and per device; never treat an account as having one universal endpoint.
+- Use standards-based Web Push through the existing PWA service worker.
+- Generate notification candidates server-side from task due times and calculated leave times, then filter them through recipient and per-device preferences.
+- Store no push subscription for child-only profiles until they are linked to an authenticated account.
+- Do not duplicate ordinary Google Calendar reminders.
+- Do not request browser notification permission until an adult deliberately enables notifications in settings.
+
+Initial milestones do not provision push credentials, register subscriptions, schedule notification jobs, or send messages. They only preserve clean domain and service boundaries for this later MVP increment.
+
+## Suggested repository shape
+
+```text
+family-planner/
+  src/
+    app/              routing, providers, application shell
+    features/         calendar, dashboard, tasks, checklists, shopping, weather
+    domain/           framework-light domain types and rules
+    components/       shared UI primitives
+    integrations/     client-side integration adapters
+  public/
+  supabase/
+    migrations/
+    functions/
+    seed.sql
+  tests/
+    e2e/
+  docs/
+```
+
+Keep this as one package until there is a concrete second independently deployed application. Shared-package and monorepo machinery can wait.
+
+## Deliberate non-choices for the first release
+
+- No native Android or iOS application.
+- No microservices.
+- No custom GraphQL layer.
+- No event-sourcing framework.
+- No full local-first/CRDT engine.
+- No LLM dependency in a core workflow.
+- No Home Assistant dependency in the core product.
+- No Google Keep dependency.
+
+## First technical spikes
+
+1. Render the dashboard at the actual tablet resolution and viewing distance in portrait and landscape, with portrait as the primary design target.
+2. Verify PWA installation, wake/resume, fullscreen behaviour, and cache refresh on the target Android tablet.
+3. Prototype household RLS policies before building feature tables broadly.
+4. Import one Google calendar and prove idempotent reconciliation, deletion handling, and watch renewal.
+5. Measure Realtime propagation from a phone action to the wall.
+6. Validate Routes API cost and traffic-aware **leave by** accuracy for typical family journeys.
+7. After the core workflows are stable, spike Web Push delivery on the target Android device and one iOS Home Screen installation before implementing notification preferences broadly.
+
+## References
+
+- [Vite getting started](https://vite.dev/guide/)
+- [Vite PWA minimal requirements](https://vite-pwa-org.netlify.app/guide/pwa-minimal-requirements.html)
+- [TanStack Query network modes](https://tanstack.com/query/latest/docs/framework/react/guides/network-mode)
+- [Supabase platform documentation](https://supabase.com/docs)
+- [Supabase Realtime database changes](https://supabase.com/docs/guides/realtime/subscribing-to-database-changes)
+- [Supabase Cron](https://supabase.com/docs/guides/cron)
+- [Google Calendar push notifications](https://developers.google.com/workspace/calendar/api/guides/push)
+- [Google Calendar extended properties](https://developers.google.com/workspace/calendar/api/guides/extended-properties)
+- [Google Keep API overview](https://developers.google.com/workspace/keep/api/guides)
+- [Google Keep REST resources](https://developers.google.com/workspace/keep/api/reference/rest)
+- [Google Tasks REST API](https://developers.google.com/workspace/tasks/reference/rest)
+- [Google Maps Routes API](https://developers.google.com/maps/documentation/routes)
+- [Google Maps traffic-aware routing](https://developers.google.com/maps/documentation/routes/config_trade_offs)
+- [Google Weather API](https://developers.google.com/maps/documentation/weather/reference/rpc/google.maps.weather.v1)
+- [W3C Push API](https://www.w3.org/TR/push-api/)
+- [Apple Web Push for web apps](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers)
