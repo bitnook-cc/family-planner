@@ -1,10 +1,24 @@
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { AuthContext } from "../auth/AuthContext";
+import { CalendarReplicaContext } from "./CalendarReplicaContext";
+import type { CalendarReplicaState } from "./CalendarReplicaContext";
 import { CalendarSetupBoundary } from "./CalendarSetupBoundary";
 import { GoogleCalendarContext } from "./GoogleCalendarContext";
 
-function renderBoundary(defaultCalendarId?: string) {
+function renderBoundary({
+  defaultCalendarId,
+  state = "ready",
+  includeConnection = true,
+  replicaState = "ready",
+  hasReplica = true,
+}: {
+  defaultCalendarId?: string;
+  state?: "idle" | "loading" | "ready" | "error";
+  includeConnection?: boolean;
+  replicaState?: CalendarReplicaState;
+  hasReplica?: boolean;
+} = {}) {
   return render(
     <AuthContext.Provider
       value={{
@@ -16,8 +30,8 @@ function renderBoundary(defaultCalendarId?: string) {
     >
       <GoogleCalendarContext.Provider
         value={{
-          state: "ready",
-          connection: {
+          state,
+          connection: includeConnection ? {
             connected: true,
             email: "adult@example.com",
             calendars: [
@@ -29,7 +43,7 @@ function renderBoundary(defaultCalendarId?: string) {
               },
             ],
             defaultCalendarId,
-          },
+          } : null,
           error: null,
           connect: vi.fn(async () => undefined),
           createCalendar: vi.fn(async () => undefined),
@@ -37,9 +51,18 @@ function renderBoundary(defaultCalendarId?: string) {
           selectDefault: vi.fn(async () => undefined),
         }}
       >
-        <CalendarSetupBoundary>
-          <h1>Planner dashboard</h1>
-        </CalendarSetupBoundary>
+        <CalendarReplicaContext.Provider value={{
+          state: replicaState,
+          snapshot: null,
+          hasReplica,
+          error: null,
+          ensureRange: vi.fn(async () => undefined),
+          refresh: vi.fn(async () => undefined),
+        }}>
+          <CalendarSetupBoundary>
+            <h1>Planner dashboard</h1>
+          </CalendarSetupBoundary>
+        </CalendarReplicaContext.Provider>
       </GoogleCalendarContext.Provider>
     </AuthContext.Provider>,
   );
@@ -54,7 +77,33 @@ describe("CalendarSetupBoundary", () => {
   });
 
   it("opens the planner once the selected calendar is ready", () => {
-    renderBoundary("family");
+    renderBoundary({ defaultCalendarId: "family" });
+
+    expect(screen.getByRole("heading", { name: "Planner dashboard" })).toBeInTheDocument();
+  });
+
+  it("shows a startup spinner while the saved calendar connection is loading", () => {
+    renderBoundary({ state: "loading", includeConnection: false });
+
+    expect(screen.getByRole("status")).toHaveTextContent("Loading your family planner…");
+    expect(screen.queryByRole("heading", { name: "Choose the family calendar" }))
+      .not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Planner dashboard" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the startup spinner visible until the initial event replica is available", () => {
+    renderBoundary({
+      defaultCalendarId: "family",
+      replicaState: "loading",
+      hasReplica: false,
+    });
+
+    expect(screen.getByRole("status")).toHaveTextContent("Loading your family planner…");
+    expect(screen.queryByRole("heading", { name: "Planner dashboard" })).not.toBeInTheDocument();
+  });
+
+  it("keeps the planner visible during a later connection refresh", () => {
+    renderBoundary({ defaultCalendarId: "family", state: "loading" });
 
     expect(screen.getByRole("heading", { name: "Planner dashboard" })).toBeInTheDocument();
   });

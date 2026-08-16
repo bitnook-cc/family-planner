@@ -1,0 +1,241 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { getGoogleCalendarEvents } from "../../integrations/googleCalendar";
+import { useAuth } from "../auth/AuthContext";
+import { useHousehold } from "../household/HouseholdContext";
+import {
+  CalendarReplicaContext,
+  replicaWindowContains,
+} from "./CalendarReplicaContext";
+import type {
+  CalendarReplicaContextValue,
+  CalendarReplicaSnapshot,
+  CalendarReplicaState,
+} from "./CalendarReplicaContext";
+import { readCalendarReplica, writeCalendarReplica } from "./calendarReplicaStorage";
+import { useGoogleCalendar } from "./GoogleCalendarContext";
+
+export const CALENDAR_SYNC_INTERVAL_MS = 5 * 60_000;
+const MAX_REPLICA_WINDOWS = 4;
+
+interface SyncRange {
+  timeMin: string;
+  timeMax: string;
+}
+
+function rollingSyncRange(now = new Date()): SyncRange {
+  const timeMin = new Date(now);
+  timeMin.setHours(0, 0, 0, 0);
+  timeMin.setDate(timeMin.getDate() - 14);
+  const timeMax = new Date(timeMin);
+  timeMax.setDate(timeMax.getDate() + 92);
+  return { timeMin: timeMin.toISOString(), timeMax: timeMax.toISOString() };
+}
+
+function currentReplica(
+  snapshot: CalendarReplicaSnapshot | null,
+  householdId: string,
+  calendarId: string,
+) {
+  return snapshot?.householdId === householdId && snapshot.calendarId === calendarId
+    ? snapshot
+    : null;
+}
+
+export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
+  const { status } = useAuth();
+  const { household } = useHousehold();
+  const { connection } = useGoogleCalendar();
+  const calendarId = connection?.defaultCalendarId ?? null;
+  const scopeKey = status === "signedIn" && household && calendarId
+    ? `${household.id}:${calendarId}`
+    : null;
+  const scopeKeyRef = useRef(scopeKey);
+  const snapshotRef = useRef<CalendarReplicaSnapshot | null>(null);
+  const activeRangeRef = useRef<SyncRange | null>(null);
+  const inFlightRef = useRef(new Map<string, Promise<void>>());
+  const [snapshot, setSnapshot] = useState<CalendarReplicaSnapshot | null>(null);
+  const [state, setState] = useState<CalendarReplicaState>(
+    status === "unconfigured" ? "ready" : "idle",
+  );
+  const [error, setError] = useState<string | null>(null);
+
+  const remember = useCallback((next: CalendarReplicaSnapshot) => {
+    snapshotRef.current = next;
+    setSnapshot(next);
+  }, []);
+
+  const syncRange = useCallback(async (
+    range: SyncRange,
+    showLoadingWithoutReplica = false,
+  ) => {
+    if (!scopeKey || !household || !calendarId) return;
+    const requestScope = scopeKey;
+    const requestKey = `${requestScope}:${range.timeMin}:${range.timeMax}`;
+    const existing = inFlightRef.current.get(requestKey);
+    if (existing) return existing;
+
+    const operation = (async () => {
+      const available = currentReplica(snapshotRef.current, household.id, calendarId);
+      if (showLoadingWithoutReplica && !available?.windows.length) setState("loading");
+      setError(null);
+
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        setState("offline");
+        setError(available?.windows.length
+          ? "Offline: showing the last synced Google Calendar events."
+          : "Offline: no synced Google Calendar events are available yet.");
+        return;
+      }
+
+      try {
+        const result = await getGoogleCalendarEvents(
+          household.id,
+          range.timeMin,
+          range.timeMax,
+        );
+        if (scopeKeyRef.current !== requestScope) return;
+
+        const syncedAt = new Date().toISOString();
+        const latest = currentReplica(snapshotRef.current, household.id, calendarId);
+        const next: CalendarReplicaSnapshot = {
+          version: 1,
+          householdId: household.id,
+          calendarId: result.calendarId,
+          syncedAt,
+          windows: [
+            {
+              timeMin: range.timeMin,
+              timeMax: range.timeMax,
+              timeZone: result.timeZone,
+              events: result.events,
+              syncedAt,
+            },
+            ...(latest?.windows ?? []).filter(
+              (window) => window.timeMin !== range.timeMin || window.timeMax !== range.timeMax,
+            ),
+          ].slice(0, MAX_REPLICA_WINDOWS),
+        };
+        remember(next);
+        await writeCalendarReplica(next);
+        if (scopeKeyRef.current !== requestScope) return;
+        setState("ready");
+        setError(null);
+      } catch {
+        if (scopeKeyRef.current !== requestScope) return;
+        const cached = currentReplica(snapshotRef.current, household.id, calendarId);
+        setState(cached?.windows.length ? "offline" : "error");
+        setError(cached?.windows.length
+          ? "Calendar sync failed: showing the last synced events."
+          : "Google Calendar events could not be synced.");
+      }
+    })();
+
+    inFlightRef.current.set(requestKey, operation);
+    try {
+      await operation;
+    } finally {
+      inFlightRef.current.delete(requestKey);
+    }
+  }, [calendarId, household, remember, scopeKey]);
+
+  const ensureRange = useCallback(async (timeMin: string, timeMax: string) => {
+    activeRangeRef.current = { timeMin, timeMax };
+    const available = snapshotRef.current;
+    if (available?.windows.some((window) => replicaWindowContains(window, timeMin, timeMax))) {
+      return;
+    }
+    await syncRange({ timeMin, timeMax }, !available?.windows.length);
+  }, [syncRange]);
+
+  const refresh = useCallback(async () => {
+    await syncRange(activeRangeRef.current ?? rollingSyncRange(), !snapshotRef.current?.windows.length);
+  }, [syncRange]);
+
+  const backgroundSync = useCallback(async () => {
+    const rolling = rollingSyncRange();
+    await syncRange(rolling, !snapshotRef.current?.windows.length);
+    const active = activeRangeRef.current;
+    if (active && (active.timeMin < rolling.timeMin || active.timeMax > rolling.timeMax)) {
+      await syncRange(active);
+    }
+  }, [syncRange]);
+
+  useEffect(() => {
+    scopeKeyRef.current = scopeKey;
+  }, [scopeKey]);
+
+  useEffect(() => {
+    let active = true;
+    void Promise.resolve().then(async () => {
+      if (!active) return;
+      if (!scopeKey || !household || !calendarId) {
+        snapshotRef.current = null;
+        setSnapshot(null);
+        setError(null);
+        setState(status === "unconfigured" ? "ready" : "idle");
+        return;
+      }
+
+      const requestScope = scopeKey;
+      snapshotRef.current = null;
+      activeRangeRef.current = null;
+      setSnapshot(null);
+      setError(null);
+      setState("loading");
+
+      const cached = await readCalendarReplica(household.id);
+      if (!active || scopeKeyRef.current !== requestScope) return;
+      if (cached?.calendarId === calendarId) {
+        remember(cached);
+        setState("ready");
+      }
+      await syncRange(rollingSyncRange(), !cached?.windows.length);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [calendarId, household, remember, scopeKey, status, syncRange]);
+
+  useEffect(() => {
+    if (!scopeKey) return;
+    const syncNow = () => void backgroundSync();
+    const syncWhenVisible = () => {
+      if (document.visibilityState === "visible") syncNow();
+    };
+    const interval = window.setInterval(syncNow, CALENDAR_SYNC_INTERVAL_MS);
+    window.addEventListener("focus", syncNow);
+    window.addEventListener("online", syncNow);
+    document.addEventListener("visibilitychange", syncWhenVisible);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", syncNow);
+      window.removeEventListener("online", syncNow);
+      document.removeEventListener("visibilitychange", syncWhenVisible);
+    };
+  }, [backgroundSync, scopeKey]);
+
+  const value = useMemo<CalendarReplicaContextValue>(() => {
+    const scopedSnapshot = household && calendarId
+      ? currentReplica(snapshot, household.id, calendarId)
+      : null;
+    const visibleState = scopeKey && !scopedSnapshot && (state === "ready" || state === "offline")
+      ? "loading"
+      : state;
+    return {
+      state: visibleState,
+      snapshot: scopedSnapshot,
+      hasReplica: Boolean(scopedSnapshot?.windows.length),
+      error,
+      ensureRange,
+      refresh,
+    };
+  }, [calendarId, ensureRange, error, household, refresh, scopeKey, snapshot, state]);
+
+  return (
+    <CalendarReplicaContext.Provider value={value}>
+      {children}
+    </CalendarReplicaContext.Provider>
+  );
+}

@@ -3,12 +3,14 @@ import { Check, LockKeyhole } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { useHousehold } from "../household/HouseholdContext";
 import { CalendarConnectionPanel } from "./CalendarConnectionPanel";
+import { useCalendarReplica } from "./CalendarReplicaContext";
 import { useGoogleCalendar } from "./GoogleCalendarContext";
 
 export function CalendarSetupBoundary({ children }: { children: ReactNode }) {
   const { status, user } = useAuth();
   const { state: householdState, error: householdError, refresh: refreshHousehold } = useHousehold();
   const { connection, state } = useGoogleCalendar();
+  const { state: replicaState, hasReplica } = useCalendarReplica();
 
   if (status === "unconfigured") return children;
   if (householdState === "error") {
@@ -24,7 +26,24 @@ export function CalendarSetupBoundary({ children }: { children: ReactNode }) {
       </main>
     );
   }
-  if (state === "ready" && connection?.connected && connection.defaultCalendarId) {
+  if (
+    householdState === "loading" ||
+    ((state === "idle" || state === "loading") && !connection) ||
+    (Boolean(connection?.defaultCalendarId) &&
+      !hasReplica &&
+      (replicaState === "idle" || replicaState === "loading"))
+  ) {
+    return (
+      <main className="setup-screen startup-loading-screen" aria-live="polite">
+        <div className="startup-loading" role="status">
+          <img src="/planner-mark.svg" alt="" />
+          <span className="startup-spinner" aria-hidden="true" />
+          <p>Loading your family planner…</p>
+        </div>
+      </main>
+    );
+  }
+  if (connection?.connected && connection.defaultCalendarId) {
     return children;
   }
 

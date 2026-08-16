@@ -74,6 +74,10 @@ The adapter should:
 
 MVP policy: Google Calendar is authoritative. Family Planner maintains a normalized local projection, writes new or edited events through to a selected writable Google calendar, and refreshes its projection from Google. The product must respect access roles for primary, owned, shared, and subscribed calendars.
 
+The client owns one household-scoped calendar replica provider above the route tree. Once login, household loading, and default-calendar discovery finish, it immediately synchronizes a rolling 92-day window without waiting for a calendar screen to mount. It stores successful range snapshots in IndexedDB, keeps up to four recently used windows for navigation, and all dashboard/calendar hooks filter this replica instead of fetching Google independently.
+
+The active rolling window refreshes every five minutes and whenever the application regains focus, visibility, or connectivity. Calendar ranges outside the rolling window are fetched into the same replica on demand. Successful event creation and planner-colour changes explicitly refresh the active range. When synchronization fails, cached events stay visible with an offline/stale status; edits are never queued or presented as saved while offline. The initial full-range strategy respects the Edge Function's 93-day request limit and can later be replaced behind the provider with incremental sync tokens without changing UI consumers.
+
 Each household stores one default writable Google Calendar ID. Event creation targets that calendar unless another writable calendar is explicitly selected.
 
 Calendar onboarding lists the connected adult's existing writable calendars first. It also supports creating a secondary Google Calendar, recording the creating adult as its owner, and offering writer access to the other connected household adults. Calendar creation and ACL changes are explicit setup actions rather than hidden side effects of sign-in.
@@ -97,11 +101,11 @@ Google sign-in and Google Calendar authorization should be treated as separate c
 
 Tasks, reusable checklist templates, checklist runs, assignments, and completion history belong in the application's Postgres database.
 
-Model task recurrence as structured rules rather than pre-creating an unlimited series of task rows. The rule model must cover daily, selected-weekday, weekly, alternating-week, monthly-by-date, monthly-by-ordinal-weekday, and every-N-days/weeks/months schedules. Materialize only the occurrences needed for the active dashboard window and completion history, with explicit household-timezone handling.
+Model task recurrence as structured rules rather than pre-creating an unlimited series of task rows. The first implementation supports one-off, daily, weekdays, and weekly rules. Materialize completion rows only when somebody finishes an occurrence, using the household-local date as the occurrence key. This keeps a full completion trail without generating future task rows and leaves room for richer recurrence rules later.
 
-Model recurring checklists as a template plus distinct runs. Creating a scheduled run snapshots the template items into a fully unchecked occurrence. A completed or expired run remains immutable history; incomplete items are recorded but never copied into the next run.
+Model recurring checklists as reusable definitions plus per-item, per-occurrence completion rows. Each scheduled household-local date is a clean occurrence: the application reads completion only for that date, so unfinished state is never copied forward. The initial UI supports one-off, daily, weekdays, and weekly schedules and retains earlier completion rows for future history views.
 
-Checklist schedules deliberately use a smaller rule set than tasks: daily, selected weekdays, weekly, or manual-only.
+All task, assignment, checklist, item, and completion rows carry `household_id`. Composite foreign keys prevent cross-household assignments, RLS limits reads and writes to members of that household, and Realtime invalidation keeps signed-in devices current. The client caches the latest snapshot for read-only use during short outages; offline edits remain out of scope.
 
 Google Keep is not a suitable system of record: its public API is aimed at enterprise administration through Google Workspace domain-wide delegation, and it exposes create, get, list, and delete operations without a note-content update method. Google Tasks has a usable per-user API, but its collaboration model does not represent household profiles without Google accounts. A future opt-in personal Google Tasks sync can be considered separately.
 

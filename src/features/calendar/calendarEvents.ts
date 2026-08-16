@@ -1,10 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import type { PlannerEvent, ProfileId } from "../../data/fixtures";
-import { getGoogleCalendarEvents } from "../../integrations/googleCalendar";
 import type { GoogleCalendarEvent } from "../../integrations/googleCalendar";
-import { useAuth } from "../auth/AuthContext";
 import { useHousehold } from "../household/HouseholdContext";
-import { useGoogleCalendar } from "./GoogleCalendarContext";
+import { replicaWindowContains, useCalendarReplica } from "./CalendarReplicaContext";
 
 function zonedDateKey(value: string, timeZone: string) {
   const parts = new Intl.DateTimeFormat("en-AU", {
@@ -99,53 +97,38 @@ export function mapGoogleEvent(
   ];
 }
 
-export type CalendarEventsState = "idle" | "loading" | "ready" | "error";
+export type CalendarEventsState = "idle" | "loading" | "ready" | "offline" | "error";
 
 export function useGoogleCalendarEvents(timeMin: Date, timeMax: Date) {
-  const { status } = useAuth();
-  const { household, profiles } = useHousehold();
-  const { connection } = useGoogleCalendar();
-  const [events, setEvents] = useState<PlannerEvent[]>([]);
-  const [state, setState] = useState<CalendarEventsState>("idle");
-  const [error, setError] = useState<string | null>(null);
-  const [revision, setRevision] = useState(0);
+  const { profiles } = useHousehold();
+  const { state, snapshot, error, ensureRange, refresh } = useCalendarReplica();
   const validProfileIds = useMemo(() => new Set(profiles.map((profile) => profile.id)), [profiles]);
   const min = timeMin.toISOString();
   const max = timeMax.toISOString();
 
   useEffect(() => {
-    if (status !== "signedIn" || !household || !connection?.defaultCalendarId) {
-      return;
-    }
+    void ensureRange(min, max);
+  }, [ensureRange, max, min]);
 
-    let active = true;
-    void Promise.resolve()
-      .then(() => {
-        if (active) {
-          setState("loading");
-          setError(null);
-        }
-        return getGoogleCalendarEvents(household.id, min, max);
-      })
-      .then((result) => {
-        if (!active) return;
-        setEvents(
-          result.events.flatMap((event) => mapGoogleEvent(event, result.timeZone, validProfileIds)),
-        );
-        setState("ready");
-      })
-      .catch(() => {
-        if (!active) return;
-        setEvents([]);
-        setError("Google Calendar events could not be loaded.");
-        setState("error");
-      });
+  const selectedWindow = useMemo(() => {
+    if (!snapshot) return null;
+    return [...snapshot.windows]
+      .filter((window) => replicaWindowContains(window, min, max))
+      .sort((left, right) => right.syncedAt.localeCompare(left.syncedAt))[0] ?? null;
+  }, [max, min, snapshot]);
 
-    return () => {
-      active = false;
-    };
-  }, [connection?.defaultCalendarId, household, max, min, revision, status, validProfileIds]);
+  const events = useMemo(() => {
+    if (!selectedWindow) return [];
+    const minDate = zonedDateKey(min, selectedWindow.timeZone);
+    const maxDate = zonedDateKey(max, selectedWindow.timeZone);
+    return selectedWindow.events
+      .flatMap((event) => mapGoogleEvent(event, selectedWindow.timeZone, validProfileIds))
+      .filter((event) => event.date >= minDate && event.date < maxDate);
+  }, [max, min, selectedWindow, validProfileIds]);
 
-  const refresh = useCallback(() => setRevision((current) => current + 1), []);
-  return { events, state, error, refresh };
+  const visibleState: CalendarEventsState = selectedWindow && state === "loading" ? "ready" : state;
+  const requestRefresh = useCallback(() => {
+    void refresh();
+  }, [refresh]);
+  return { events, state: visibleState, error, refresh: requestRefresh };
 }

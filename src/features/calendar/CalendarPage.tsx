@@ -613,6 +613,7 @@ export function CalendarPage() {
 
       {state === "loading" ? <p className="calendar-data-message">Loading Google Calendar events…</p> : null}
       {state === "error" ? <p className="calendar-data-message error">{error}</p> : null}
+      {state === "offline" ? <p className="calendar-data-message">{error}</p> : null}
       {view === "day" ? <DayView events={events} selectedDate={selectedDate} week={week} onSelectEvent={authStatus === "signedIn" ? setSelectedEvent : undefined} /> : null}
       {view === "week" ? <WeekView events={events} week={week} onSelectEvent={authStatus === "signedIn" ? setSelectedEvent : undefined} /> : null}
       {view === "month" ? (

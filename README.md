@@ -8,7 +8,7 @@ The product is built around one question:
 
 ## Status
 
-The application now includes Supabase Google sign-in, one-household-per-account tenant isolation, invitation-aware signup, persisted adult/child profiles, an authenticated calendar setup flow, encrypted server-side Google Calendar OAuth storage, live event rendering and creation, shared profile assignments, planner-only event colour overrides, and Settings-based household administration. Tasks, checklists, shopping, and weather remain local prototype data; Google Calendar is the source for dashboard and calendar events whenever Supabase is configured.
+The application now includes Supabase Google sign-in, one-household-per-account tenant isolation, invitation-aware signup, persisted adult/child profiles, an authenticated calendar setup flow, encrypted server-side Google Calendar OAuth storage, live event rendering and creation, shared profile assignments, planner-only event colour overrides, and Settings-based household administration. Calendar events begin syncing as soon as the signed-in household and selected calendar are known; an IndexedDB replica powers every calendar surface, refreshes periodically, and remains readable offline. Household tasks and recurring checklists are stored in Supabase with profile assignments, per-occurrence completion history, Realtime refresh, and a cached read-only fallback. Shopping and weather remain local prototype data; Google Calendar remains authoritative whenever Supabase is configured.
 
 ## Planning documents
 

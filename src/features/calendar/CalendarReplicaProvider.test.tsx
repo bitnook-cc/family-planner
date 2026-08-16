@@ -1,0 +1,204 @@
+import { act, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AuthContext } from "../auth/AuthContext";
+import { HouseholdContext } from "../household/HouseholdContext";
+import type { CalendarReplicaSnapshot } from "./CalendarReplicaContext";
+import {
+  CALENDAR_SYNC_INTERVAL_MS,
+  CalendarReplicaProvider,
+} from "./CalendarReplicaProvider";
+import { useGoogleCalendarEvents } from "./calendarEvents";
+import { GoogleCalendarContext } from "./GoogleCalendarContext";
+
+const mocks = vi.hoisted(() => ({
+  getEvents: vi.fn(),
+  readReplica: vi.fn(),
+  writeReplica: vi.fn(),
+}));
+
+vi.mock("../../integrations/googleCalendar", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../integrations/googleCalendar")>()),
+  getGoogleCalendarEvents: mocks.getEvents,
+}));
+
+vi.mock("./calendarReplicaStorage", () => ({
+  readCalendarReplica: mocks.readReplica,
+  writeCalendarReplica: mocks.writeReplica,
+}));
+
+const household = {
+  id: "household-1",
+  name: "Example household",
+  timezone: "Australia/Sydney",
+  role: "owner" as const,
+};
+
+function Providers({ children }: { children: React.ReactNode }) {
+  return (
+    <AuthContext.Provider value={{
+      status: "signedIn",
+      user: null,
+      signInWithGoogle: vi.fn(async () => undefined),
+      signOut: vi.fn(async () => undefined),
+    }}>
+      <HouseholdContext.Provider value={{
+        state: "ready",
+        household,
+        profiles: [{
+          id: "max",
+          householdId: household.id,
+          linkedUserId: null,
+          kind: "child",
+          name: "Max",
+          colour: "#705a9f",
+        }],
+        invitations: [],
+        error: null,
+        createProfile: vi.fn(),
+        updateProfile: vi.fn(),
+        deleteProfile: vi.fn(),
+        inviteAdult: vi.fn(),
+        revokeInvitation: vi.fn(),
+        refresh: vi.fn(),
+      }}>
+        <GoogleCalendarContext.Provider value={{
+          state: "ready",
+          connection: {
+            connected: true,
+            calendars: [{
+              id: "family",
+              summary: "Family",
+              accessRole: "owner",
+              primary: false,
+            }],
+            defaultCalendarId: "family",
+          },
+          error: null,
+          connect: vi.fn(),
+          createCalendar: vi.fn(),
+          refresh: vi.fn(),
+          selectDefault: vi.fn(),
+        }}>
+          <CalendarReplicaProvider>{children}</CalendarReplicaProvider>
+        </GoogleCalendarContext.Provider>
+      </HouseholdContext.Provider>
+    </AuthContext.Provider>
+  );
+}
+
+function ReplicaConsumer({ timeMin, timeMax }: { timeMin: Date; timeMax: Date }) {
+  const { events, state, error } = useGoogleCalendarEvents(timeMin, timeMax);
+  return (
+    <div>
+      <span data-testid="replica-state">{state}</span>
+      <span>{error}</span>
+      {events.map((event) => <strong key={event.id}>{event.title}</strong>)}
+    </div>
+  );
+}
+
+async function flushPromises() {
+  for (let index = 0; index < 8; index += 1) await Promise.resolve();
+}
+
+beforeEach(() => {
+  mocks.getEvents.mockReset();
+  mocks.readReplica.mockReset();
+  mocks.writeReplica.mockReset();
+  Object.defineProperty(window.navigator, "onLine", { configurable: true, value: true });
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+describe("CalendarReplicaProvider", () => {
+  it("starts syncing immediately after login without mounting a calendar view", async () => {
+    mocks.readReplica.mockResolvedValue(null);
+    mocks.getEvents.mockResolvedValue({
+      calendarId: "family",
+      timeZone: household.timezone,
+      events: [],
+    });
+    mocks.writeReplica.mockResolvedValue(undefined);
+
+    render(<Providers><p>Planner shell</p></Providers>);
+
+    await waitFor(() => expect(mocks.getEvents).toHaveBeenCalledTimes(1));
+    expect(mocks.getEvents).toHaveBeenCalledWith(
+      household.id,
+      expect.any(String),
+      expect.any(String),
+    );
+    await waitFor(() => expect(mocks.writeReplica).toHaveBeenCalledTimes(1));
+  });
+
+  it("powers calendar reads from the cached replica when sync is unavailable", async () => {
+    const timeMin = new Date();
+    timeMin.setHours(0, 0, 0, 0);
+    const timeMax = new Date(timeMin);
+    timeMax.setDate(timeMax.getDate() + 1);
+    const cacheMin = new Date(timeMin);
+    cacheMin.setDate(cacheMin.getDate() - 1);
+    const cacheMax = new Date(timeMax);
+    cacheMax.setDate(cacheMax.getDate() + 1);
+    const date = `${timeMin.getFullYear()}-${String(timeMin.getMonth() + 1).padStart(2, "0")}-${String(
+      timeMin.getDate(),
+    ).padStart(2, "0")}`;
+    const cached: CalendarReplicaSnapshot = {
+      version: 1,
+      householdId: household.id,
+      calendarId: "family",
+      syncedAt: "2026-08-17T00:00:00.000Z",
+      windows: [{
+        timeMin: cacheMin.toISOString(),
+        timeMax: cacheMax.toISOString(),
+        timeZone: household.timezone,
+        syncedAt: "2026-08-17T00:00:00.000Z",
+        events: [{
+          id: "cached-event",
+          summary: "Cached school pickup",
+          start: { dateTime: `${date}T15:00:00+10:00` },
+          end: { dateTime: `${date}T15:30:00+10:00` },
+          extendedProperties: {
+            shared: { familyPlannerProfileIds: JSON.stringify(["max"]) },
+          },
+        }],
+      }],
+    };
+    mocks.readReplica.mockResolvedValue(cached);
+    mocks.getEvents.mockRejectedValue(new Error("network unavailable"));
+
+    render(
+      <Providers>
+        <ReplicaConsumer timeMin={timeMin} timeMax={timeMax} />
+      </Providers>,
+    );
+
+    expect(await screen.findByText("Cached school pickup")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId("replica-state")).toHaveTextContent("offline"));
+    expect(screen.getByText(/showing the last synced events/i)).toBeInTheDocument();
+  });
+
+  it("refreshes the active replica periodically", async () => {
+    vi.useFakeTimers();
+    mocks.readReplica.mockResolvedValue(null);
+    mocks.getEvents.mockResolvedValue({
+      calendarId: "family",
+      timeZone: household.timezone,
+      events: [],
+    });
+    mocks.writeReplica.mockResolvedValue(undefined);
+
+    render(<Providers><p>Planner shell</p></Providers>);
+    await act(flushPromises);
+    expect(mocks.getEvents).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(CALENDAR_SYNC_INTERVAL_MS);
+      await flushPromises();
+    });
+
+    expect(mocks.getEvents).toHaveBeenCalledTimes(2);
+  });
+});

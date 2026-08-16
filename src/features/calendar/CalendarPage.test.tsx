@@ -5,8 +5,9 @@ import { AuthContext } from "../auth/AuthContext";
 import { HouseholdContext } from "../household/HouseholdContext";
 import { CalendarPage } from "./CalendarPage";
 
-const { createEvent } = vi.hoisted(() => ({
+const { createEvent, refreshEvents } = vi.hoisted(() => ({
   createEvent: vi.fn(async () => ({ event: { id: "event-1", start: {}, end: {} } })),
+  refreshEvents: vi.fn(),
 }));
 
 vi.mock("../../integrations/googleCalendar", async (importOriginal) => ({
@@ -15,7 +16,12 @@ vi.mock("../../integrations/googleCalendar", async (importOriginal) => ({
 }));
 
 vi.mock("./calendarEvents", () => ({
-  useGoogleCalendarEvents: () => ({ events: [], state: "ready", error: null, refresh: vi.fn() }),
+  useGoogleCalendarEvents: () => ({
+    events: [],
+    state: "ready",
+    error: null,
+    refresh: refreshEvents,
+  }),
 }));
 
 describe("CalendarPage event creation", () => {
@@ -46,5 +52,6 @@ describe("CalendarPage event creation", () => {
       "household-1",
       expect.objectContaining({ summary: "School pickup", profileIds: ["profile-1"], allDay: false }),
     );
+    expect(refreshEvents).toHaveBeenCalledOnce();
   });
 });

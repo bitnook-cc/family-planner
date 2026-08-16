@@ -5,8 +5,10 @@ import { registerSW } from "virtual:pwa-register";
 import { App } from "./App";
 import { AuthBoundary, AuthProvider } from "./features/auth/AuthProvider";
 import { CalendarSetupBoundary } from "./features/calendar/CalendarSetupBoundary";
+import { CalendarReplicaProvider } from "./features/calendar/CalendarReplicaProvider";
 import { GoogleCalendarProvider } from "./features/calendar/GoogleCalendarProvider";
 import { HouseholdProvider } from "./features/household/HouseholdProvider";
+import { ResponsibilitiesProvider } from "./features/responsibilities/ResponsibilitiesProvider";
 import "./styles.css";
 
 if (import.meta.env.PROD) {
@@ -19,11 +21,15 @@ createRoot(document.getElementById("root")!).render(
       <AuthProvider>
         <AuthBoundary>
           <HouseholdProvider>
-            <GoogleCalendarProvider>
-              <CalendarSetupBoundary>
-                <App />
-              </CalendarSetupBoundary>
-            </GoogleCalendarProvider>
+            <ResponsibilitiesProvider>
+              <GoogleCalendarProvider>
+                <CalendarReplicaProvider>
+                  <CalendarSetupBoundary>
+                    <App />
+                  </CalendarSetupBoundary>
+                </CalendarReplicaProvider>
+              </GoogleCalendarProvider>
+            </ResponsibilitiesProvider>
           </HouseholdProvider>
         </AuthBoundary>
       </AuthProvider>

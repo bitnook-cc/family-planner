@@ -1,8 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { HouseholdProvider } from "./features/household/HouseholdProvider";
+import { ResponsibilitiesProvider } from "./features/responsibilities/ResponsibilitiesProvider";
 
 vi.mock("./features/calendar/calendarEvents", () => ({
   useGoogleCalendarEvents: () => {
@@ -32,7 +34,11 @@ vi.mock("./features/calendar/calendarEvents", () => ({
 function renderApp(initialEntry = "/") {
   return render(
     <MemoryRouter initialEntries={[initialEntry]}>
-      <App />
+      <HouseholdProvider>
+        <ResponsibilitiesProvider>
+          <App />
+        </ResponsibilitiesProvider>
+      </HouseholdProvider>
     </MemoryRouter>,
   );
 }
@@ -93,6 +99,40 @@ describe("Family Planner", () => {
 
     expect(screen.getByRole("heading", { name: "Tasks" })).toBeInTheDocument();
     const checkbox = screen.getByRole("checkbox", { name: "Complete: Take bins out" });
+    await user.click(checkbox);
+    expect(checkbox).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("creates an assigned recurring task", async () => {
+    const user = userEvent.setup();
+    renderApp("/tasks");
+
+    await user.click(screen.getByRole("button", { name: "Add task" }));
+    await user.type(screen.getByRole("textbox", { name: "Title" }), "Feed the cat");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Repeats" }), "daily");
+    await user.click(screen.getByRole("checkbox", { name: "Max" }));
+    await user.click(screen.getByRole("button", { name: "Save task" }));
+
+    expect(screen.getByText("Feed the cat")).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Complete: Feed the cat" })).toBeInTheDocument();
+  });
+
+  it("creates a recurring checklist and completes a new item", async () => {
+    const user = userEvent.setup();
+    renderApp("/checklists");
+
+    await user.click(screen.getByRole("button", { name: "Add checklist" }));
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Bedtime");
+    await user.click(screen.getByRole("button", { name: "Save checklist" }));
+
+    const bedtimeSection = screen.getByRole("heading", { name: "Bedtime" }).closest("section");
+    expect(bedtimeSection).not.toBeNull();
+    await user.click(within(bedtimeSection!).getByRole("button", { name: "Add item" }));
+    await user.type(screen.getByRole("textbox", { name: "Item" }), "Brush teeth");
+    await user.click(screen.getByRole("button", { name: "Save item" }));
+
+    expect(screen.getByRole("heading", { name: "Bedtime" })).toBeInTheDocument();
+    const checkbox = screen.getByRole("checkbox", { name: "Complete: Brush teeth" });
     await user.click(checkbox);
     expect(checkbox).toHaveAttribute("aria-checked", "true");
   });

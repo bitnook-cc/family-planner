@@ -710,6 +710,34 @@ select:focus-visible {
   font-size: clamp(1.8rem, 5vw, 2.5rem);
 }
 
+.focused-page-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 2px;
+}
+
+.focused-page-heading h2 {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font-size: clamp(1.8rem, 5vw, 2.5rem);
+}
+
+.focused-page-heading > button {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--brand-dark);
+  color: white;
+  cursor: pointer;
+  font-weight: 750;
+}
+
 .focused-panel {
   padding: clamp(20px, 4vw, 30px);
 }
@@ -1326,6 +1354,45 @@ select:focus-visible {
     var(--background);
 }
 
+.startup-loading-screen {
+  background:
+    radial-gradient(circle at 20% 10%, rgba(220, 238, 233, 0.8), transparent 34%),
+    var(--canvas);
+}
+
+.startup-loading {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.startup-loading > img {
+  width: 58px;
+  height: 58px;
+}
+
+.startup-loading p {
+  margin: 0;
+  font-weight: 650;
+}
+
+.startup-spinner {
+  width: 34px;
+  height: 34px;
+  border: 3px solid #d8e2dd;
+  border-top-color: var(--brand);
+  border-radius: 50%;
+  animation: startup-spin 0.85s linear infinite;
+}
+
+@keyframes startup-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .setup-card {
   display: grid;
   width: min(720px, 100%);
@@ -1590,6 +1657,125 @@ select:focus-visible {
   background: var(--surface);
   color: var(--ink);
   font: inherit;
+}
+
+.responsibility-editor textarea,
+.responsibility-editor select {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.responsibility-editor textarea {
+  resize: vertical;
+}
+
+.responsibility-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.responsibility-profile-options {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 13px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+}
+
+.responsibility-profile-options legend {
+  padding-inline: 4px;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+.responsibility-profile-options > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.responsibility-profile-options > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.responsibility-profile-options label {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.responsibility-profile-options label > span {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+}
+
+.managed-list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #e8ebe4;
+}
+
+.managed-list-row:last-child {
+  border-bottom: 0;
+}
+
+.managed-list-row .item-row {
+  border-bottom: 0;
+}
+
+.managed-row-actions,
+.checklist-heading-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.managed-row-actions button,
+.checklist-heading-actions button {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--brand-dark);
+  cursor: pointer;
+}
+
+.managed-row-actions button:last-child,
+.checklist-heading-actions button:last-child {
+  color: #a44735;
+}
+
+.checklist-add-item {
+  margin-top: 16px;
+}
+
+.responsibilities-status,
+.empty-state {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.5;
 }
 
 .adult-invitation-fields {
@@ -2049,6 +2235,28 @@ select:focus-visible {
     flex-direction: column;
   }
 
+  .focused-page-heading {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .focused-page-heading > button {
+    align-self: flex-start;
+  }
+
+  .responsibility-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .managed-list-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .managed-row-actions {
+    justify-content: flex-end;
+    padding-bottom: 8px;
+  }
+
   .calendar-view-switch {
     width: 100%;
   }
@@ -2108,6 +2316,8 @@ select:focus-visible {
   *::before,
   *::after {
     scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }

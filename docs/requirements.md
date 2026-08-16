@@ -85,6 +85,8 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Provide a combined week view with time on the vertical axis and one column per day.
 - Provide a month view with days arranged in a conventional seven-column grid.
 - Google Calendar is the source of truth for events; the application keeps a local synchronized projection for fast dashboards and cached viewing.
+- Start background event synchronization as soon as a signed-in household has a selected calendar; synchronization must not depend on opening the dashboard or Calendar tab.
+- Persist the latest event projection on the device, refresh it periodically and when connectivity or focus returns, and use it to power every event view while offline.
 - Each adult can connect Google Calendar access independently from signing in.
 - Discover and allow selection from the calendars visible to a connected account, including primary, owned, shared, and subscribed calendars. Respect each calendar's actual read/write access role.
 - Configure one writable shared Google Calendar as the household default.
@@ -113,9 +115,9 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Mark tasks complete from the wall with one tap.
 - Show completion state across devices quickly.
 - Support due date, optional due time, and short notes.
-- Support daily recurrence, selected weekdays, weekly recurrence, alternating weeks, monthly recurrence, and custom every-N-days/weeks/months intervals.
-- Monthly recurrence supports both a day of month and an ordinal weekday such as the second Tuesday.
-- A recurring task can have a start date, optional end date, and household timezone.
+- For the MVP, support a deliberately simple recurrence set: every day, weekdays, and weekly from the selected start date.
+- Keep recurrence rules structured so selected days, alternating weeks, monthly patterns, intervals, and end dates can be added later without changing task ownership or completion history.
+- Evaluate recurrence in the household timezone.
 - Keep rewards, points, and streaks out of the MVP data model unless the family actually wants them.
 
 ### 5. Checklists
@@ -123,7 +125,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Create reusable named checklists such as Morning, Leaving, School Bag, or Closing the House.
 - A checklist contains ordered items that can be checked independently.
 - Items may be assigned to zero or more profiles.
-- A checklist can run daily, on selected weekdays, weekly, or only when started manually.
+- A checklist can run daily, on weekdays, weekly from its selected start date, or as a one-off routine.
 - Support starting a fresh checklist run without losing the template or prior completion history.
 - Every recurring checklist occurrence starts with all items unchecked.
 - Incomplete items never carry into the next occurrence; the previous run is retained in history exactly as it ended.

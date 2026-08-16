@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import {
   CalendarDays,
@@ -11,19 +11,20 @@ import {
   ListChecks,
   MapPin,
   Navigation,
+  Pencil,
   Plus,
   Settings2,
   ShoppingBasket,
+  Trash2,
+  X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Navigate, NavLink, Route, Routes } from "react-router-dom";
-import { initialChecklist, initialShopping, initialTasks } from "./data/fixtures";
+import { initialShopping } from "./data/fixtures";
 import type {
-  ChecklistItem,
   PlannerEvent,
   ProfileId,
   ShoppingItem,
-  TaskItem,
 } from "./data/fixtures";
 import {
   loadShoppingHistory,
@@ -33,6 +34,17 @@ import {
 import { CalendarPage } from "./features/calendar/CalendarPage";
 import { useGoogleCalendarEvents } from "./features/calendar/calendarEvents";
 import { SettingsPage } from "./features/settings/SettingsPage";
+import { useResponsibilities } from "./features/responsibilities/ResponsibilitiesContext";
+import { recurrenceLabel } from "./features/responsibilities/recurrence";
+import { useHousehold } from "./features/household/HouseholdContext";
+import type {
+  ChecklistInput,
+  ChecklistItemInput,
+  ResponsibilityTask,
+  RoutineChecklist,
+  RoutineChecklistItem,
+  TaskInput,
+} from "./integrations/responsibilities";
 import {
   profileOrHousehold,
   usePlannerProfiles,
@@ -261,7 +273,7 @@ function CompletionButton({
   );
 }
 
-function TaskRow({ task, onToggle }: { task: TaskItem; onToggle: () => void }) {
+function TaskRow({ task, onToggle }: { task: ResponsibilityTask; onToggle: () => void }) {
   return (
     <div className={`item-row${task.completed ? " completed" : ""}`}>
       <CompletionButton completed={task.completed} label={task.title} onToggle={onToggle} />
@@ -269,20 +281,20 @@ function TaskRow({ task, onToggle }: { task: TaskItem; onToggle: () => void }) {
         <strong>{task.title}</strong>
         <span>{task.timing}</span>
       </div>
-      <ProfileDots ids={task.profiles} />
+      <ProfileDots ids={task.profileIds} />
     </div>
   );
 }
 
-function ChecklistRow({ item, onToggle }: { item: ChecklistItem; onToggle: () => void }) {
+function ChecklistRow({ item, checklistTitle, onToggle }: { item: RoutineChecklistItem; checklistTitle: string; onToggle: () => void }) {
   return (
     <div className={`item-row${item.completed ? " completed" : ""}`}>
       <CompletionButton completed={item.completed} label={item.title} onToggle={onToggle} />
       <div className="item-copy">
         <strong>{item.title}</strong>
-        <span>Morning checklist</span>
+        <span>{checklistTitle}</span>
       </div>
-      <ProfileDots ids={item.profiles} />
+      <ProfileDots ids={item.profileIds} />
     </div>
   );
 }
@@ -307,13 +319,15 @@ function TodayPage({
   toggleTask,
   toggleChecklist,
   toggleShopping,
+  checklistTitle,
 }: {
-  tasks: TaskItem[];
-  checklist: ChecklistItem[];
+  tasks: ResponsibilityTask[];
+  checklist: RoutineChecklistItem[];
   shopping: ShoppingItem[];
-  toggleTask: (id: string) => void;
-  toggleChecklist: (id: string) => void;
+  toggleTask: (id: string) => Promise<void>;
+  toggleChecklist: (id: string) => Promise<void>;
   toggleShopping: (id: string) => void;
+  checklistTitle: string;
 }) {
   const checklistDone = checklist.filter((item) => item.completed).length;
   const shoppingOpen = shopping.filter((item) => !item.completed).length;
@@ -383,6 +397,7 @@ function TodayPage({
           <div className="event-list">
             {calendarState === "loading" ? <p className="calendar-data-message">Loading events…</p> : null}
             {calendarState === "error" ? <p className="calendar-data-message error">{calendarError}</p> : null}
+            {calendarState === "offline" ? <p className="calendar-data-message">{calendarError}</p> : null}
             {calendarState !== "loading" && calendarState !== "error" && events.length === 0 ? (
               <p className="calendar-data-message">No events scheduled today.</p>
             ) : null}
@@ -398,23 +413,23 @@ function TodayPage({
           <SectionHeader title="Things to do" eyebrow="Tasks" link={{ label: "All tasks", to: "/tasks" }} />
           <div className="compact-list">
             {tasks.slice(0, 3).map((task) => (
-              <TaskRow key={task.id} onToggle={() => toggleTask(task.id)} task={task} />
+              <TaskRow key={task.id} onToggle={() => void toggleTask(task.id)} task={task} />
             ))}
           </div>
         </section>
 
         <section className="panel">
           <SectionHeader
-            title="School morning"
+            title={checklistTitle}
             eyebrow={`${checklistDone} of ${checklist.length} ready`}
             link={{ label: "Open", to: "/checklists" }}
           />
           <div className="progress-track" aria-label={`${checklistDone} of ${checklist.length} checklist items complete`}>
-            <span style={{ width: `${(checklistDone / checklist.length) * 100}%` }} />
+            <span style={{ width: `${checklist.length ? (checklistDone / checklist.length) * 100 : 0}%` }} />
           </div>
           <div className="compact-list checklist-preview">
             {checklist.map((item) => (
-              <ChecklistRow item={item} key={item.id} onToggle={() => toggleChecklist(item.id)} />
+              <ChecklistRow checklistTitle={checklistTitle} item={item} key={item.id} onToggle={() => void toggleChecklist(item.id)} />
             ))}
           </div>
         </section>
@@ -448,50 +463,249 @@ function TodayPage({
   );
 }
 
-function TasksPage({ tasks, toggleTask }: { tasks: TaskItem[]; toggleTask: (id: string) => void }) {
+function localDateKey() {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function ProfileAssignmentChoices({
+  selected,
+  onChange,
+}: {
+  selected: string[];
+  onChange: (profileIds: string[]) => void;
+}) {
+  const { profiles } = useHousehold();
   return (
-    <div className="focused-page">
-      <SectionHeader title="Tasks" eyebrow={`${tasks.filter((task) => !task.completed).length} remaining today`} />
-      <section className="panel focused-panel">
-        <div className="large-list">
-          {tasks.map((task) => (
-            <TaskRow key={task.id} onToggle={() => toggleTask(task.id)} task={task} />
-          ))}
+    <fieldset className="responsibility-profile-options">
+      <legend>Assign to profiles</legend>
+      <p>Leave everyone unselected for a household responsibility.</p>
+      <div>
+        {profiles.map((profile) => (
+          <label key={profile.id} style={{ borderColor: selected.includes(profile.id) ? profile.colour : undefined }}>
+            <input
+              checked={selected.includes(profile.id)}
+              onChange={(event) => onChange(event.target.checked
+                ? [...selected, profile.id]
+                : selected.filter((profileId) => profileId !== profile.id))}
+              type="checkbox"
+            />
+            <span style={{ backgroundColor: profile.colour }} />
+            {profile.name}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function TaskEditor({ task, onClose }: { task?: ResponsibilityTask; onClose: () => void }) {
+  const { createTask, updateTask } = useResponsibilities();
+  const [title, setTitle] = useState(task?.title ?? "");
+  const [notes, setNotes] = useState(task?.notes ?? "");
+  const [dueDate, setDueDate] = useState(task?.dueDate ?? "");
+  const [dueTime, setDueTime] = useState(task?.dueTime ?? "");
+  const [recurrence, setRecurrence] = useState<TaskInput["recurrence"]>(task?.recurrence ?? "none");
+  const [profileIds, setProfileIds] = useState(task?.profileIds ?? []);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!title.trim()) return;
+    setSaving(true);
+    setError(null);
+    const input: TaskInput = {
+      title: title.trim(),
+      notes: notes.trim() || undefined,
+      dueDate: dueDate || undefined,
+      dueTime: dueTime || undefined,
+      recurrence,
+      profileIds,
+    };
+    try {
+      if (task) await updateTask(task.id, input);
+      else await createTask(input);
+      onClose();
+    } catch {
+      setError("The task could not be saved.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="event-dialog-backdrop" role="presentation">
+      <section aria-label={task ? "Edit task" : "Create task"} aria-modal="true" className="event-dialog responsibility-editor" role="dialog">
+        <div className="event-dialog-heading">
+          <div><p className="section-eyebrow">Household responsibility</p><h3>{task ? "Edit task" : "Add task"}</h3></div>
+          <button aria-label="Close task editor" onClick={onClose} type="button"><X size={19} aria-hidden="true" /></button>
         </div>
+        <form onSubmit={(event) => void submit(event)}>
+          <label><span>Title</span><input autoFocus maxLength={160} required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
+          <label><span>Notes (optional)</span><textarea maxLength={2000} rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
+          <div className="responsibility-form-grid">
+            <label><span>Due or start date</span><input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} /></label>
+            <label><span>Time</span><input type="time" value={dueTime} onChange={(event) => setDueTime(event.target.value)} /></label>
+            <label><span>Repeats</span><select value={recurrence} onChange={(event) => {
+              const next = event.target.value as TaskInput["recurrence"];
+              setRecurrence(next);
+              if (next !== "none" && !dueDate) setDueDate(localDateKey());
+            }}>
+              <option value="none">Does not repeat</option>
+              <option value="daily">Every day</option>
+              <option value="weekdays">Weekdays</option>
+              <option value="weekly">Every week</option>
+            </select></label>
+          </div>
+          <ProfileAssignmentChoices selected={profileIds} onChange={setProfileIds} />
+          {error ? <p className="settings-error" role="alert">{error}</p> : null}
+          <div className="event-dialog-actions"><button className="secondary-button" onClick={onClose} type="button">Cancel</button><button disabled={saving || !title.trim()} type="submit">{saving ? "Saving…" : "Save task"}</button></div>
+        </form>
       </section>
     </div>
   );
 }
 
-function ChecklistsPage({
-  checklist,
-  toggleChecklist,
-}: {
-  checklist: ChecklistItem[];
-  toggleChecklist: (id: string) => void;
-}) {
-  const completed = checklist.filter((item) => item.completed).length;
-
+function TasksPage() {
+  const { state, tasks, error, toggleTask, deleteTask } = useResponsibilities();
+  const [editorTask, setEditorTask] = useState<ResponsibilityTask | null | undefined>();
+  const remaining = tasks.filter((task) => task.scheduledToday && !task.completed).length;
   return (
     <div className="focused-page">
-      <SectionHeader title="Checklists" eyebrow="Recurring routines" />
+      <div className="focused-page-heading">
+        <div><p className="section-eyebrow">{remaining} remaining today</p><h2>Tasks</h2></div>
+        <button onClick={() => setEditorTask(null)} type="button"><Plus size={18} aria-hidden="true" />Add task</button>
+      </div>
+      {error ? <p className="responsibilities-status" role="status">{error}</p> : null}
       <section className="panel focused-panel">
-        <div className="checklist-title-row">
-          <div>
-            <p className="section-eyebrow">Weekdays · starts clean each day</p>
-            <h2>School morning</h2>
-          </div>
-          <strong className="progress-fraction">{completed}/{checklist.length}</strong>
-        </div>
-        <div className="progress-track large" aria-hidden="true">
-          <span style={{ width: `${(completed / checklist.length) * 100}%` }} />
-        </div>
-        <div className="large-list">
-          {checklist.map((item) => (
-            <ChecklistRow item={item} key={item.id} onToggle={() => toggleChecklist(item.id)} />
+        {state === "loading" ? <p className="calendar-data-message">Loading tasks…</p> : null}
+        {state !== "loading" && tasks.length === 0 ? <p className="empty-state">No tasks yet. Add the first household responsibility.</p> : null}
+        <div className="large-list managed-list">
+          {tasks.map((task) => (
+            <div className="managed-list-row" key={task.id}>
+              <TaskRow onToggle={() => void toggleTask(task.id)} task={task} />
+              <div className="managed-row-actions">
+                <button aria-label={`Edit ${task.title}`} onClick={() => setEditorTask(task)} type="button"><Pencil size={16} aria-hidden="true" /></button>
+                <button aria-label={`Delete ${task.title}`} onClick={() => {
+                  if (window.confirm(`Delete “${task.title}”?`)) void deleteTask(task.id);
+                }} type="button"><Trash2 size={16} aria-hidden="true" /></button>
+              </div>
+            </div>
           ))}
         </div>
       </section>
+      {editorTask !== undefined ? <TaskEditor task={editorTask ?? undefined} onClose={() => setEditorTask(undefined)} /> : null}
+    </div>
+  );
+}
+
+function ChecklistEditor({ checklist, onClose }: { checklist?: RoutineChecklist; onClose: () => void }) {
+  const { createChecklist, updateChecklist } = useResponsibilities();
+  const [title, setTitle] = useState(checklist?.title ?? "");
+  const [recurrence, setRecurrence] = useState<ChecklistInput["recurrence"]>(checklist?.recurrence ?? "daily");
+  const [startsOn, setStartsOn] = useState(checklist?.startsOn ?? localDateKey());
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaving(true);
+    setError(null);
+    const input: ChecklistInput = { title: title.trim(), recurrence, startsOn };
+    try {
+      if (checklist) await updateChecklist(checklist.id, input);
+      else await createChecklist(input);
+      onClose();
+    } catch {
+      setError("The checklist could not be saved.");
+    } finally {
+      setSaving(false);
+    }
+  };
+  return <div className="event-dialog-backdrop" role="presentation">
+    <section aria-label={checklist ? "Edit checklist" : "Create checklist"} aria-modal="true" className="event-dialog responsibility-editor" role="dialog">
+      <div className="event-dialog-heading"><div><p className="section-eyebrow">Reusable routine</p><h3>{checklist ? "Edit checklist" : "Add checklist"}</h3></div><button aria-label="Close checklist editor" onClick={onClose} type="button"><X size={19} /></button></div>
+      <form onSubmit={(event) => void submit(event)}>
+        <label><span>Name</span><input autoFocus maxLength={120} required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
+        <div className="responsibility-form-grid">
+          <label><span>Repeats</span><select value={recurrence} onChange={(event) => setRecurrence(event.target.value as ChecklistInput["recurrence"])}><option value="none">Does not repeat</option><option value="daily">Every day</option><option value="weekdays">Weekdays</option><option value="weekly">Every week</option></select></label>
+          <label><span>Starts on</span><input required type="date" value={startsOn} onChange={(event) => setStartsOn(event.target.value)} /></label>
+        </div>
+        {error ? <p className="settings-error" role="alert">{error}</p> : null}
+        <div className="event-dialog-actions"><button className="secondary-button" onClick={onClose} type="button">Cancel</button><button disabled={saving || !title.trim()} type="submit">{saving ? "Saving…" : "Save checklist"}</button></div>
+      </form>
+    </section>
+  </div>;
+}
+
+function ChecklistItemEditor({ checklist, item, onClose }: { checklist: RoutineChecklist; item?: RoutineChecklistItem; onClose: () => void }) {
+  const { createChecklistItem, updateChecklistItem } = useResponsibilities();
+  const [title, setTitle] = useState(item?.title ?? "");
+  const [profileIds, setProfileIds] = useState(item?.profileIds ?? []);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSaving(true);
+    setError(null);
+    const input: ChecklistItemInput = { title: title.trim(), profileIds };
+    try {
+      if (item) await updateChecklistItem(item.id, input);
+      else await createChecklistItem(checklist.id, input);
+      onClose();
+    } catch {
+      setError("The checklist item could not be saved.");
+    } finally {
+      setSaving(false);
+    }
+  };
+  return <div className="event-dialog-backdrop" role="presentation">
+    <section aria-label={item ? "Edit checklist item" : "Create checklist item"} aria-modal="true" className="event-dialog responsibility-editor" role="dialog">
+      <div className="event-dialog-heading"><div><p className="section-eyebrow">{checklist.title}</p><h3>{item ? "Edit item" : "Add item"}</h3></div><button aria-label="Close checklist item editor" onClick={onClose} type="button"><X size={19} /></button></div>
+      <form onSubmit={(event) => void submit(event)}>
+        <label><span>Item</span><input autoFocus maxLength={160} required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
+        <ProfileAssignmentChoices selected={profileIds} onChange={setProfileIds} />
+        {error ? <p className="settings-error" role="alert">{error}</p> : null}
+        <div className="event-dialog-actions"><button className="secondary-button" onClick={onClose} type="button">Cancel</button><button disabled={saving || !title.trim()} type="submit">{saving ? "Saving…" : "Save item"}</button></div>
+      </form>
+    </section>
+  </div>;
+}
+
+function ChecklistsPage() {
+  const { state, checklists, error, toggleChecklistItem, deleteChecklist, deleteChecklistItem } = useResponsibilities();
+  const [editorChecklist, setEditorChecklist] = useState<RoutineChecklist | null | undefined>();
+  const [itemEditor, setItemEditor] = useState<{ checklist: RoutineChecklist; item?: RoutineChecklistItem } | null>(null);
+
+  return (
+    <div className="focused-page checklist-page">
+      <div className="focused-page-heading"><div><p className="section-eyebrow">Recurring routines</p><h2>Checklists</h2></div><button onClick={() => setEditorChecklist(null)} type="button"><Plus size={18} />Add checklist</button></div>
+      {error ? <p className="responsibilities-status" role="status">{error}</p> : null}
+      {state === "loading" ? <p className="calendar-data-message">Loading checklists…</p> : null}
+      {state !== "loading" && checklists.length === 0 ? <section className="panel empty-state">No checklists yet. Add a routine that can start clean each time.</section> : null}
+      {checklists.map((checklist) => {
+        const completed = checklist.items.filter((item) => item.completed).length;
+        return <section className="panel focused-panel" key={checklist.id}>
+          <div className="checklist-title-row">
+            <div><p className="section-eyebrow">{recurrenceLabel(checklist.recurrence)} · starts clean each occurrence</p><h2>{checklist.title}</h2></div>
+            <div className="checklist-heading-actions"><strong className="progress-fraction">{completed}/{checklist.items.length}</strong><button aria-label={`Edit ${checklist.title}`} onClick={() => setEditorChecklist(checklist)} type="button"><Pencil size={16} /></button><button aria-label={`Delete ${checklist.title}`} onClick={() => {
+              if (window.confirm(`Delete “${checklist.title}” and all its items?`)) void deleteChecklist(checklist.id);
+            }} type="button"><Trash2 size={16} /></button></div>
+          </div>
+          <div className="progress-track large" aria-hidden="true"><span style={{ width: `${checklist.items.length ? (completed / checklist.items.length) * 100 : 0}%` }} /></div>
+          <div className="large-list managed-list">
+            {checklist.items.map((item) => <div className="managed-list-row" key={item.id}>
+              <ChecklistRow checklistTitle={checklist.title} item={item} onToggle={() => void toggleChecklistItem(item.id)} />
+              <div className="managed-row-actions"><button aria-label={`Edit ${item.title}`} onClick={() => setItemEditor({ checklist, item })} type="button"><Pencil size={16} /></button><button aria-label={`Delete ${item.title}`} onClick={() => {
+                if (window.confirm(`Delete “${item.title}”?`)) void deleteChecklistItem(item.id);
+              }} type="button"><Trash2 size={16} /></button></div>
+            </div>)}
+          </div>
+          <button className="secondary-button checklist-add-item" onClick={() => setItemEditor({ checklist })} type="button"><Plus size={17} />Add item</button>
+        </section>;
+      })}
+      {editorChecklist !== undefined ? <ChecklistEditor checklist={editorChecklist ?? undefined} onClose={() => setEditorChecklist(undefined)} /> : null}
+      {itemEditor ? <ChecklistItemEditor checklist={itemEditor.checklist} item={itemEditor.item} onClose={() => setItemEditor(null)} /> : null}
     </div>
   );
 }
@@ -623,17 +837,12 @@ function ShoppingPage({
 }
 
 export function App() {
-  const [tasks, setTasks] = useState(initialTasks);
-  const [checklist, setChecklist] = useState(initialChecklist);
+  const { tasks, checklists, toggleTask, toggleChecklistItem } = useResponsibilities();
   const [shopping, setShopping] = useState(initialShopping);
   const [shoppingHistory, setShoppingHistory] = useState(loadShoppingHistory);
 
   useEffect(() => saveShoppingHistory(shoppingHistory), [shoppingHistory]);
 
-  const toggleTask = (id: string) =>
-    setTasks((items) => items.map((item) => (item.id === id ? { ...item, completed: !item.completed } : item)));
-  const toggleChecklist = (id: string) =>
-    setChecklist((items) => items.map((item) => (item.id === id ? { ...item, completed: !item.completed } : item)));
   const toggleShopping = (id: string) => {
     const item = shopping.find((candidate) => candidate.id === id);
     if (item && !item.completed) {
@@ -651,10 +860,8 @@ export function App() {
       { id: crypto.randomUUID(), title, category: "Uncategorised", completed: false },
     ]);
 
-  const content = useMemo(
-    () => ({ tasks, checklist, shopping }),
-    [tasks, checklist, shopping],
-  );
+  const todayTasks = tasks.filter((task) => task.scheduledToday);
+  const todayChecklist = checklists.find((checklist) => checklist.scheduledToday) ?? checklists[0];
 
   return (
     <div className="app-shell">
@@ -667,10 +874,11 @@ export function App() {
               path="/"
               element={
                 <TodayPage
-                  checklist={content.checklist}
-                  shopping={content.shopping}
-                  tasks={content.tasks}
-                  toggleChecklist={toggleChecklist}
+                  checklist={todayChecklist?.items ?? []}
+                  checklistTitle={todayChecklist?.title ?? "Today’s checklist"}
+                  shopping={shopping}
+                  tasks={todayTasks}
+                  toggleChecklist={toggleChecklistItem}
                   toggleShopping={toggleShopping}
                   toggleTask={toggleTask}
                 />
@@ -678,11 +886,8 @@ export function App() {
             />
             <Route path="/calendar" element={<CalendarPage />} />
             <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/tasks" element={<TasksPage tasks={tasks} toggleTask={toggleTask} />} />
-            <Route
-              path="/checklists"
-              element={<ChecklistsPage checklist={checklist} toggleChecklist={toggleChecklist} />}
-            />
+            <Route path="/tasks" element={<TasksPage />} />
+            <Route path="/checklists" element={<ChecklistsPage />} />
             <Route
               path="/shopping"
               element={
