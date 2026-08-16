@@ -113,6 +113,8 @@ Google Keep is not a suitable system of record: its public API is aimed at enter
 
 ## Offline boundary
 
+Shopping typeahead history is intentionally device-local. Store a recency-ordered, case-insensitively deduplicated list of at most 500 completed item names in local storage. It is a convenience cache, not household data, and must never block the shopping workflow when storage is unavailable.
+
 ### MVP
 
 - Precache the application shell and fonts/icons required by the wall.

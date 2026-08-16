@@ -68,7 +68,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 ### 2. Today dashboard
 
 - Show the date, current weather summary, and the household's next important items.
-- Show today's schedule grouped by person without duplicating shared events confusingly.
+- Show today's schedule with full-sized profile icons rather than relying on small colour dots.
 - Show a prominent **Next up** item with start time and countdown.
 - Show overdue and due-today responsibilities.
 - Show a compact preview of tomorrow.
@@ -78,7 +78,9 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 
 ### 3. Calendar and events
 
-- Day and week views designed around household members.
+- Default to a day view with time on the vertical axis and one event column per household member.
+- Provide a combined week view with time on the vertical axis and one column per day.
+- Provide a month view with days arranged in a conventional seven-column grid.
 - Google Calendar is the source of truth for events; the application keeps a local synchronized projection for fast dashboards and cached viewing.
 - Each adult can connect Google Calendar access independently from signing in.
 - Discover and allow selection from the calendars visible to a connected account, including primary, owned, shared, and subscribed calendars. Respect each calendar's actual read/write access role.
@@ -130,6 +132,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Maintain a first-class shared shopping list grouped by simple categories.
 - Each item supports a name, optional quantity and unit, optional category, optional note, completion state, and creation time.
 - Add and complete shopping items quickly from phone or wall.
+- Keep the 500 most recently completed unique item names on the current device and use matching names as suggestions when adding an item.
 - Provide a phone-optimized supermarket view with large completion targets and completed items separated from active items.
 - Propagate additions and completion changes quickly between household devices.
 - Keep shopping items independent from recurring checklist templates and runs.

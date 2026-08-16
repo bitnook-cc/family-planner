@@ -1,0 +1,21 @@
+name: family-planner
+
+services:
+  web:
+    build:
+      context: .
+      target: development
+    command: sh -c "pnpm install --store-dir /pnpm/store --frozen-lockfile=false && pnpm dev --host 0.0.0.0"
+    environment:
+      CI: "true"
+      npm_config_store_dir: /pnpm/store
+    ports:
+      - "5173:5173"
+    volumes:
+      - .:/workspace
+      - node_modules:/workspace/node_modules
+      - pnpm_store:/pnpm/store
+
+volumes:
+  node_modules:
+  pnpm_store:
