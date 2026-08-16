@@ -1,8 +1,33 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { App } from "./App";
+
+vi.mock("./features/calendar/calendarEvents", () => ({
+  useGoogleCalendarEvents: () => {
+    const now = new Date();
+    const date = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+      now.getDate(),
+    ).padStart(2, "0")}`;
+    return {
+      state: "ready",
+      error: null,
+      events: [
+        {
+          id: "google-event-1",
+          sourceId: "google-event-1",
+          title: "Family planning session",
+          date,
+          start: "8:30 am",
+          end: "9:00 am",
+          profiles: ["family"],
+          allDay: false,
+        },
+      ],
+    };
+  },
+}));
 
 function renderApp(initialEntry = "/") {
   return render(
@@ -13,32 +38,51 @@ function renderApp(initialEntry = "/") {
 }
 
 describe("Family Planner", () => {
-  it("shows the adaptive today dashboard", () => {
+  it("shows Google Calendar content on the adaptive today dashboard", () => {
     renderApp();
 
-    expect(screen.getByRole("heading", { level: 2, name: "Soccer training" })).toBeInTheDocument();
-    expect(screen.getByText("Leave by")).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { level: 2, name: "Family planning session" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("From Google Calendar")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Primary navigation" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Anna, Max").querySelectorAll(".profile-avatar")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /sign out/i })).not.toBeInTheDocument();
   });
 
-  it("switches between day, week, and month calendar views", async () => {
+  it("switches between dynamic day, week, and month calendar views", async () => {
     const user = userEvent.setup();
     renderApp("/calendar");
 
+    const todayLabel = new Intl.DateTimeFormat("en-AU", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(new Date());
     expect(screen.getByRole("button", { name: "Day" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("heading", { name: "Monday, 17 August" })).toBeInTheDocument();
-    expect(screen.getAllByLabelText("School drop-off, 8:30 am to 9:00 am")[0]).toHaveStyle({
-      top: "160px",
-    });
+    expect(screen.getByRole("heading", { name: todayLabel })).toBeInTheDocument();
+    expect(screen.getAllByLabelText("Family planning session, 8:30 am to 9:00 am")).toHaveLength(3);
 
     await user.click(screen.getByRole("button", { name: "Week" }));
     expect(screen.getByRole("region", { name: "Weekly calendar" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "17–23 August" })).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Month" }));
+    const monthLabel = new Intl.DateTimeFormat("en-AU", {
+      month: "long",
+      year: "numeric",
+    }).format(new Date());
     expect(screen.getByRole("region", { name: "Monthly calendar" })).toBeInTheDocument();
-    expect(screen.getByRole("grid", { name: "August 2026" })).toBeInTheDocument();
+    expect(screen.getByRole("grid", { name: monthLabel })).toBeInTheDocument();
+  });
+
+  it("keeps account controls in Settings", async () => {
+    const user = userEvent.setup();
+    renderApp();
+
+    await user.click(screen.getByRole("link", { name: "Settings" }));
+    expect(screen.getByRole("heading", { name: "Settings" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Google Calendar connection" })).toBeInTheDocument();
   });
 
   it("navigates to tasks and completes a task", async () => {

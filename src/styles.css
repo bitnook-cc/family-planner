@@ -5,6 +5,7 @@
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   --ink: #22302c;
+  --canvas: #f3f4ee;
   --muted: #6f7975;
   --line: #dfe3da;
   --surface: #fffefb;
@@ -33,8 +34,84 @@ body {
   background: #f3f4ee;
 }
 
+.auth-screen {
+  display: grid;
+  min-height: 100svh;
+  padding: 24px;
+  place-items: center;
+  background:
+    radial-gradient(circle at 20% 10%, rgba(220, 238, 233, 0.8), transparent 34%),
+    var(--canvas);
+  color: var(--ink);
+}
+
+.auth-screen > img {
+  width: 54px;
+}
+
+.auth-card {
+  width: min(100%, 460px);
+  padding: clamp(30px, 7vw, 52px);
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  background: var(--surface);
+  box-shadow: 0 22px 70px rgba(47, 64, 58, 0.12);
+  text-align: center;
+}
+
+.auth-card > img {
+  width: 62px;
+  height: 62px;
+  margin-bottom: 20px;
+}
+
+.auth-card h1 {
+  margin: 7px 0 12px;
+  font-size: clamp(2rem, 7vw, 3rem);
+  line-height: 1.04;
+}
+
+.auth-card > p:not(.section-eyebrow, .auth-error) {
+  margin: 0 auto 26px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.auth-card > button {
+  display: inline-flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  padding: 10px 19px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: white;
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.auth-card > button span {
+  display: grid;
+  width: 27px;
+  height: 27px;
+  place-items: center;
+  border-radius: 50%;
+  background: #edf3ff;
+  color: #3569d4;
+  font-weight: 850;
+}
+
+.auth-error {
+  margin: 14px 0 0;
+  color: #a44735;
+  font-size: 0.82rem;
+}
+
 button,
-input {
+input,
+select {
   font: inherit;
 }
 
@@ -45,7 +122,8 @@ a {
 
 button:focus-visible,
 a:focus-visible,
-input:focus-visible {
+input:focus-visible,
+select:focus-visible {
   outline: 3px solid #5a9689;
   outline-offset: 3px;
 }
@@ -148,6 +226,21 @@ input:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
+.account-button {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
 .profile-strip {
   grid-column: 1 / -1;
   display: flex;
@@ -209,7 +302,7 @@ input:focus-visible {
 
 .nav-items {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   height: 100%;
   min-height: var(--nav-height);
   align-items: center;
@@ -663,6 +756,124 @@ input:focus-visible {
   gap: 14px;
 }
 
+.calendar-connection {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 13px;
+  align-items: center;
+  padding: 15px 17px;
+  border: 1px solid #c7dcd5;
+  border-radius: 18px;
+  background: #eff7f4;
+}
+
+.calendar-connection-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--brand);
+}
+
+.calendar-connection > div {
+  display: grid;
+  gap: 3px;
+}
+
+.calendar-connection strong,
+.calendar-connection-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.calendar-connection strong {
+  color: var(--ink);
+  font-size: 0.88rem;
+}
+
+.calendar-connection > div > span {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.calendar-connection-controls {
+  display: grid;
+  max-width: 540px;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.calendar-connection-controls label {
+  color: var(--ink);
+  font-size: 0.74rem;
+  font-weight: 750;
+}
+
+.calendar-connection-controls select,
+.calendar-create-form input {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 11px;
+  border: 1px solid #bdd1ca;
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.calendar-create-form {
+  display: grid;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.calendar-create-form > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 7px;
+}
+
+.calendar-create-form button {
+  min-height: 42px;
+  padding: 8px 13px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--brand);
+  color: white;
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.calendar-create-form button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.calendar-connection .calendar-connection-error {
+  color: #a44735;
+}
+
+.calendar-connection > button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--brand-dark);
+  color: white;
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.calendar-connection > button:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
 .calendar-page-heading,
 .calendar-view-summary {
   display: flex;
@@ -673,6 +884,38 @@ input:focus-visible {
 
 .calendar-page-heading {
   padding: 6px 2px;
+}
+
+.calendar-heading-actions,
+.calendar-date-navigation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.calendar-date-navigation {
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--surface);
+}
+
+.calendar-date-navigation button {
+  display: grid;
+  min-width: 38px;
+  min-height: 38px;
+  place-items: center;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--brand-dark);
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.calendar-date-navigation button:hover {
+  background: var(--surface-soft);
 }
 
 .calendar-page-heading h2,
@@ -756,6 +999,40 @@ input:focus-visible {
 .calendar-canvas-header,
 .calendar-canvas-body {
   display: grid;
+}
+
+.calendar-all-day-row {
+  display: grid;
+  min-height: 42px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.calendar-all-day-row > span {
+  align-self: start;
+  padding: 10px 8px;
+  color: var(--muted);
+  font-size: 0.66rem;
+  text-align: right;
+}
+
+.calendar-all-day-row > div {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 5px;
+  border-left: 1px solid var(--line);
+}
+
+.calendar-all-day-event {
+  overflow: hidden;
+  padding: 4px 6px;
+  border-left: 3px solid;
+  border-radius: 6px;
+  font-size: 0.66rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .calendar-canvas-header {
@@ -935,11 +1212,20 @@ input:focus-visible {
 }
 
 .month-day {
+  appearance: none;
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
   min-height: 116px;
   padding: 8px;
   border-bottom: 1px solid var(--line);
   border-left: 1px solid var(--line);
   background: var(--surface);
+  text-align: left;
+}
+
+.month-day:hover {
+  background: var(--surface-soft);
 }
 
 .month-day:nth-child(7n + 8) {
@@ -988,6 +1274,224 @@ input:focus-visible {
 .month-events > span {
   color: var(--muted);
   font-size: 0.62rem;
+}
+
+.calendar-data-message {
+  margin: 0;
+  padding: 12px 15px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.calendar-data-message.error,
+.settings-error {
+  color: #a44735;
+}
+
+.setup-screen {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 28px;
+  background:
+    radial-gradient(circle at 15% 10%, rgba(188, 222, 211, 0.55), transparent 32%),
+    var(--background);
+}
+
+.setup-card {
+  display: grid;
+  width: min(720px, 100%);
+  gap: 16px;
+  padding: clamp(24px, 5vw, 48px);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: var(--surface);
+  box-shadow: 0 18px 60px rgba(34, 48, 44, 0.1);
+}
+
+.setup-card > img {
+  width: 52px;
+  height: 52px;
+}
+
+.setup-card h1,
+.settings-heading h2,
+.settings-section h3,
+.settings-unlock-card h2 {
+  margin: 0;
+  color: var(--ink);
+}
+
+.setup-card h1 {
+  font-size: clamp(1.8rem, 5vw, 2.7rem);
+}
+
+.setup-intro,
+.setup-privacy,
+.settings-section > p,
+.settings-unlock-card > p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+.setup-progress {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.setup-progress span {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 11px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.setup-progress span.complete,
+.setup-progress span.active {
+  background: #e5f0ec;
+  color: var(--brand-dark);
+}
+
+.setup-progress span.active {
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+
+.setup-privacy {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.76rem;
+}
+
+.settings-page {
+  max-width: 900px;
+}
+
+.settings-heading,
+.settings-section-heading,
+.settings-account-section,
+.settings-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.settings-heading,
+.settings-account-section {
+  justify-content: space-between;
+}
+
+.settings-heading h2 {
+  margin-top: 4px;
+  font-size: clamp(1.8rem, 5vw, 2.5rem);
+}
+
+.settings-section {
+  display: grid;
+  gap: 18px;
+}
+
+.settings-section-heading > span,
+.settings-lock-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 14px;
+  background: #e5f0ec;
+  color: var(--brand-dark);
+}
+
+.settings-pin-form,
+.settings-unlock-card form {
+  display: grid;
+  max-width: 460px;
+  gap: 12px;
+}
+
+.settings-pin-form label,
+.settings-unlock-card label {
+  display: grid;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.settings-pin-form input,
+.settings-unlock-card input {
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 1rem;
+  letter-spacing: 0.25em;
+}
+
+.settings-pin-form button,
+.settings-unlock-card form button,
+.secondary-button,
+.danger-button {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--brand-dark);
+  color: white;
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.secondary-button {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--brand-dark);
+}
+
+.danger-button {
+  background: #a44735;
+}
+
+.settings-pin-form button:disabled,
+.settings-unlock-card form button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.settings-message,
+.settings-error {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.settings-unlock-page {
+  min-height: 58vh;
+  place-items: center;
+}
+
+.settings-unlock-card {
+  display: grid;
+  width: min(460px, 100%);
+  gap: 14px;
+  text-align: left;
 }
 
 .large-list .item-row {
@@ -1209,6 +1713,10 @@ input:focus-visible {
     display: none;
   }
 
+  .account-button span {
+    display: none;
+  }
+
   .profile-strip {
     grid-column: 1;
   }
@@ -1232,6 +1740,19 @@ input:focus-visible {
 
   .calendar-view-summary {
     align-items: center;
+  }
+
+  .calendar-connection {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .calendar-connect-button {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+
+  .calendar-connection-controls {
+    margin-left: -57px;
   }
 
   .panel,

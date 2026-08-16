@@ -8,12 +8,13 @@ The product is built around one question:
 
 ## Status
 
-The specification is committed and the first fixture-backed application slice is implemented. It includes the adaptive Today dashboard, responsive portrait/landscape navigation, focused Calendar, Tasks, Checklists, and Shopping views, and an installable PWA shell.
+The application shell now includes Supabase Google sign-in, an authenticated calendar setup flow, encrypted server-side Google Calendar OAuth storage, live event rendering, and a dedicated Settings area for account and calendar administration. Tasks, checklists, shopping, weather, and household profiles are still local prototype data; Google Calendar is the source for dashboard and calendar events whenever Supabase is configured.
 
 ## Planning documents
 
 - [Product requirements](docs/requirements.md)
 - [Technical approach](docs/technical-approach.md)
+- [Google authentication and Calendar setup](docs/google-calendar-setup.md)
 
 ## Working assumptions
 
@@ -34,12 +35,32 @@ docker compose up --build
 
 Then open <http://localhost:5173>.
 
+Copy `.env.example` to `.env` and fill in the two browser-safe Supabase values to enable authentication. Keep Google client secrets and the token-encryption key in Supabase Edge Function secrets, never in `.env` or any `VITE_` variable. See the [integration setup guide](docs/google-calendar-setup.md).
+
+The same gitignored `.env` can hold the CLI-only `SUPABASE_PROJECT_REF`, `SUPABASE_ACCESS_TOKEN`, and `SUPABASE_DB_PASSWORD` values. They are read only by the update script and are not exposed to Vite. Deploy every local Edge Function with:
+
+```powershell
+.\scripts\update-supabase.ps1
+```
+
+To apply pending database migrations before deploying all functions:
+
+```powershell
+.\scripts\update-supabase.ps1 -IncludeDatabase
+```
+
 Run validation inside the container:
 
 ```sh
 docker compose run --rm web pnpm lint
 docker compose run --rm web pnpm test
 docker compose run --rm web pnpm build
+```
+
+The Supabase CLI is also installed inside the container:
+
+```sh
+docker compose run --rm web pnpm supabase --version
 ```
 
 The Compose configuration uses named volumes for dependencies and package caching. To deliberately reset those generated volumes, stop the project and remove its volumes before starting it again:

@@ -1,0 +1,42 @@
+import type { ReactNode } from "react";
+import { Check, LockKeyhole } from "lucide-react";
+import { useAuth } from "../auth/AuthContext";
+import { CalendarConnectionPanel } from "./CalendarConnectionPanel";
+import { useGoogleCalendar } from "./GoogleCalendarContext";
+
+export function CalendarSetupBoundary({ children }: { children: ReactNode }) {
+  const { status, user } = useAuth();
+  const { connection, state } = useGoogleCalendar();
+
+  if (status === "unconfigured") return children;
+  if (state === "ready" && connection?.connected && connection.defaultCalendarId) {
+    return children;
+  }
+
+  return (
+    <main className="setup-screen">
+      <section className="setup-card">
+        <img src="/planner-mark.svg" alt="" />
+        <div className="setup-progress" aria-label="Setup progress">
+          <span className="complete">
+            <Check size={15} aria-hidden="true" />
+            Account
+          </span>
+          <span className="active">2 · Calendar</span>
+          <span>3 · Planner</span>
+        </div>
+        <p className="section-eyebrow">One last step</p>
+        <h1>Choose the family calendar</h1>
+        <p className="setup-intro">
+          Signed in as {user?.email}. Connect Google Calendar, then choose an existing writable
+          calendar or create a new one for the household.
+        </p>
+        <CalendarConnectionPanel variant="setup" />
+        <p className="setup-privacy">
+          <LockKeyhole size={15} aria-hidden="true" />
+          Google credentials stay encrypted on the server and are never stored in this browser.
+        </p>
+      </section>
+    </main>
+  );
+}

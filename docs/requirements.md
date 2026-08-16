@@ -38,7 +38,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - A child profile can later be promoted to an account without changing its profile ID, colour, assignments, completion history, or calendar associations.
 - Adults can administer the household and integrations.
 - Children initially use the shared wall session without an account.
-- A wall device has a persistent household session. Normal planner interactions do not require a PIN; settings require an adult PIN.
+- A wall device has a persistent household session. Normal planner interactions do not require a PIN; settings can optionally be protected by a device-local adult PIN.
 
 ## Product principles
 
@@ -155,7 +155,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Installable PWA with a standalone display mode.
 - Dedicated wall route with no browser-oriented navigation chrome.
 - Prevent accidental session logout from the normal wall UI.
-- Require the household settings PIN before opening or changing settings.
+- When enabled, require the device-local settings PIN before opening account or integration settings.
 - Optional photo/clock ambient screen after inactivity.
 - Restore the dashboard immediately on touch or app resume.
 - Display a visible stale/offline indicator without replacing cached information with an error screen.
@@ -220,4 +220,4 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 
 1. Which exact Google calendar categories must work at launch: personal, shared family, subscribed, birthdays, holidays, school, and Workspace calendars?
 2. Which weather details matter beyond current conditions and daily high/low?
-3. How is the settings PIN created, recovered, and changed?
+3. Should a later release replace the MVP's device-local settings PIN with a household-synced PIN and recovery flow?

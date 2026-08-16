@@ -1,0 +1,28 @@
+import { createContext, useContext } from "react";
+import type { GoogleCalendarStatus } from "../../integrations/googleCalendar";
+
+export type CalendarConnectionState = "idle" | "loading" | "ready" | "error";
+
+export interface GoogleCalendarContextValue {
+  state: CalendarConnectionState;
+  connection: GoogleCalendarStatus | null;
+  error: string | null;
+  connect: () => Promise<void>;
+  createCalendar: (summary: string) => Promise<void>;
+  refresh: () => Promise<void>;
+  selectDefault: (calendarId: string) => Promise<void>;
+}
+
+export const GoogleCalendarContext = createContext<GoogleCalendarContextValue>({
+  state: "idle",
+  connection: null,
+  error: null,
+  connect: async () => undefined,
+  createCalendar: async () => undefined,
+  refresh: async () => undefined,
+  selectDefault: async () => undefined,
+});
+
+export function useGoogleCalendar() {
+  return useContext(GoogleCalendarContext);
+}

@@ -8,6 +8,8 @@ services:
     command: sh -c "pnpm install --store-dir /pnpm/store --frozen-lockfile=false && pnpm dev --host 0.0.0.0"
     environment:
       CI: "true"
+      VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY:-}
+      VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
       npm_config_store_dir: /pnpm/store
     ports:
       - "5173:5173"

@@ -1,0 +1,113 @@
+# Google authentication and Calendar setup
+
+Family Planner uses two deliberately separate Google grants:
+
+1. **Supabase Auth** requests only identity scopes so an adult can sign into Family Planner.
+2. **Google Calendar connection** is started explicitly during first-run setup or later from Settings. Supabase Edge Functions request offline Calendar access, encrypt the returned credentials, and make Calendar API calls server-side.
+
+This prevents Calendar refresh tokens from being stored in browser state. Supabase Auth does not retain or refresh provider tokens for application use, so Calendar access must stay behind the Edge Function boundary.
+
+## 1. Create the projects
+
+1. Create a Supabase project.
+2. Create or select a Google Cloud project.
+3. Enable the Google Calendar API.
+4. Configure the Google Auth Platform branding, audience, and test users.
+5. Create a **Web application** OAuth client.
+
+Add these authorized redirect URIs to that Google client:
+
+- `https://<project-ref>.supabase.co/auth/v1/callback`
+- `https://<project-ref>.supabase.co/functions/v1/google-calendar-callback`
+
+For local Supabase Auth, also add `http://127.0.0.1:54321/auth/v1/callback`.
+
+The Calendar flow currently requests identity plus the granular event, calendar-list, and calendar-management scopes needed by this integration slice. Calendar sharing is not implemented yet, so the app does not request an ACL scope. When sharing is added, Google's current write scope is `https://www.googleapis.com/auth/calendar.acls` (plural). Keep the Google OAuth application in testing mode until its consent screen and sensitive-scope verification are ready.
+
+## 2. Configure Supabase Auth
+
+In **Authentication → Providers → Google**, enable Google and enter the OAuth client ID and client secret. Add these redirect allow-list entries under Supabase URL configuration:
+
+- `http://localhost:5173/auth/callback`
+- the production app URL followed by `/auth/callback`
+
+Set the Supabase Site URL to the production app origin when deploying.
+
+## 3. Configure the browser
+
+Copy `.env.example` to `.env` and set only browser-safe values:
+
+```dotenv
+VITE_SUPABASE_URL=https://<project-ref>.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+```
+
+Restart `docker compose` after changing Vite environment values.
+
+## 4. Apply and update the backend
+
+The CLI is installed in the project container. Add these CLI-only values to the gitignored root `.env` file:
+
+```dotenv
+SUPABASE_PROJECT_REF=<project-ref>
+SUPABASE_ACCESS_TOKEN=sbp_...
+SUPABASE_DB_PASSWORD=<database-password>
+```
+
+Deploy every function under `supabase/functions`:
+
+```powershell
+.\scripts\update-supabase.ps1
+```
+
+Apply pending migrations first and then deploy every function:
+
+```powershell
+.\scripts\update-supabase.ps1 -IncludeDatabase
+```
+
+The script passes credentials to an ephemeral CLI container through process environment variables, does not print them, and restores any previous process values before exiting. Function-specific JWT verification remains defined in `supabase/config.toml`, including the public OAuth callback.
+
+The migration creates households, adult/child profiles, membership policies, encrypted Google connection records, and short-lived OAuth states. A new Google-authenticated adult automatically receives an owner membership and linked adult profile.
+
+After signing in, the setup flow requires the adult to connect Google Calendar and select an existing writable calendar as the household default, or create a new secondary calendar. The dashboard and day/week/month calendar views then read live events from that selected calendar. Calendar management, reconnect, optional local settings PIN, and sign-out live under Settings. Event creation, member assignment controls, and local overrides remain future slices.
+
+## 5. Set Edge Function secrets
+
+Generate a random 32-byte AES key and encode it as base64. For example, with OpenSSL:
+
+```sh
+openssl rand -base64 32
+```
+
+Set these secrets in Supabase:
+
+```dotenv
+APP_URL=http://localhost:5173
+GOOGLE_OAUTH_CLIENT_ID=<google-web-client-id>
+GOOGLE_OAUTH_CLIENT_SECRET=<google-web-client-secret>
+GOOGLE_OAUTH_REDIRECT_URI=https://<project-ref>.supabase.co/functions/v1/google-calendar-callback
+GOOGLE_TOKEN_ENCRYPTION_KEY=<base64-encoded-32-byte-key>
+```
+
+Use the production app URL for `APP_URL` in production. Supabase automatically supplies its URL and publishable/secret keys to hosted Edge Functions.
+
+## Security boundary
+
+- Browser code receives only the Supabase URL and publishable key.
+- Google Calendar tokens are encrypted with AES-256-GCM before database storage.
+- Calendar credential and OAuth-state tables intentionally expose no client RLS policy.
+- Calendar API calls require an authenticated Supabase user JWT.
+- OAuth state is random, stored only as a hash, expires after ten minutes, and is single-use.
+- The callback redirects only to the configured `APP_URL`; it never accepts an arbitrary redirect target.
+
+## Official references
+
+- [Supabase: Login with Google](https://supabase.com/docs/guides/auth/social-login/auth-google)
+- [Supabase: Provider tokens](https://supabase.com/docs/guides/auth/social-login)
+- [Supabase: Securing Edge Functions](https://supabase.com/docs/guides/functions/auth)
+- [Supabase: Edge Function secrets](https://supabase.com/docs/guides/functions/secrets)
+- [Google: OAuth for web server applications](https://developers.google.com/identity/protocols/oauth2/web-server)
+- [Google Calendar: CalendarList.list](https://developers.google.com/workspace/calendar/api/v3/reference/calendarList/list)
+- [Google Calendar: Calendars.insert](https://developers.google.com/workspace/calendar/api/v3/reference/calendars/insert)
+- [Google Calendar: Events.list](https://developers.google.com/workspace/calendar/api/v3/reference/events/list)

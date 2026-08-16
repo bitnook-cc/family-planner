@@ -12,17 +12,12 @@ import {
   MapPin,
   Navigation,
   Plus,
+  Settings2,
   ShoppingBasket,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Navigate, NavLink, Route, Routes } from "react-router-dom";
-import {
-  events,
-  initialChecklist,
-  initialShopping,
-  initialTasks,
-  profiles,
-} from "./data/fixtures";
+import { initialChecklist, initialShopping, initialTasks, profiles } from "./data/fixtures";
 import type {
   ChecklistItem,
   PlannerEvent,
@@ -36,6 +31,8 @@ import {
   saveShoppingHistory,
 } from "./lib/shoppingHistory";
 import { CalendarPage } from "./features/calendar/CalendarPage";
+import { useGoogleCalendarEvents } from "./features/calendar/calendarEvents";
+import { SettingsPage } from "./features/settings/SettingsPage";
 
 interface NavItem {
   to: string;
@@ -49,6 +46,7 @@ const navigation: NavItem[] = [
   { to: "/tasks", label: "Tasks", icon: CircleCheckBig },
   { to: "/checklists", label: "Checklists", icon: ListChecks },
   { to: "/shopping", label: "Shopping", icon: ShoppingBasket },
+  { to: "/settings", label: "Settings", icon: Settings2 },
 ];
 
 function ProfileDots({ ids }: { ids: ProfileId[] }) {
@@ -207,8 +205,8 @@ function EventRow({ event }: { event: PlannerEvent }) {
   return (
     <article className="event-row" style={{ borderLeftColor: accent.colour }}>
       <div className="event-time">
-        <strong>{event.start}</strong>
-        <span>{event.end}</span>
+        <strong>{event.allDay ? "All day" : event.start}</strong>
+        {!event.allDay ? <span>{event.end}</span> : null}
       </div>
       <div className="event-copy">
         <div className="event-title-line">
@@ -305,6 +303,31 @@ function TodayPage({
 }) {
   const checklistDone = checklist.filter((item) => item.completed).length;
   const shoppingOpen = shopping.filter((item) => !item.completed).length;
+  const todayStart = new Date();
+  todayStart.setHours(0, 0, 0, 0);
+  const tomorrowStart = new Date(todayStart);
+  tomorrowStart.setDate(tomorrowStart.getDate() + 1);
+  const { events, state: calendarState, error: calendarError } = useGoogleCalendarEvents(
+    todayStart,
+    tomorrowStart,
+  );
+  const [now] = useState(() => Date.now());
+  const nextEvent =
+    events
+      .filter((event) => event.allDay || !event.endDateTime || new Date(event.endDateTime).getTime() > now)
+      .sort((left, right) => {
+        if (left.allDay !== right.allDay) return left.allDay ? -1 : 1;
+        return (left.startDateTime ?? "").localeCompare(right.startDateTime ?? "");
+      })[0] ?? null;
+
+  const countdown = (() => {
+    if (!nextEvent || nextEvent.allDay || !nextEvent.startDateTime) return nextEvent ? "today" : null;
+    const minutes = Math.max(0, Math.round((new Date(nextEvent.startDateTime).getTime() - now) / 60_000));
+    if (minutes < 60) return `in ${minutes}m`;
+    const hours = Math.floor(minutes / 60);
+    const remainder = minutes % 60;
+    return `in ${hours}h${remainder ? ` ${remainder}m` : ""}`;
+  })();
 
   return (
     <div className="dashboard-grid">
@@ -315,33 +338,40 @@ function TodayPage({
               <Navigation size={15} aria-hidden="true" />
               Next up
             </p>
-            <span className="countdown">in 2h 10m</span>
+            {countdown ? <span className="countdown">{countdown}</span> : null}
           </div>
           <div className="next-up-body">
             <div>
-              <h2 id="next-up-title">Soccer training</h2>
-              <p className="next-up-meta">
-                <Clock3 size={18} aria-hidden="true" />
-                3:30 pm at Riverside Oval
-              </p>
-            </div>
-            <div className="leave-time">
-              <span>Leave by</span>
-              <strong>2:55 pm</strong>
+              <h2 id="next-up-title">
+                {calendarState === "loading"
+                  ? "Loading your calendar…"
+                  : nextEvent?.title ?? "Nothing else scheduled"}
+              </h2>
+              {nextEvent ? (
+                <p className="next-up-meta">
+                  <Clock3 size={18} aria-hidden="true" />
+                  {nextEvent.allDay ? "All day" : nextEvent.start}
+                  {nextEvent.location ? ` · ${nextEvent.location}` : ""}
+                </p>
+              ) : null}
             </div>
           </div>
-          <div className="next-up-footer">
-            <span className="assigned-profile" style={{ color: profiles.max.colour }}>
-              <span style={{ backgroundColor: profiles.max.tint }}>M</span>
-              Max
-            </span>
-            <span className="traffic-note">35 min · traffic aware</span>
-          </div>
+          {nextEvent ? (
+            <div className="next-up-footer">
+              <ProfileAvatars ids={nextEvent.profiles} />
+              <span className="traffic-note">From Google Calendar</span>
+            </div>
+          ) : null}
         </section>
 
         <section className="panel schedule-panel">
           <SectionHeader title="Today" eyebrow="Schedule" link={{ label: "Full calendar", to: "/calendar" }} />
           <div className="event-list">
+            {calendarState === "loading" ? <p className="calendar-data-message">Loading events…</p> : null}
+            {calendarState === "error" ? <p className="calendar-data-message error">{calendarError}</p> : null}
+            {calendarState !== "loading" && calendarState !== "error" && events.length === 0 ? (
+              <p className="calendar-data-message">No events scheduled today.</p>
+            ) : null}
             {events.map((event) => (
               <EventRow event={event} key={event.id} />
             ))}
@@ -633,6 +663,7 @@ export function App() {
               }
             />
             <Route path="/calendar" element={<CalendarPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route path="/tasks" element={<TasksPage tasks={tasks} toggleTask={toggleTask} />} />
             <Route
               path="/checklists"
