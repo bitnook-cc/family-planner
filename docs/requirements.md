@@ -81,7 +81,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 
 ### 3. Calendar and events
 
-- Default to a day view with time on the vertical axis and one event column per household member.
+- Default to a day view with time on the vertical axis and one event column per household member. Unassigned events appear once in a separate Household column, which is hidden on days without household events.
 - Provide a combined week view with time on the vertical axis and one column per day.
 - Provide a month view with days arranged in a conventional seven-column grid.
 - Google Calendar is the source of truth for events; the application keeps a local synchronized projection for fast dashboards and cached viewing.
@@ -138,7 +138,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Maintain a first-class shared shopping list grouped by simple categories.
 - Each item supports a name, optional quantity and unit, optional category, optional note, completion state, and creation time.
 - Add and complete shopping items quickly from phone or wall.
-- Keep the 500 most recently completed unique item names on the current device and use matching names as suggestions when adding an item.
+- Keep the 500 most recently completed unique products on the current device, including name, category, unit, and note. Confirming a matching suggestion immediately adds it with those remembered details.
 - Provide a phone-optimized supermarket view with large completion targets and completed items separated from active items.
 - Propagate additions and completion changes quickly between household devices.
 - Keep shopping items independent from recurring checklist templates and runs.

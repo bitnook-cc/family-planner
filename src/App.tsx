@@ -20,22 +20,16 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Navigate, NavLink, Route, Routes } from "react-router-dom";
-import { initialShopping } from "./data/fixtures";
 import type {
   PlannerEvent,
   ProfileId,
-  ShoppingItem,
 } from "./data/fixtures";
-import {
-  loadShoppingHistory,
-  rememberShoppingItem,
-  saveShoppingHistory,
-} from "./lib/shoppingHistory";
 import { CalendarPage } from "./features/calendar/CalendarPage";
 import { useGoogleCalendarEvents } from "./features/calendar/calendarEvents";
 import { SettingsPage } from "./features/settings/SettingsPage";
 import { useResponsibilities } from "./features/responsibilities/ResponsibilitiesContext";
 import { recurrenceLabel } from "./features/responsibilities/recurrence";
+import { useShopping } from "./features/shopping/ShoppingContext";
 import { useHousehold } from "./features/household/HouseholdContext";
 import type {
   ChecklistInput,
@@ -45,6 +39,8 @@ import type {
   RoutineChecklistItem,
   TaskInput,
 } from "./integrations/responsibilities";
+import { shoppingCategories } from "./integrations/shopping";
+import type { ShoppingItem, ShoppingItemInput } from "./integrations/shopping";
 import {
   profileOrHousehold,
   usePlannerProfiles,
@@ -256,10 +252,12 @@ function EventRow({ event }: { event: PlannerEvent }) {
 
 function CompletionButton({
   completed,
+  disabled = false,
   label,
   onToggle,
 }: {
   completed: boolean;
+  disabled?: boolean;
   label: string;
   onToggle: () => void;
 }) {
@@ -268,6 +266,7 @@ function CompletionButton({
       aria-checked={completed}
       aria-label={`${completed ? "Mark incomplete" : "Complete"}: ${label}`}
       className={`completion-button${completed ? " checked" : ""}`}
+      disabled={disabled}
       onClick={onToggle}
       role="checkbox"
       type="button"
@@ -303,13 +302,28 @@ function ChecklistRow({ item, checklistTitle, onToggle }: { item: RoutineCheckli
   );
 }
 
-function ShoppingRow({ item, onToggle }: { item: ShoppingItem; onToggle: () => void }) {
+function shoppingItemDetail(item: ShoppingItem) {
+  const quantity = item.quantity === null
+    ? item.unit ?? ""
+    : `${new Intl.NumberFormat("en-AU", { maximumFractionDigits: 3 }).format(item.quantity)}${item.unit ? ` ${item.unit}` : ""}`;
+  return [quantity, item.note].filter(Boolean).join(" · ") || item.category;
+}
+
+function ShoppingRow({
+  item,
+  onToggle,
+  disabled = false,
+}: {
+  item: ShoppingItem;
+  onToggle: () => void;
+  disabled?: boolean;
+}) {
   return (
     <div className={`item-row${item.completed ? " completed" : ""}`}>
-      <CompletionButton completed={item.completed} label={item.title} onToggle={onToggle} />
+      <CompletionButton completed={item.completed} disabled={disabled} label={item.title} onToggle={onToggle} />
       <div className="item-copy">
         <strong>{item.title}</strong>
-        <span>{item.detail ?? item.category}</span>
+        <span>{shoppingItemDetail(item)}</span>
       </div>
       <span className="category-tag">{item.category}</span>
     </div>
@@ -323,6 +337,7 @@ function TodayPage({
   toggleTask,
   toggleChecklist,
   toggleShopping,
+  shoppingCanWrite,
   checklistTitle,
 }: {
   tasks: ResponsibilityTask[];
@@ -330,7 +345,8 @@ function TodayPage({
   shopping: ShoppingItem[];
   toggleTask: (id: string) => Promise<void>;
   toggleChecklist: (id: string) => Promise<void>;
-  toggleShopping: (id: string) => void;
+  toggleShopping: (id: string) => Promise<void>;
+  shoppingCanWrite: boolean;
   checklistTitle: string;
 }) {
   const checklistDone = checklist.filter((item) => item.completed).length;
@@ -457,8 +473,9 @@ function TodayPage({
             {shopping.slice(0, 3).map((item) => (
               <button
                 className={item.completed ? "completed" : ""}
+                disabled={!shoppingCanWrite}
                 key={item.id}
-                onClick={() => toggleShopping(item.id)}
+                onClick={() => void toggleShopping(item.id)}
                 type="button"
               >
                 {item.title}
@@ -718,51 +735,177 @@ function ChecklistsPage() {
   );
 }
 
-function ShoppingPage({
-  shopping,
-  shoppingHistory,
-  toggleShopping,
-  addShopping,
-}: {
-  shopping: ShoppingItem[];
-  shoppingHistory: string[];
-  toggleShopping: (id: string) => void;
-  addShopping: (title: string) => void;
-}) {
+function ShoppingItemEditor({ item, onClose }: { item?: ShoppingItem; onClose: () => void }) {
+  const { createItem, updateItem } = useShopping();
+  const [title, setTitle] = useState(item?.title ?? "");
+  const [quantity, setQuantity] = useState(item?.quantity?.toString() ?? "");
+  const [unit, setUnit] = useState(item?.unit ?? "");
+  const [category, setCategory] = useState(item?.category ?? "Uncategorised");
+  const [note, setNote] = useState(item?.note ?? "");
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const categories = shoppingCategories.includes(category as typeof shoppingCategories[number])
+    ? shoppingCategories
+    : [category, ...shoppingCategories];
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!title.trim()) return;
+    setSaving(true);
+    setError(null);
+    const input: ShoppingItemInput = {
+      title,
+      quantity: quantity ? Number(quantity) : null,
+      unit,
+      category,
+      note,
+    };
+    try {
+      if (item) await updateItem(item.id, input);
+      else await createItem(input);
+      onClose();
+    } catch {
+      setError("The shopping item could not be saved.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <div className="event-dialog-backdrop" role="presentation">
+      <section aria-label={item ? "Edit shopping item" : "Create shopping item"} aria-modal="true" className="event-dialog responsibility-editor" role="dialog">
+        <div className="event-dialog-heading">
+          <div><p className="section-eyebrow">Shared shopping list</p><h3>{item ? "Edit item" : "Add item"}</h3></div>
+          <button aria-label="Close shopping item editor" onClick={onClose} type="button"><X size={19} aria-hidden="true" /></button>
+        </div>
+        <form onSubmit={(event) => void submit(event)}>
+          <label><span>Item</span><input autoFocus maxLength={160} required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
+          <div className="shopping-form-grid">
+            <label><span>Quantity (optional)</span><input min="0.001" step="any" type="number" value={quantity} onChange={(event) => setQuantity(event.target.value)} /></label>
+            <label><span>Unit (optional)</span><input list="shopping-units" maxLength={40} value={unit} onChange={(event) => setUnit(event.target.value)} /></label>
+            <label><span>Category</span><select value={category} onChange={(event) => setCategory(event.target.value)}>{categories.map((value) => <option key={value} value={value}>{value}</option>)}</select></label>
+          </div>
+          <datalist id="shopping-units"><option value="g" /><option value="kg" /><option value="ml" /><option value="litres" /><option value="pack" /><option value="bottles" /></datalist>
+          <label><span>Note (optional)</span><textarea maxLength={2000} rows={3} value={note} onChange={(event) => setNote(event.target.value)} /></label>
+          {error ? <p className="settings-error" role="alert">{error}</p> : null}
+          <div className="event-dialog-actions"><button className="secondary-button" onClick={onClose} type="button">Cancel</button><button disabled={saving || !title.trim()} type="submit">{saving ? "Saving…" : "Save item"}</button></div>
+        </form>
+      </section>
+    </div>
+  );
+}
+
+function ShoppingPage() {
+  const {
+    state,
+    items: shopping,
+    history: shoppingHistory,
+    error,
+    canWrite,
+    createItem,
+    deleteItem,
+    toggleItem,
+  } = useShopping();
   const [newItem, setNewItem] = useState("");
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [highlightedSuggestion, setHighlightedSuggestion] = useState(0);
+  const [editorItem, setEditorItem] = useState<ShoppingItem | null | undefined>();
+  const [saving, setSaving] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const active = shopping.filter((item) => !item.completed);
-  const completed = shopping.filter((item) => item.completed);
+  const completed = shopping
+    .filter((item) => item.completed)
+    .sort((left, right) => (right.completedAt ?? "").localeCompare(left.completedAt ?? ""));
+  const activeByCategory = active.reduce((groups, item) => {
+    const group = groups.get(item.category) ?? [];
+    group.push(item);
+    groups.set(item.category, group);
+    return groups;
+  }, new Map<string, ShoppingItem[]>());
   const query = newItem.trim().toLocaleLowerCase();
   const activeTitles = new Set(active.map((item) => item.title.toLocaleLowerCase()));
   const suggestions = query
     ? shoppingHistory
-        .filter((title) => title.toLocaleLowerCase().includes(query))
-        .filter((title) => !activeTitles.has(title.toLocaleLowerCase()))
+        .filter((item) => item.title.toLocaleLowerCase().includes(query))
+        .filter((item) => !activeTitles.has(item.title.toLocaleLowerCase()))
         .slice(0, 6)
     : [];
   const showSuggestions = suggestionsOpen && suggestions.length > 0;
 
-  const selectSuggestion = (title: string) => {
-    setNewItem(title);
+  const selectSuggestion = async (suggestion: typeof suggestions[number]) => {
     setSuggestionsOpen(false);
+    setSaving(true);
+    setActionError(null);
+    try {
+      await createItem({
+        title: suggestion.title,
+        category: suggestion.category,
+        unit: suggestion.unit ?? undefined,
+        note: suggestion.note ?? undefined,
+      });
+      setNewItem("");
+    } catch {
+      setActionError("The item could not be added.");
+    } finally {
+      setSaving(false);
+    }
   };
 
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const title = newItem.trim();
     if (!title) return;
-    addShopping(title);
-    setNewItem("");
-    setSuggestionsOpen(false);
+    setSaving(true);
+    setActionError(null);
+    try {
+      await createItem({ title });
+      setNewItem("");
+      setSuggestionsOpen(false);
+    } catch {
+      setActionError("The item could not be added.");
+    } finally {
+      setSaving(false);
+    }
   };
+
+  const toggle = async (item: ShoppingItem) => {
+    setActionError(null);
+    try {
+      await toggleItem(item.id);
+    } catch {
+      setActionError("The shopping list could not be updated.");
+    }
+  };
+
+  const remove = async (item: ShoppingItem) => {
+    if (!window.confirm(`Delete “${item.title}”?`)) return;
+    setActionError(null);
+    try {
+      await deleteItem(item.id);
+    } catch {
+      setActionError("The item could not be deleted.");
+    }
+  };
+
+  const managedRow = (item: ShoppingItem) => (
+    <div className="managed-list-row" key={item.id}>
+      <ShoppingRow disabled={!canWrite} item={item} onToggle={() => void toggle(item)} />
+      <div className="managed-row-actions">
+        <button aria-label={`Edit ${item.title}`} disabled={!canWrite} onClick={() => setEditorItem(item)} type="button"><Pencil size={16} aria-hidden="true" /></button>
+        <button aria-label={`Delete ${item.title}`} disabled={!canWrite} onClick={() => void remove(item)} type="button"><Trash2 size={16} aria-hidden="true" /></button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="focused-page">
-      <SectionHeader title="Shopping" eyebrow={`${active.length} items left`} />
+      <div className="focused-page-heading">
+        <div><p className="section-eyebrow">{active.length} items left</p><h2>Shopping</h2></div>
+        <button disabled={!canWrite} onClick={() => setEditorItem(null)} type="button"><Plus size={18} aria-hidden="true" />Add with details</button>
+      </div>
+      {error || actionError ? <p className="responsibilities-status" role="status">{actionError ?? error}</p> : null}
       <div className="shopping-entry">
-        <form className="quick-entry" onSubmit={submit}>
+        <form className="quick-entry" onSubmit={(event) => void submit(event)}>
           <Plus size={21} aria-hidden="true" />
           <input
             aria-activedescendant={
@@ -791,32 +934,34 @@ function ShoppingPage({
                 );
               } else if (event.key === "Enter") {
                 event.preventDefault();
-                selectSuggestion(suggestions[highlightedSuggestion]);
+                void selectSuggestion(suggestions[highlightedSuggestion]);
               } else if (event.key === "Escape") {
                 setSuggestionsOpen(false);
               }
             }}
             placeholder="Add an item"
             role="combobox"
+            disabled={!canWrite}
             value={newItem}
           />
-          <button type="submit">Add</button>
+          <button disabled={!canWrite || saving || !newItem.trim()} type="submit">{saving ? "Adding…" : "Add"}</button>
         </form>
         {showSuggestions ? (
           <ul className="shopping-suggestions" id="shopping-suggestions" role="listbox">
-            {suggestions.map((title, index) => (
-              <li key={title}>
+            {suggestions.map((suggestion, index) => (
+              <li key={suggestion.title}>
                 <button
                   aria-selected={index === highlightedSuggestion}
                   className={index === highlightedSuggestion ? "highlighted" : undefined}
+                  disabled={saving}
                   id={`shopping-suggestion-${index}`}
                   onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => selectSuggestion(title)}
+                  onClick={() => void selectSuggestion(suggestion)}
                   role="option"
                   type="button"
                 >
-                  {title}
-                  <span>Previously bought</span>
+                  {suggestion.title}
+                  <span>{[suggestion.category, suggestion.unit].filter(Boolean).join(" · ")}</span>
                 </button>
               </li>
             ))}
@@ -824,49 +969,29 @@ function ShoppingPage({
         ) : null}
       </div>
       <section className="panel focused-panel">
-        <div className="large-list">
-          {active.map((item) => (
-            <ShoppingRow item={item} key={item.id} onToggle={() => toggleShopping(item.id)} />
-          ))}
-        </div>
+        {state === "loading" ? <p className="calendar-data-message">Loading shopping list…</p> : null}
+        {state !== "loading" && active.length === 0 ? <p className="empty-state">The shopping list is clear.</p> : null}
+        {[...activeByCategory.entries()].map(([category, categoryItems]) => (
+          <div className="shopping-category-group" key={category}>
+            <div className="shopping-category-heading"><h3>{category}</h3><span>{categoryItems.length}</span></div>
+            <div className="large-list managed-list">{categoryItems.map(managedRow)}</div>
+          </div>
+        ))}
         {completed.length ? (
           <div className="completed-section">
             <p className="section-eyebrow">Completed</p>
-            <div className="large-list">
-              {completed.map((item) => (
-                <ShoppingRow item={item} key={item.id} onToggle={() => toggleShopping(item.id)} />
-              ))}
-            </div>
+            <div className="large-list managed-list">{completed.map(managedRow)}</div>
           </div>
         ) : null}
       </section>
+      {editorItem !== undefined ? <ShoppingItemEditor item={editorItem ?? undefined} onClose={() => setEditorItem(undefined)} /> : null}
     </div>
   );
 }
 
 export function App() {
   const { tasks, checklists, toggleTask, toggleChecklistItem } = useResponsibilities();
-  const [shopping, setShopping] = useState(initialShopping);
-  const [shoppingHistory, setShoppingHistory] = useState(loadShoppingHistory);
-
-  useEffect(() => saveShoppingHistory(shoppingHistory), [shoppingHistory]);
-
-  const toggleShopping = (id: string) => {
-    const item = shopping.find((candidate) => candidate.id === id);
-    if (item && !item.completed) {
-      setShoppingHistory((history) => rememberShoppingItem(history, item.title));
-    }
-    setShopping((items) =>
-      items.map((candidate) =>
-        candidate.id === id ? { ...candidate, completed: !candidate.completed } : candidate,
-      ),
-    );
-  };
-  const addShopping = (title: string) =>
-    setShopping((items) => [
-      ...items,
-      { id: crypto.randomUUID(), title, category: "Uncategorised", completed: false },
-    ]);
+  const { canWrite: shoppingCanWrite, items: shopping, toggleItem: toggleShopping } = useShopping();
 
   const todayTasks = tasks.filter((task) => task.scheduledToday);
   const todayChecklist = checklists.find((checklist) => checklist.scheduledToday) ?? checklists[0];
@@ -885,6 +1010,7 @@ export function App() {
                   checklist={todayChecklist?.items ?? []}
                   checklistTitle={todayChecklist?.title ?? "Today’s checklist"}
                   shopping={shopping}
+                  shoppingCanWrite={shoppingCanWrite}
                   tasks={todayTasks}
                   toggleChecklist={toggleChecklistItem}
                   toggleShopping={toggleShopping}
@@ -898,14 +1024,7 @@ export function App() {
             <Route path="/checklists" element={<ChecklistsPage />} />
             <Route
               path="/shopping"
-              element={
-                <ShoppingPage
-                  addShopping={addShopping}
-                  shopping={shopping}
-                  shoppingHistory={shoppingHistory}
-                  toggleShopping={toggleShopping}
-                />
-              }
+              element={<ShoppingPage />}
             />
             <Route path="*" element={<Navigate replace to="/" />} />
           </Routes>

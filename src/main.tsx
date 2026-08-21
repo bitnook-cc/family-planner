@@ -9,6 +9,7 @@ import { CalendarReplicaProvider } from "./features/calendar/CalendarReplicaProv
 import { GoogleCalendarProvider } from "./features/calendar/GoogleCalendarProvider";
 import { HouseholdProvider } from "./features/household/HouseholdProvider";
 import { ResponsibilitiesProvider } from "./features/responsibilities/ResponsibilitiesProvider";
+import { ShoppingProvider } from "./features/shopping/ShoppingProvider";
 import "./styles.css";
 
 if (import.meta.env.PROD) {
@@ -22,13 +23,15 @@ createRoot(document.getElementById("root")!).render(
         <AuthBoundary>
           <HouseholdProvider>
             <ResponsibilitiesProvider>
-              <GoogleCalendarProvider>
-                <CalendarReplicaProvider>
-                  <CalendarSetupBoundary>
-                    <App />
-                  </CalendarSetupBoundary>
-                </CalendarReplicaProvider>
-              </GoogleCalendarProvider>
+              <ShoppingProvider>
+                <GoogleCalendarProvider>
+                  <CalendarReplicaProvider>
+                    <CalendarSetupBoundary>
+                      <App />
+                    </CalendarSetupBoundary>
+                  </CalendarReplicaProvider>
+                </GoogleCalendarProvider>
+              </ShoppingProvider>
             </ResponsibilitiesProvider>
           </HouseholdProvider>
         </AuthBoundary>

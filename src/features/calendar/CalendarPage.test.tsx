@@ -113,4 +113,60 @@ describe("CalendarPage", () => {
     expect(renderedEvents[0]).toHaveTextContent("Family holiday");
     expect(renderedEvents[1]).toHaveTextContent("Breakfast");
   });
+
+  it("renders unassigned events once in a separate Household day column", () => {
+    const today = new Date();
+    const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(
+      today.getDate(),
+    ).padStart(2, "0")}`;
+    calendarEvents.push(
+      {
+        id: "household-breakfast",
+        sourceId: "household-breakfast",
+        title: "Household breakfast",
+        date,
+        start: "8:00 am",
+        end: "9:00 am",
+        profiles: [],
+        allDay: false,
+      },
+      {
+        id: "sam-training",
+        sourceId: "sam-training",
+        title: "Sam training",
+        date,
+        start: "10:00 am",
+        end: "11:00 am",
+        profiles: ["profile-1"],
+        allDay: false,
+      },
+    );
+
+    renderPage();
+
+    expect(screen.getByText("Household")).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Household breakfast, 8:00 am to 9:00 am" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Sam training, 10:00 am to 11:00 am" })).toHaveLength(1);
+  });
+
+  it("omits the Household day column when every event is assigned", () => {
+    const today = new Date();
+    const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(
+      today.getDate(),
+    ).padStart(2, "0")}`;
+    calendarEvents.push({
+      id: "sam-training",
+      sourceId: "sam-training",
+      title: "Sam training",
+      date,
+      start: "10:00 am",
+      end: "11:00 am",
+      profiles: ["profile-1"],
+      allDay: false,
+    });
+
+    renderPage();
+
+    expect(screen.queryByText("Household")).not.toBeInTheDocument();
+  });
 });

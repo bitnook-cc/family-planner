@@ -696,6 +696,11 @@ select:focus-visible {
   font-weight: 650;
 }
 
+.shopping-preview-items button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
 .focused-page {
   display: grid;
   gap: 18px;
@@ -736,6 +741,14 @@ select:focus-visible {
   color: white;
   cursor: pointer;
   font-weight: 750;
+}
+
+.focused-page-heading > button:disabled,
+.quick-entry button:disabled,
+.completion-button:disabled,
+.managed-row-actions button:disabled {
+  cursor: default;
+  opacity: 0.5;
 }
 
 .focused-panel {
@@ -1121,7 +1134,7 @@ select:focus-visible {
 }
 
 .calendar-day-columns {
-  grid-template-columns: 64px repeat(3, minmax(172px, 1fr));
+  grid-template-columns: 64px;
 }
 
 .calendar-week-columns {
@@ -2136,6 +2149,44 @@ select:focus-visible {
   white-space: nowrap;
 }
 
+.shopping-form-grid {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.7fr) minmax(110px, 0.8fr) minmax(160px, 1.4fr);
+  gap: 10px;
+}
+
+.shopping-category-group + .shopping-category-group {
+  margin-top: 24px;
+}
+
+.shopping-category-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--line);
+}
+
+.shopping-category-heading h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.85rem;
+  font-weight: 750;
+}
+
+.shopping-category-heading span {
+  display: grid;
+  min-width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 750;
+}
+
 .completed-section {
   margin-top: 26px;
   padding-top: 22px;
@@ -2280,6 +2331,10 @@ select:focus-visible {
   }
 
   .responsibility-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .shopping-form-grid {
     grid-template-columns: 1fr;
   }
 

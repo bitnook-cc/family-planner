@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { HouseholdProvider } from "./features/household/HouseholdProvider";
 import { ResponsibilitiesProvider } from "./features/responsibilities/ResponsibilitiesProvider";
+import { ShoppingProvider } from "./features/shopping/ShoppingProvider";
 
 vi.mock("./features/calendar/calendarEvents", () => ({
   useGoogleCalendarEvents: () => {
@@ -36,7 +37,9 @@ function renderApp(initialEntry = "/") {
     <MemoryRouter initialEntries={[initialEntry]}>
       <HouseholdProvider>
         <ResponsibilitiesProvider>
-          <App />
+          <ShoppingProvider>
+            <App />
+          </ShoppingProvider>
         </ResponsibilitiesProvider>
       </HouseholdProvider>
     </MemoryRouter>,
@@ -67,7 +70,7 @@ describe("Family Planner", () => {
     }).format(new Date());
     expect(screen.getByRole("button", { name: "Day" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("heading", { name: todayLabel })).toBeInTheDocument();
-    expect(screen.getAllByLabelText("Family planning session, 8:30 am to 9:00 am")).toHaveLength(3);
+    expect(screen.getAllByLabelText("Family planning session, 8:30 am to 9:00 am")).toHaveLength(1);
 
     await user.click(screen.getByRole("button", { name: "Week" }));
     expect(screen.getByRole("region", { name: "Weekly calendar" })).toBeInTheDocument();
@@ -147,6 +150,41 @@ describe("Family Planner", () => {
     expect(screen.getByText("Oats")).toBeInTheDocument();
   });
 
+  it("adds and edits a categorised shopping item with details", async () => {
+    const user = userEvent.setup();
+    renderApp("/shopping");
+
+    await user.click(screen.getByRole("button", { name: "Add with details" }));
+    await user.type(screen.getByRole("textbox", { name: "Item" }), "Dish soap");
+    await user.type(screen.getByRole("spinbutton", { name: "Quantity (optional)" }), "2");
+    await user.type(screen.getByRole("combobox", { name: "Unit (optional)" }), "bottles");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Category" }), "Household");
+    await user.type(screen.getByRole("textbox", { name: "Note (optional)" }), "Lemon scent");
+    await user.click(screen.getByRole("button", { name: "Save item" }));
+
+    expect(screen.getByRole("heading", { level: 3, name: "Household" })).toBeInTheDocument();
+    expect(screen.getByText("Dish soap")).toBeInTheDocument();
+    expect(screen.getByText("2 bottles · Lemon scent")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Edit Dish soap" }));
+    const quantity = screen.getByRole("spinbutton", { name: "Quantity (optional)" });
+    await user.clear(quantity);
+    await user.type(quantity, "3");
+    await user.click(screen.getByRole("button", { name: "Save item" }));
+
+    expect(screen.getByText("3 bottles · Lemon scent")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("checkbox", { name: "Complete: Dish soap" }));
+    const input = screen.getByRole("combobox", { name: "New shopping item" });
+    await user.type(input, "dish");
+    expect(await screen.findByRole("option", { name: /Dish soap/ })).toHaveTextContent("Household · bottles");
+    await user.keyboard("{Enter}");
+
+    expect(input).toHaveValue("");
+    expect(await screen.findAllByText("Dish soap")).toHaveLength(2);
+    expect(screen.getByText("bottles · Lemon scent")).toBeInTheDocument();
+  });
+
   it("suggests a previously completed shopping item", async () => {
     const user = userEvent.setup();
     renderApp("/shopping");
@@ -156,13 +194,13 @@ describe("Family Planner", () => {
     await user.type(input, "mi");
 
     const suggestion = await screen.findByRole("option", { name: /Milk/ });
-    expect(suggestion).toHaveTextContent("Previously bought");
+    expect(suggestion).toHaveTextContent("Dairy · litres");
 
     await user.keyboard("{Enter}");
-    expect(input).toHaveValue("Milk");
+    expect(input).toHaveValue("");
     expect(input).toHaveAttribute("aria-expanded", "false");
 
-    await user.click(screen.getByRole("button", { name: "Add" }));
-    expect(screen.getAllByText("Milk")).toHaveLength(2);
+    expect(await screen.findAllByText("Milk")).toHaveLength(2);
+    expect(screen.getByText("litres")).toBeInTheDocument();
   });
 });

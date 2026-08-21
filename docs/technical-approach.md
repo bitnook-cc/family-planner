@@ -107,6 +107,8 @@ Model recurring checklists as reusable definitions plus per-item, per-occurrence
 
 All task, assignment, checklist, item, and completion rows carry `household_id`. Composite foreign keys prevent cross-household assignments, RLS limits reads and writes to members of that household, and Realtime invalidation keeps signed-in devices current. The client caches the latest snapshot for read-only use during short outages; offline edits remain out of scope.
 
+Shopping items use the same household boundary. Each row stores its optional quantity, unit, category, and note plus completion metadata. Household members can add, edit, complete, reopen, and remove items; Postgres RLS prevents access outside the active household, and Realtime refreshes other signed-in devices. The most recent shopping snapshot is cached in IndexedDB for read-only offline viewing, while writes are disabled until connectivity returns.
+
 Google Keep is not a suitable system of record: its public API is aimed at enterprise administration through Google Workspace domain-wide delegation, and it exposes create, get, list, and delete operations without a note-content update method. Google Tasks has a usable per-user API, but its collaboration model does not represent household profiles without Google accounts. A future opt-in personal Google Tasks sync can be considered separately.
 
 ## Travel-time boundary
@@ -119,7 +121,7 @@ Google Keep is not a suitable system of record: its public API is aimed at enter
 
 ## Offline boundary
 
-Shopping typeahead history is intentionally device-local. Store a recency-ordered, case-insensitively deduplicated list of at most 500 completed item names in local storage. It is a convenience cache, not household data, and must never block the shopping workflow when storage is unavailable.
+Shopping typeahead history is intentionally device-local. Store a recency-ordered, case-insensitively deduplicated list of at most 500 completed product templates in local storage. Each template retains the name, category, unit, and note but not the quantity, which is typically specific to the current shop. Confirming a suggestion creates the item immediately with those remembered details. It is a convenience cache, not household data, and must never block the shopping workflow when storage is unavailable. Legacy name-only entries are upgraded in place with safe defaults.
 
 ### MVP
 

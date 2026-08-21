@@ -1,3 +1,5 @@
+import type { ShoppingItem } from "../integrations/shopping";
+
 export type ProfileId = string;
 
 export interface Profile {
@@ -38,14 +40,6 @@ export interface ChecklistItem {
   id: string;
   title: string;
   profiles: ProfileId[];
-  completed: boolean;
-}
-
-export interface ShoppingItem {
-  id: string;
-  title: string;
-  detail?: string;
-  category: string;
   completed: boolean;
 }
 
@@ -119,8 +113,21 @@ export const initialChecklist: ChecklistItem[] = [
 ];
 
 export const initialShopping: ShoppingItem[] = [
-  { id: "milk", title: "Milk", detail: "2 litres", category: "Dairy", completed: false },
-  { id: "bananas", title: "Bananas", detail: "6", category: "Produce", completed: false },
-  { id: "bread", title: "Sourdough", category: "Bakery", completed: false },
-  { id: "coffee", title: "Coffee beans", detail: "500 g", category: "Pantry", completed: true },
+  {
+    id: "milk", title: "Milk", quantity: 2, unit: "litres", category: "Dairy",
+    note: null, completed: false, completedAt: null, createdAt: "2026-08-16T08:00:00.000Z",
+  },
+  {
+    id: "bananas", title: "Bananas", quantity: 6, unit: null, category: "Produce",
+    note: null, completed: false, completedAt: null, createdAt: "2026-08-16T08:01:00.000Z",
+  },
+  {
+    id: "bread", title: "Sourdough", quantity: null, unit: null, category: "Bakery",
+    note: null, completed: false, completedAt: null, createdAt: "2026-08-16T08:02:00.000Z",
+  },
+  {
+    id: "coffee", title: "Coffee beans", quantity: 500, unit: "g", category: "Pantry",
+    note: null, completed: true, completedAt: "2026-08-16T09:00:00.000Z",
+    createdAt: "2026-08-16T08:03:00.000Z",
+  },
 ];

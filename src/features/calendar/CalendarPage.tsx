@@ -219,6 +219,16 @@ function TimeColumn({ children }: { children: ReactNode }) {
   );
 }
 
+function isHouseholdEvent(event: PlannerEvent) {
+  return event.profiles.length === 0 || event.profiles.includes("family");
+}
+
+function eventBelongsInDayColumn(event: PlannerEvent, columnId: ProfileId) {
+  return columnId === "family"
+    ? isHouseholdEvent(event)
+    : !isHouseholdEvent(event) && event.profiles.includes(columnId);
+}
+
 function DayView({ selectedDate, week, events, onSelectEvent }: {
   selectedDate: string;
   week: ReturnType<typeof weekFor>;
@@ -229,6 +239,15 @@ function DayView({ selectedDate, week, events, onSelectEvent }: {
   const memberIds = members.map((profile) => profile.id);
   const day = week.find((candidate) => candidate.date === selectedDate) ?? week[0];
   const dayEvents = events.filter((event) => event.date === selectedDate);
+  const columnIds: ProfileId[] = [
+    ...memberIds,
+    ...(dayEvents.some(isHouseholdEvent) ? ["family"] : []),
+  ];
+  const columnStyle: CSSProperties = {
+    gridTemplateColumns: columnIds.length
+      ? `64px repeat(${columnIds.length}, minmax(172px, 1fr))`
+      : "64px",
+  };
   const topEvents = dayEvents
     .filter((event) => event.allDay || isMultiDayEvent(event))
     .sort(calendarEventOrder);
@@ -244,9 +263,9 @@ function DayView({ selectedDate, week, events, onSelectEvent }: {
       </div>
       <div className="calendar-canvas-scroll">
         <div className="calendar-canvas calendar-day-canvas">
-          <div className="calendar-canvas-header calendar-day-columns">
+          <div className="calendar-canvas-header calendar-day-columns" style={columnStyle}>
             <div aria-hidden="true" />
-            {memberIds.map((id) => (
+            {columnIds.map((id) => (
               <div className="calendar-member-heading" key={id}>
                 <ProfileAvatar id={id} />
                 <strong>{profileOrHousehold(byId, id).name}</strong>
@@ -254,24 +273,24 @@ function DayView({ selectedDate, week, events, onSelectEvent }: {
             ))}
           </div>
           {topEvents.length ? (
-            <div className="calendar-all-day-row calendar-day-columns">
+            <div className="calendar-all-day-row calendar-day-columns" style={columnStyle}>
               <span title="All-day and multi-day events">All day +</span>
-              {memberIds.map((id) => (
+              {columnIds.map((id) => (
                 <div key={id}>
                   {topEvents
-                    .filter((event) => event.profiles.length === 0 || event.profiles.includes(id) || event.profiles.includes("family"))
+                    .filter((event) => eventBelongsInDayColumn(event, id))
                     .map((event) => <AllDayEvent event={event} key={`${id}-${event.id}`} onSelect={onSelectEvent} />)}
                 </div>
               ))}
             </div>
           ) : null}
-          <div className="calendar-canvas-body calendar-day-columns">
+          <div className="calendar-canvas-body calendar-day-columns" style={columnStyle}>
             <TimeAxis />
-            {memberIds.map((id) => (
+            {columnIds.map((id) => (
               <TimeColumn key={id}>
                 {dayEvents
                   .filter((event) => !event.allDay && !isMultiDayEvent(event))
-                  .filter((event) => event.profiles.length === 0 || event.profiles.includes(id) || event.profiles.includes("family"))
+                  .filter((event) => eventBelongsInDayColumn(event, id))
                   .map((event) => (
                     <CalendarEventBlock accentId={id} event={event} key={`${id}-${event.id}`} onSelect={onSelectEvent} />
                   ))}
