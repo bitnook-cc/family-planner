@@ -2,7 +2,7 @@
 
 FROM node:24.19.0-alpine AS tooling
 
-RUN npm install --global pnpm@11.19.0 \
+RUN npm install --global pnpm@10.34.5 \
     && mkdir -p /pnpm/store
 
 ENV PNPM_HOME=/pnpm
