@@ -1,8 +1,8 @@
 # Google authentication and Calendar setup
 
-Family Planner uses two deliberately separate Google grants:
+Homebase uses two deliberately separate Google grants:
 
-1. **Supabase Auth** requests only identity scopes so an adult can sign into Family Planner.
+1. **Supabase Auth** requests only identity scopes so an adult can sign into Homebase.
 2. **Google Calendar connection** is started explicitly during first-run setup or later from Settings. Supabase Edge Functions request offline Calendar access, encrypt the returned credentials, and make Calendar API calls server-side.
 
 This prevents Calendar refresh tokens from being stored in browser state. Supabase Auth does not retain or refresh provider tokens for application use, so Calendar access must stay behind the Edge Function boundary.
@@ -70,7 +70,7 @@ The script passes credentials to an ephemeral CLI container through process envi
 
 The migrations create households, adult/child profiles, invitation and membership policies, encrypted Google connection records, local event-colour overrides, and short-lived OAuth states. An account can belong to exactly one household. A new Google-authenticated adult creates a household and linked owner profile unless its email matches a pending invitation; an invited signup joins the existing household and can claim a profile selected for promotion.
 
-After signing in, the setup flow requires the first adult to connect Google Calendar and select an existing writable calendar as the household default, or create a new secondary calendar. Other invited adults use that same household connection. The dashboard and day/week/month views read live events from the selected calendar. Calendar management, profile administration, invitations, reconnect, optional local settings PIN, and sign-out live under Settings. The Calendar page can create timed or all-day Google events, store profile assignments in shared extended properties, and apply planner-only colour overrides.
+After signing in, the setup flow requires the first adult to connect Google Calendar and select an existing writable calendar as the household default, or create a new secondary calendar. Other invited adults use that same household connection. The dashboard and day/week/month views read live events from the selected calendar. If the saved connection is unavailable during setup, an adult can retry, reconnect, or remove the Homebase link without deleting the Google Calendar. Calendar management, profile administration, invitations, reconnect and removal, optional local settings PIN, and sign-out live under Settings. The Calendar page can create timed or all-day Google events, store profile assignments in shared extended properties, and apply Homebase-only colour overrides.
 
 ## 5. Set Edge Function secrets
 

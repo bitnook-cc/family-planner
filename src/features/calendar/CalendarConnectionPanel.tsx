@@ -1,5 +1,12 @@
 import { useState } from "react";
-import { CalendarSync, CircleAlert, CircleCheck, ExternalLink, RotateCw } from "lucide-react";
+import {
+  CalendarSync,
+  CircleAlert,
+  CircleCheck,
+  ExternalLink,
+  RotateCw,
+  Trash2,
+} from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { useGoogleCalendar } from "./GoogleCalendarContext";
 
@@ -14,6 +21,7 @@ export function CalendarConnectionPanel({
     error: connectionError,
     connect,
     createCalendar,
+    disconnect,
     refresh,
     selectDefault,
   } = useGoogleCalendar();
@@ -21,6 +29,7 @@ export function CalendarConnectionPanel({
   const [saving, setSaving] = useState(false);
   const [newCalendarName, setNewCalendarName] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [confirmingRemoval, setConfirmingRemoval] = useState(false);
   const writableCalendars =
     connection?.calendars.filter((calendar) =>
       ["writer", "owner"].includes(calendar.accessRole),
@@ -134,7 +143,7 @@ export function CalendarConnectionPanel({
           <>
             <strong>{connectionError ? "Connection unavailable" : "Connect your calendar"}</strong>
             <span>
-              Calendar access is separate from login and is used only for planner features.
+              Calendar access is separate from login and is used only for Homebase features.
             </span>
           </>
         ) : null}
@@ -144,39 +153,86 @@ export function CalendarConnectionPanel({
             {error ?? connectionError}
           </span>
         ) : null}
+        {confirmingRemoval ? (
+          <div className="calendar-removal-confirmation" role="alert">
+            <strong>Remove this calendar from Homebase?</strong>
+            <span>
+              This removes the household link, stored credentials owned by this account, and
+              cached events from this device. It does not delete the calendar in Google.
+            </span>
+            <div>
+              <button
+                className="secondary-button"
+                disabled={saving}
+                onClick={() => setConfirmingRemoval(false)}
+                type="button"
+              >
+                Cancel
+              </button>
+              <button
+                className="danger-button"
+                disabled={saving}
+                onClick={() => void run(async () => {
+                  await disconnect();
+                  setConfirmingRemoval(false);
+                }, "The calendar connection could not be removed.")}
+                type="button"
+              >
+                {saving ? "Removing…" : "Remove from Homebase"}
+              </button>
+            </div>
+          </div>
+        ) : null}
       </div>
-      {!unconfigured && !loading && state !== "error" && !connection?.connected ? (
-        <button
-          className="calendar-connect-button"
-          disabled={saving}
-          onClick={() => void run(connect, "Google Calendar authorization could not be started.")}
-          type="button"
-        >
-          Connect
-          <ExternalLink size={15} aria-hidden="true" />
-        </button>
-      ) : null}
-      {variant === "settings" && connection?.connected ? (
-        <button
-          className="calendar-connect-button"
-          disabled={saving}
-          onClick={() => void run(connect, "Google Calendar authorization could not be started.")}
-          type="button"
-        >
-          {canManageCalendars ? "Reconnect" : "Connect your Google account"}
-          <ExternalLink size={15} aria-hidden="true" />
-        </button>
-      ) : null}
-      {!unconfigured && state === "error" ? (
-        <button
-          className="calendar-connect-button"
-          disabled={saving}
-          onClick={() => void run(refresh, "Calendar status could not be loaded.")}
-          type="button"
-        >
-          Retry
-          <RotateCw size={15} aria-hidden="true" />
-        </button>
+      {!unconfigured && !loading ? (
+        <div className="calendar-connection-actions">
+          {state !== "error" && !connection?.connected ? (
+            <button
+              className="calendar-connect-button"
+              disabled={saving}
+              onClick={() => void run(connect, "Google Calendar authorization could not be started.")}
+              type="button"
+            >
+              Connect
+              <ExternalLink size={15} aria-hidden="true" />
+            </button>
+          ) : null}
+          {state === "error" || connection?.connected ? (
+            <button
+              className="calendar-connect-button"
+              disabled={saving}
+              onClick={() => void run(connect, "Google Calendar authorization could not be started.")}
+              type="button"
+            >
+              {connection?.connected && !canManageCalendars
+                ? "Connect your Google account"
+                : "Reconnect"}
+              <ExternalLink size={15} aria-hidden="true" />
+            </button>
+          ) : null}
+          {state === "error" ? (
+            <button
+              className="calendar-retry-button"
+              disabled={saving}
+              onClick={() => void run(refresh, "Calendar status could not be loaded.")}
+              type="button"
+            >
+              Retry
+              <RotateCw size={15} aria-hidden="true" />
+            </button>
+          ) : null}
+          {state === "error" || connection?.connected ? (
+            <button
+              className="calendar-remove-button"
+              disabled={saving}
+              onClick={() => setConfirmingRemoval(true)}
+              type="button"
+            >
+              Remove calendar
+              <Trash2 size={15} aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
       ) : null}
     </section>
   );

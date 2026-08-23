@@ -45,10 +45,6 @@ body {
   color: var(--ink);
 }
 
-.auth-screen > img {
-  width: 54px;
-}
-
 .auth-card {
   width: min(100%, 460px);
   padding: clamp(30px, 7vw, 52px);
@@ -59,10 +55,44 @@ body {
   text-align: center;
 }
 
-.auth-card > img {
+.homebase-wordmark,
+.auth-wordmark,
+.setup-brand,
+.startup-wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--brand-dark);
+}
+
+.homebase-wordmark img,
+.auth-wordmark img,
+.setup-brand img,
+.startup-wordmark img {
+  flex: 0 0 auto;
+}
+
+.homebase-wordmark span,
+.auth-wordmark span,
+.setup-brand span,
+.startup-wordmark span {
+  font-weight: 820;
+  letter-spacing: -0.055em;
+  line-height: 1;
+}
+
+.auth-wordmark {
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.auth-wordmark img {
   width: 62px;
   height: 62px;
-  margin-bottom: 20px;
+}
+
+.auth-wordmark span {
+  font-size: 2.25rem;
 }
 
 .auth-card h1 {
@@ -149,6 +179,19 @@ select:focus-visible {
   gap: 18px 24px;
   align-items: start;
   padding: 30px 24px 22px;
+}
+
+.homebase-wordmark {
+  margin-bottom: 22px;
+}
+
+.homebase-wordmark img {
+  width: 38px;
+  height: 38px;
+}
+
+.homebase-wordmark span {
+  font-size: 1.55rem;
 }
 
 .header-copy h1,
@@ -896,10 +939,20 @@ select:focus-visible {
   color: #a44735;
 }
 
-.calendar-connection > button {
+.calendar-connection-actions {
+  display: flex;
+  grid-column: 2 / -1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 7px;
+  margin-top: 3px;
+}
+
+.calendar-connection-actions > button {
   display: inline-flex;
   min-height: 42px;
   align-items: center;
+  justify-content: center;
   gap: 7px;
   padding: 8px 12px;
   border: 0;
@@ -910,9 +963,45 @@ select:focus-visible {
   font-weight: 750;
 }
 
-.calendar-connection > button:disabled {
+.calendar-connection-actions > .calendar-retry-button {
+  border: 1px solid #bdd1ca;
+  background: var(--surface);
+  color: var(--brand-dark);
+}
+
+.calendar-connection-actions > .calendar-remove-button {
+  border: 1px solid #dfc4bd;
+  background: #fff9f7;
+  color: #934230;
+}
+
+.calendar-connection-actions > button:disabled,
+.calendar-removal-confirmation button:disabled {
   cursor: wait;
   opacity: 0.6;
+}
+
+.calendar-removal-confirmation {
+  display: grid;
+  gap: 8px;
+  max-width: 540px;
+  margin-top: 10px;
+  padding: 13px;
+  border: 1px solid #dfc4bd;
+  border-radius: 13px;
+  background: #fff9f7;
+}
+
+.calendar-removal-confirmation > span {
+  color: var(--muted);
+  font-size: 0.76rem;
+  line-height: 1.45;
+}
+
+.calendar-removal-confirmation > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .calendar-page-heading,
@@ -1416,9 +1505,13 @@ select:focus-visible {
   text-align: center;
 }
 
-.startup-loading > img {
+.startup-wordmark img {
   width: 58px;
   height: 58px;
+}
+
+.startup-wordmark span {
+  font-size: 1.9rem;
 }
 
 .startup-loading p {
@@ -1452,9 +1545,13 @@ select:focus-visible {
   box-shadow: 0 18px 60px rgba(34, 48, 44, 0.1);
 }
 
-.setup-card > img {
+.setup-brand img {
   width: 52px;
   height: 52px;
+}
+
+.setup-brand span {
+  font-size: 1.75rem;
 }
 
 .setup-card h1,
@@ -2363,9 +2460,12 @@ select:focus-visible {
     grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .calendar-connect-button {
+  .calendar-connection-actions {
     grid-column: 1 / -1;
-    justify-content: center;
+  }
+
+  .calendar-connection-actions > button {
+    flex: 1 1 140px;
   }
 
   .calendar-connection-controls {

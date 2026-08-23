@@ -72,7 +72,7 @@ The adapter should:
 - Renew expiring watch channels with a scheduled job.
 - Define ownership before enabling two-way writes to avoid event loops and surprise invitation emails.
 
-MVP policy: Google Calendar is authoritative. Family Planner maintains a normalized local projection, writes new or edited events through to a selected writable Google calendar, and refreshes its projection from Google. The product must respect access roles for primary, owned, shared, and subscribed calendars.
+MVP policy: Google Calendar is authoritative. Homebase maintains a normalized local projection, writes new or edited events through to a selected writable Google calendar, and refreshes its projection from Google. The product must respect access roles for primary, owned, shared, and subscribed calendars.
 
 The client owns one household-scoped calendar replica provider above the route tree. Once login, household loading, and default-calendar discovery finish, it immediately synchronizes a rolling 92-day window without waiting for a calendar screen to mount. It stores successful range snapshots in IndexedDB, keeps up to four recently used windows for navigation, and all dashboard/calendar hooks filter this replica instead of fetching Google independently.
 
@@ -84,11 +84,11 @@ Calendar onboarding lists the connected adult's existing writable calendars firs
 
 Profile assignment is distinct from Google Calendar attendance. For writable events, encode the stable profile IDs in a namespaced `extendedProperties.shared` value and mirror them into the local event projection. Shared extended properties are hidden application metadata supported by the Calendar API and remain associated with copies of the event. Do not add child profiles to `attendees`, because that field represents invitations to email accounts.
 
-For read-only calendars, derive profile presentation from calendar-profile configuration and recognized adult attendee accounts. A separate local colour override may be stored against the household, source calendar ID, source event ID, and recurrence-instance identity. Label it as Family Planner-only in the UI and retain it through event refreshes.
+For read-only calendars, derive profile presentation from calendar-profile configuration and recognized adult attendee accounts. A separate local colour override may be stored against the household, source calendar ID, source event ID, and recurrence-instance identity. Label it as Homebase-only in the UI and retain it through event refreshes.
 
 Event-colour precedence is:
 
-1. Explicit local Family Planner colour override.
+1. Explicit local Homebase colour override.
 2. The first assigned profile's colour.
 3. Recognized Google attendee or calendar-to-profile mapping when those are implemented.
 4. The neutral household colour.

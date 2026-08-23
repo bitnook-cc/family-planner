@@ -1,6 +1,6 @@
 # Vercel deployment
 
-Family Planner is a static Vite single-page application. Supabase remains the backend for authentication, database access, Realtime, and Google Calendar Edge Functions.
+Homebase is a static Vite single-page application. Supabase remains the backend for authentication, database access, Realtime, and Google Calendar Edge Functions.
 
 ## 1. Prepare the backend
 
@@ -10,13 +10,15 @@ Apply all database migrations and deploy the Supabase Edge Functions before the 
 .\scripts\update-supabase.ps1 -IncludeDatabase
 ```
 
-Set the production app origin as the Supabase Edge Function `APP_URL` secret. This must be the final HTTPS origin without a trailing slash, for example `https://planner.example.com`. Keep the Google OAuth client secret, token-encryption key, Supabase access token, and database password in Supabase or the local gitignored `.env`; never add them to Vercel.
+Set the production app origin as the Supabase Edge Function `APP_URL` secret. This must be the final HTTPS origin without a trailing slash, for example `https://homebase.example.com`. Keep the Google OAuth client secret, token-encryption key, Supabase access token, and database password in Supabase or the local gitignored `.env`; never add them to Vercel.
 
 ## 2. Create the Vercel project
 
 Import the repository into Vercel with the repository root as the project root. The committed configuration selects Vite, runs `pnpm build`, publishes `dist`, enables React Router deep links, and prevents stale service-worker and manifest responses.
 
 The project pins Node 24 and a Vercel-supported pnpm 10 release. Let Vercel detect pnpm from `pnpm-lock.yaml`; do not override the Install Command in project settings.
+
+In the Vercel project, open **Analytics** and enable Web Analytics. Homebase mounts Vercel's generic React analytics component at the application root, so page views include the sign-in, setup, and authenticated React Router surfaces. Redeploy after enabling Analytics so Vercel provisions its collection routes.
 
 ## 3. Configure browser-safe environment variables
 

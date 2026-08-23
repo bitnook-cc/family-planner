@@ -152,6 +152,10 @@ function AppHeader() {
   return (
     <header className="app-header">
       <div className="header-copy">
+        <div className="homebase-wordmark" aria-label="Homebase">
+          <img src="/homebase-mark.svg" alt="" />
+          <span>homebase</span>
+        </div>
         <p className="eyebrow">{date}</p>
         <h1>{greeting}</h1>
         <p className="header-summary">Here’s what the family needs today.</p>
@@ -174,9 +178,9 @@ function AppHeader() {
 function PrimaryNavigation() {
   return (
     <nav className="primary-navigation" aria-label="Primary navigation">
-      <div className="nav-brand" aria-label="Family Planner">
-        <img src="/planner-mark.svg" alt="" />
-        <span>Planner</span>
+      <div className="nav-brand" aria-label="Homebase">
+        <img src="/homebase-mark.svg" alt="" />
+        <span>homebase</span>
       </div>
       <div className="nav-items">
         {navigation.map(({ to, label, icon: Icon }) => (

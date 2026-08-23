@@ -76,6 +76,7 @@ function Providers({ children }: { children: React.ReactNode }) {
           error: null,
           connect: vi.fn(),
           createCalendar: vi.fn(),
+          disconnect: vi.fn(),
           refresh: vi.fn(),
           selectDefault: vi.fn(),
         }}>

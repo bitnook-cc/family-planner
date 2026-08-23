@@ -26,7 +26,7 @@ interface HouseholdRecord {
 }
 
 interface CalendarRequest {
-  action?: "connect" | "list" | "setDefault" | "create" | "events" | "createEvent" | "setEventColour";
+  action?: "connect" | "disconnect" | "list" | "setDefault" | "create" | "events" | "createEvent" | "setEventColour";
   householdId?: string;
   calendarId?: string;
   summary?: string;
@@ -200,6 +200,29 @@ Deno.serve(async (request) => {
       });
       if (error) throw error;
       return json(request, { authorizationUrl: googleAuthorizationUrl(state) });
+    }
+
+    if (body?.action === "disconnect") {
+      const admin = adminClient();
+      const { error: settingsError } = await admin
+        .from("household_calendar_settings")
+        .delete()
+        .eq("household_id", household.id);
+      if (settingsError) throw settingsError;
+
+      const { error: connectionError } = await admin
+        .from("google_calendar_connections")
+        .delete()
+        .eq("user_id", user.id);
+      if (connectionError) throw connectionError;
+
+      const { error: stateError } = await admin
+        .from("google_oauth_states")
+        .delete()
+        .eq("user_id", user.id);
+      if (stateError) throw stateError;
+
+      return json(request, { connected: false, calendars: [] });
     }
 
     if (body?.action === "list") {

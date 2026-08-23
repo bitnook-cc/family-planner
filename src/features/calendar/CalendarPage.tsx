@@ -460,10 +460,10 @@ function EventColourDialog({ event, onClose, onSaved }: {
     <div className="event-dialog-backdrop" role="presentation">
       <section aria-label="Event display options" aria-modal="true" className="event-dialog event-colour-dialog" role="dialog">
         <div className="event-dialog-heading">
-          <div><p className="section-eyebrow">Local planner override</p><h3>{event.title}</h3></div>
+          <div><p className="section-eyebrow">Homebase colour</p><h3>{event.title}</h3></div>
           <button aria-label="Close event options" onClick={onClose} type="button"><X size={19} aria-hidden="true" /></button>
         </div>
-        <p>Choose a colour for this planner only. The Google Calendar event itself is unchanged.</p>
+        <p>Choose a colour used only in Homebase. The Google Calendar event itself is unchanged.</p>
         <div className="event-colour-options">
           {colours.map((colour) => (
             <button

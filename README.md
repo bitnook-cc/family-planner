@@ -1,4 +1,4 @@
-# Family Planner
+# Homebase
 
 A wall-first family coordination app for a shared Android display, phones, and desktop browsers.
 

@@ -2,7 +2,7 @@
 
 ## Vision
 
-Family Planner is a calm, shared household dashboard. It combines schedules, responsibilities, checklists, weather, and short practical reminders into a display that answers what is happening, what is next, and what needs attention.
+Homebase is a calm, shared household dashboard. It combines schedules, responsibilities, checklists, weather, and short practical reminders into a display that answers what is happening, what is next, and what needs attention.
 
 It is not intended to reproduce every feature of Google Calendar or a general-purpose task manager.
 
@@ -105,13 +105,13 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Calculate **leave by** time from the household location to an event's Google Calendar location using Google Maps routing and traffic estimates.
 - When an event has no usable location, omit the leave estimate rather than asking for duplicate planner-only event data.
 - For an event on a read-only calendar, initially derive profile display from calendar-to-profile mapping and recognized attendees.
-- Allow a household member to override an event's display colour locally. Make it clear that this colour is visible only in Family Planner and is not written to Google Calendar.
+- Allow a household member to override an event's display colour locally. Make it clear that this colour is visible only in Homebase and is not written to Google Calendar.
 - Preserve local overrides across calendar resynchronization and remove them when the source event is permanently deleted.
 
 ### 4. Tasks and routines
 
 - Create one-off and recurring tasks.
-- Keep tasks and checklists in Family Planner's own database; do not depend on Google Keep.
+- Keep tasks and checklists in Homebase's own database; do not depend on Google Keep.
 - Assign a task to zero or more household profiles. An unassigned task belongs to the household.
 - Mark tasks complete from the wall with one tap.
 - Show completion state across devices quickly.
@@ -177,7 +177,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Use planner notifications for calculated leave times and assigned tasks initially; rely on Google Calendar for ordinary event reminders to avoid duplicates.
 - The kitchen wall display has notifications disabled by default.
 - Children do not receive notifications until their profile is linked to an authenticated account.
-- Tapping a notification opens the relevant event or task in Family Planner.
+- Tapping a notification opens the relevant event or task in Homebase.
 
 ## Quality requirements
 

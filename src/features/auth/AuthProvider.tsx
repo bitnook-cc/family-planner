@@ -66,8 +66,14 @@ export function AuthBoundary({ children }: { children: ReactNode }) {
   if (status === "loading") {
     return (
       <main className="auth-screen" aria-live="polite">
-        <img src="/planner-mark.svg" alt="" />
-        <p>Opening Family Planner…</p>
+        <div className="startup-loading" role="status">
+          <div className="startup-wordmark" aria-label="Homebase">
+            <img src="/homebase-mark.svg" alt="" />
+            <span>homebase</span>
+          </div>
+          <span className="startup-spinner" aria-hidden="true" />
+          <p>Opening your homebase…</p>
+        </div>
       </main>
     );
   }
@@ -75,8 +81,11 @@ export function AuthBoundary({ children }: { children: ReactNode }) {
   return (
     <main className="auth-screen">
       <section className="auth-card">
-        <img src="/planner-mark.svg" alt="" />
-        <p className="section-eyebrow">Family Planner</p>
+        <div className="auth-wordmark" aria-label="Homebase">
+          <img src="/homebase-mark.svg" alt="" />
+          <span>homebase</span>
+        </div>
+        <p className="section-eyebrow">Family life, together</p>
         <h1>Your household, in one calm place.</h1>
         <p>Adults sign in with Google. Children use profiles managed by their household.</p>
         <button

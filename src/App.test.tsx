@@ -46,7 +46,7 @@ function renderApp(initialEntry = "/") {
   );
 }
 
-describe("Family Planner", () => {
+describe("Homebase", () => {
   it("shows Google Calendar content on the adaptive today dashboard", () => {
     renderApp();
 

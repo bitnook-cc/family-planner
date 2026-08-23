@@ -7,11 +7,11 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["planner-mark.svg"],
+      includeAssets: ["homebase-mark.svg"],
       manifest: {
-        name: "Family Planner",
-        short_name: "Planner",
-        description: "A calm, shared family coordination dashboard.",
+        name: "Homebase",
+        short_name: "Homebase",
+        description: "A calm home for family schedules, tasks, lists, and routines.",
         theme_color: "#f3f4ee",
         background_color: "#f3f4ee",
         display: "standalone",
@@ -20,7 +20,7 @@ export default defineConfig({
         scope: "/",
         icons: [
           {
-            src: "/planner-mark.svg",
+            src: "/homebase-mark.svg",
             sizes: "any",
             type: "image/svg+xml",
             purpose: "any",

@@ -8,6 +8,7 @@ export interface GoogleCalendarContextValue {
   connection: GoogleCalendarStatus | null;
   error: string | null;
   connect: () => Promise<void>;
+  disconnect: () => Promise<void>;
   createCalendar: (summary: string) => Promise<void>;
   refresh: () => Promise<void>;
   selectDefault: (calendarId: string) => Promise<void>;
@@ -18,6 +19,7 @@ export const GoogleCalendarContext = createContext<GoogleCalendarContextValue>({
   connection: null,
   error: null,
   connect: async () => undefined,
+  disconnect: async () => undefined,
   createCalendar: async () => undefined,
   refresh: async () => undefined,
   selectDefault: async () => undefined,

@@ -47,6 +47,7 @@ function renderBoundary({
           error: null,
           connect: vi.fn(async () => undefined),
           createCalendar: vi.fn(async () => undefined),
+          disconnect: vi.fn(async () => undefined),
           refresh: vi.fn(async () => undefined),
           selectDefault: vi.fn(async () => undefined),
         }}
@@ -85,7 +86,7 @@ describe("CalendarSetupBoundary", () => {
   it("shows a startup spinner while the saved calendar connection is loading", () => {
     renderBoundary({ state: "loading", includeConnection: false });
 
-    expect(screen.getByRole("status")).toHaveTextContent("Loading your family planner…");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading your homebase…");
     expect(screen.queryByRole("heading", { name: "Choose the family calendar" }))
       .not.toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Planner dashboard" })).not.toBeInTheDocument();
@@ -98,7 +99,7 @@ describe("CalendarSetupBoundary", () => {
       hasReplica: false,
     });
 
-    expect(screen.getByRole("status")).toHaveTextContent("Loading your family planner…");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading your homebase…");
     expect(screen.queryByRole("heading", { name: "Planner dashboard" })).not.toBeInTheDocument();
   });
 

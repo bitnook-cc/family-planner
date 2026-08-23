@@ -69,3 +69,25 @@ export async function writeCalendarReplica(snapshot: CalendarReplicaSnapshot) {
     };
   });
 }
+
+export async function deleteCalendarReplica(householdId: string) {
+  const database = await openDatabase();
+  if (!database) return;
+
+  await new Promise<void>((resolve) => {
+    const transaction = database.transaction(storeName, "readwrite");
+    transaction.objectStore(storeName).delete(householdId);
+    transaction.oncomplete = () => {
+      database.close();
+      resolve();
+    };
+    transaction.onerror = () => {
+      database.close();
+      resolve();
+    };
+    transaction.onabort = () => {
+      database.close();
+      resolve();
+    };
+  });
+}

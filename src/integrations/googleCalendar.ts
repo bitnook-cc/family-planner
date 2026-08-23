@@ -44,6 +44,7 @@ export interface CreateGoogleCalendarEventInput {
 
 type CalendarAction =
   | "connect"
+  | "disconnect"
   | "list"
   | "setDefault"
   | "create"
@@ -68,6 +69,10 @@ export function getGoogleCalendarStatus(householdId: string) {
 export async function beginGoogleCalendarConnection(householdId: string) {
   const data = await invokeCalendar<{ authorizationUrl: string }>("connect", { householdId });
   window.location.assign(data.authorizationUrl);
+}
+
+export function disconnectGoogleCalendar(householdId: string) {
+  return invokeCalendar<GoogleCalendarStatus>("disconnect", { householdId });
 }
 
 export function setDefaultGoogleCalendar(householdId: string, calendarId: string) {

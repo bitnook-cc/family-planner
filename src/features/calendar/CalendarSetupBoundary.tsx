@@ -17,7 +17,10 @@ export function CalendarSetupBoundary({ children }: { children: ReactNode }) {
     return (
       <main className="setup-screen">
         <section className="setup-card">
-          <img src="/planner-mark.svg" alt="" />
+          <div className="setup-brand" aria-label="Homebase">
+            <img src="/homebase-mark.svg" alt="" />
+            <span>homebase</span>
+          </div>
           <p className="section-eyebrow">Household setup</p>
           <h1>We couldn’t load your household</h1>
           <p className="settings-error" role="alert">{householdError}</p>
@@ -36,9 +39,12 @@ export function CalendarSetupBoundary({ children }: { children: ReactNode }) {
     return (
       <main className="setup-screen startup-loading-screen" aria-live="polite">
         <div className="startup-loading" role="status">
-          <img src="/planner-mark.svg" alt="" />
+          <div className="startup-wordmark" aria-label="Homebase">
+            <img src="/homebase-mark.svg" alt="" />
+            <span>homebase</span>
+          </div>
           <span className="startup-spinner" aria-hidden="true" />
-          <p>Loading your family planner…</p>
+          <p>Loading your homebase…</p>
         </div>
       </main>
     );
@@ -50,14 +56,17 @@ export function CalendarSetupBoundary({ children }: { children: ReactNode }) {
   return (
     <main className="setup-screen">
       <section className="setup-card">
-        <img src="/planner-mark.svg" alt="" />
+        <div className="setup-brand" aria-label="Homebase">
+          <img src="/homebase-mark.svg" alt="" />
+          <span>homebase</span>
+        </div>
         <div className="setup-progress" aria-label="Setup progress">
           <span className="complete">
             <Check size={15} aria-hidden="true" />
             Account
           </span>
           <span className="active">2 · Calendar</span>
-          <span>3 · Planner</span>
+          <span>3 · Homebase</span>
         </div>
         <p className="section-eyebrow">One last step</p>
         <h1>Choose the family calendar</h1>

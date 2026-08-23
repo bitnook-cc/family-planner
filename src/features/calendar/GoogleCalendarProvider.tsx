@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import {
   beginGoogleCalendarConnection,
   createHouseholdGoogleCalendar,
+  disconnectGoogleCalendar,
   getGoogleCalendarStatus,
   setDefaultGoogleCalendar,
 } from "../../integrations/googleCalendar";
@@ -10,6 +11,7 @@ import type { GoogleCalendarStatus } from "../../integrations/googleCalendar";
 import { useAuth } from "../auth/AuthContext";
 import { useHousehold } from "../household/HouseholdContext";
 import { GoogleCalendarContext } from "./GoogleCalendarContext";
+import { deleteCalendarReplica } from "./calendarReplicaStorage";
 import type {
   CalendarConnectionState,
   GoogleCalendarContextValue,
@@ -63,6 +65,14 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
         if (!household) throw new Error("Household is unavailable");
         setError(null);
         await beginGoogleCalendarConnection(household.id);
+      },
+      disconnect: async () => {
+        if (!household) throw new Error("Household is unavailable");
+        setError(null);
+        const disconnected = await disconnectGoogleCalendar(household.id);
+        await deleteCalendarReplica(household.id);
+        setConnection(disconnected);
+        setState("ready");
       },
       createCalendar: async (summary: string) => {
         if (!household) throw new Error("Household is unavailable");

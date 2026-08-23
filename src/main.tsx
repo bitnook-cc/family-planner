@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
+import { Analytics } from "@vercel/analytics/react";
 import { registerSW } from "virtual:pwa-register";
 import { App } from "./App";
 import { AuthBoundary, AuthProvider } from "./features/auth/AuthProvider";
@@ -36,6 +37,7 @@ createRoot(document.getElementById("root")!).render(
           </HouseholdProvider>
         </AuthBoundary>
       </AuthProvider>
+      <Analytics />
     </BrowserRouter>
   </StrictMode>,
 );
