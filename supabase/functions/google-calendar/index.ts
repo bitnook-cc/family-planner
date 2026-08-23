@@ -7,7 +7,12 @@ import {
   listGoogleCalendarEvents,
   refreshGoogleAccessToken,
 } from "../_shared/google.ts";
-import { corsHeaders, json } from "../_shared/http.ts";
+import {
+  appOriginForRequest,
+  corsHeaders,
+  isAllowedRequestOrigin,
+  json,
+} from "../_shared/http.ts";
 import { adminClient, authenticatedUser } from "../_shared/supabase.ts";
 
 interface ConnectionRecord {
@@ -178,8 +183,11 @@ async function validProfileIds(householdId: string, values: unknown) {
 }
 
 Deno.serve(async (request) => {
+  if (!isAllowedRequestOrigin(request)) {
+    return new Response("Forbidden", { status: 403, headers: { Vary: "Origin" } });
+  }
   if (request.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders(request) });
+    return new Response(null, { status: 204, headers: corsHeaders(request) });
   }
   if (request.method !== "POST") return json(request, { error: "Method not allowed" }, 405);
 
@@ -196,6 +204,7 @@ Deno.serve(async (request) => {
         state_hash: await hashState(state),
         user_id: user.id,
         household_id: household.id,
+        return_origin: appOriginForRequest(request),
         expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
       });
       if (error) throw error;

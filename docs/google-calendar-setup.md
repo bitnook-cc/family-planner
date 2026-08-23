@@ -83,14 +83,15 @@ openssl rand -base64 32
 Set these secrets in Supabase:
 
 ```dotenv
-APP_URL=http://localhost:5173
+APP_URL=https://homebase.example.com
+ALLOWED_ORIGINS=https://homebase.example.com,http://localhost:5173,http://127.0.0.1:5173
 GOOGLE_OAUTH_CLIENT_ID=<google-web-client-id>
 GOOGLE_OAUTH_CLIENT_SECRET=<google-web-client-secret>
 GOOGLE_OAUTH_REDIRECT_URI=https://<project-ref>.supabase.co/functions/v1/google-calendar-callback
 GOOGLE_TOKEN_ENCRYPTION_KEY=<base64-encoded-32-byte-key>
 ```
 
-Use the production app URL for `APP_URL` in production. Supabase automatically supplies its URL and publishable/secret keys to hosted Edge Functions.
+Use the production app origin for `APP_URL`. It is the safe OAuth fallback and is always allowed. `ALLOWED_ORIGINS` is a comma-separated list of additional exact browser origins that may call the hosted Edge Function; include local development origins as shown when local Homebase should use the hosted backend. Supabase automatically supplies its URL and publishable/secret keys to hosted Edge Functions.
 
 ## Security boundary
 
@@ -98,14 +99,16 @@ Use the production app URL for `APP_URL` in production. Supabase automatically s
 - Google Calendar tokens are encrypted with AES-256-GCM before database storage.
 - Calendar credential and OAuth-state tables intentionally expose no client RLS policy.
 - Calendar API calls require an authenticated Supabase user JWT.
-- OAuth state is random, stored only as a hash, expires after ten minutes, and is single-use.
-- The callback redirects only to the configured `APP_URL`; it never accepts an arbitrary redirect target.
+- OAuth state is random, stored only as a hash, expires after ten minutes, and is single-use. Its server-only record also stores the validated initiating app origin.
+- The callback redirects only to the origin stored with a valid OAuth state or to `APP_URL`; it never accepts an arbitrary redirect target.
+- Browser calls are limited to `APP_URL` and the exact origins in `ALLOWED_ORIGINS`. Requests without an `Origin` header still rely on endpoint authentication.
 
 ## Official references
 
 - [Supabase: Login with Google](https://supabase.com/docs/guides/auth/social-login/auth-google)
 - [Supabase: Provider tokens](https://supabase.com/docs/guides/auth/social-login)
 - [Supabase: Securing Edge Functions](https://supabase.com/docs/guides/functions/auth)
+- [Supabase: Edge Function CORS](https://supabase.com/docs/guides/functions/cors)
 - [Supabase: Edge Function secrets](https://supabase.com/docs/guides/functions/secrets)
 - [Google: OAuth for web server applications](https://developers.google.com/identity/protocols/oauth2/web-server)
 - [Google Calendar: CalendarList.list](https://developers.google.com/workspace/calendar/api/v3/reference/calendarList/list)

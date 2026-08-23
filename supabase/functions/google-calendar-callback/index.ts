@@ -12,14 +12,21 @@ interface ExistingConnection {
   refresh_token_iv: string;
 }
 
+interface OAuthStateRecord {
+  user_id: string;
+  household_id: string;
+  return_origin: string | null;
+}
+
 Deno.serve(async (request) => {
   if (request.method !== "GET") return new Response("Method not allowed", { status: 405 });
 
   const url = new URL(request.url);
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
-  if (url.searchParams.has("error")) return redirectToApp("error", "consent_denied");
-  if (!code || !state) return redirectToApp("error", "invalid_callback");
+  if (!state) return redirectToApp("error", { reason: "invalid_callback" });
+
+  let returnOrigin: string | null = null;
 
   try {
     const admin = adminClient();
@@ -30,9 +37,19 @@ Deno.serve(async (request) => {
       .eq("state_hash", stateHash)
       .is("used_at", null)
       .gt("expires_at", new Date().toISOString())
-      .select("user_id, household_id")
-      .maybeSingle<{ user_id: string; household_id: string }>();
-    if (stateError || !oauthState) return redirectToApp("error", "invalid_state");
+      .select("user_id, household_id, return_origin")
+      .maybeSingle<OAuthStateRecord>();
+    if (stateError || !oauthState) {
+      return redirectToApp("error", { reason: "invalid_state" });
+    }
+
+    returnOrigin = oauthState.return_origin;
+    if (url.searchParams.has("error")) {
+      return redirectToApp("error", { reason: "consent_denied", origin: returnOrigin });
+    }
+    if (!code) {
+      return redirectToApp("error", { reason: "invalid_callback", origin: returnOrigin });
+    }
 
     const { data: membership } = await admin
       .from("household_members")
@@ -40,7 +57,9 @@ Deno.serve(async (request) => {
       .eq("user_id", oauthState.user_id)
       .eq("household_id", oauthState.household_id)
       .maybeSingle();
-    if (!membership) return redirectToApp("error", "invalid_household");
+    if (!membership) {
+      return redirectToApp("error", { reason: "invalid_household", origin: returnOrigin });
+    }
 
     const tokens = await exchangeAuthorizationCode(code);
     const providerEmail = await googleAccountEmail(tokens.access_token);
@@ -57,7 +76,9 @@ Deno.serve(async (request) => {
       : existing
         ? { ciphertext: existing.refresh_token_ciphertext, iv: existing.refresh_token_iv }
         : null;
-    if (!refreshToken) return redirectToApp("error", "missing_refresh_token");
+    if (!refreshToken) {
+      return redirectToApp("error", { reason: "missing_refresh_token", origin: returnOrigin });
+    }
 
     const { error: upsertError } = await admin.from("google_calendar_connections").upsert(
       {
@@ -74,9 +95,9 @@ Deno.serve(async (request) => {
       { onConflict: "user_id" },
     );
     if (upsertError) throw upsertError;
-    return redirectToApp("connected");
+    return redirectToApp("connected", { origin: returnOrigin });
   } catch (error) {
     console.error(error instanceof Error ? error.message : "Calendar callback failed");
-    return redirectToApp("error", "exchange_failed");
+    return redirectToApp("error", { reason: "exchange_failed", origin: returnOrigin });
   }
 });
