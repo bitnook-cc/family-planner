@@ -1,25 +1,7 @@
 import type { CalendarReplicaSnapshot } from "./CalendarReplicaContext";
+import { appStores, openAppDatabase } from "../../lib/appDatabase";
 
-const databaseName = "family-planner";
-const databaseVersion = 1;
-const storeName = "calendar-replicas";
-
-function openDatabase() {
-  if (typeof indexedDB === "undefined") return Promise.resolve<IDBDatabase | null>(null);
-
-  return new Promise<IDBDatabase | null>((resolve) => {
-    const request = indexedDB.open(databaseName, databaseVersion);
-    request.onupgradeneeded = () => {
-      const database = request.result;
-      if (!database.objectStoreNames.contains(storeName)) {
-        database.createObjectStore(storeName, { keyPath: "householdId" });
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => resolve(null);
-    request.onblocked = () => resolve(null);
-  });
-}
+const storeName = appStores.calendarReplicas;
 
 function isSnapshot(value: unknown): value is CalendarReplicaSnapshot {
   if (!value || typeof value !== "object") return false;
@@ -32,7 +14,7 @@ function isSnapshot(value: unknown): value is CalendarReplicaSnapshot {
 }
 
 export async function readCalendarReplica(householdId: string) {
-  const database = await openDatabase();
+  const database = await openAppDatabase();
   if (!database) return null;
 
   return new Promise<CalendarReplicaSnapshot | null>((resolve) => {
@@ -49,7 +31,7 @@ export async function readCalendarReplica(householdId: string) {
 }
 
 export async function writeCalendarReplica(snapshot: CalendarReplicaSnapshot) {
-  const database = await openDatabase();
+  const database = await openAppDatabase();
   if (!database) return;
 
   await new Promise<void>((resolve) => {
@@ -71,7 +53,7 @@ export async function writeCalendarReplica(snapshot: CalendarReplicaSnapshot) {
 }
 
 export async function deleteCalendarReplica(householdId: string) {
-  const database = await openDatabase();
+  const database = await openAppDatabase();
   if (!database) return;
 
   await new Promise<void>((resolve) => {

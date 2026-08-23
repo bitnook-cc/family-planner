@@ -31,6 +31,7 @@ const household = {
   name: "Example household",
   timezone: "Australia/Sydney",
   role: "owner" as const,
+  weatherLocation: null,
 };
 
 function Providers({ children }: { children: React.ReactNode }) {
@@ -59,6 +60,7 @@ function Providers({ children }: { children: React.ReactNode }) {
         deleteProfile: vi.fn(),
         inviteAdult: vi.fn(),
         revokeInvitation: vi.fn(),
+        updateWeatherLocation: vi.fn(),
         refresh: vi.fn(),
       }}>
         <GoogleCalendarContext.Provider value={{

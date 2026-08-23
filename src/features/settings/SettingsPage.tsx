@@ -1,9 +1,11 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { KeyRound, LockKeyhole, LogOut, ShieldCheck } from "lucide-react";
+import { BellRing, KeyRound, LockKeyhole, LogOut, ShieldCheck, Volume2, VolumeX } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { CalendarConnectionPanel } from "../calendar/CalendarConnectionPanel";
 import { HouseholdProfilesPanel } from "../household/HouseholdProfilesPanel";
+import { useAlertSound } from "../reminders/AlertSoundContext";
+import { WeatherSettings } from "../weather/WeatherSettings";
 import {
   hasSettingsPin,
   removeSettingsPin,
@@ -88,6 +90,7 @@ function SettingsContent({
   onLock: () => void;
 }) {
   const { user, signOut } = useAuth();
+  const { audioReady, soundEnabled, setSoundEnabled, unlockAudio } = useAlertSound();
   const [pin, setPin] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [savingPin, setSavingPin] = useState(false);
@@ -141,6 +144,39 @@ function SettingsContent({
       </section>
 
       <HouseholdProfilesPanel />
+
+      <WeatherSettings />
+
+      <section className="panel settings-section">
+        <div className="settings-section-heading">
+          <span><BellRing size={21} aria-hidden="true" /></span>
+          <div>
+            <p className="section-eyebrow">On this device</p>
+            <h3>Audible reminder alerts</h3>
+          </div>
+        </div>
+        <p>
+          When a reminder becomes due, Homebase repeats a notification sound until someone
+          acknowledges it. This preference applies only to this device.
+        </p>
+        <div className="alert-sound-setting">
+          <button
+            aria-pressed={soundEnabled}
+            className={soundEnabled ? "enabled" : ""}
+            onClick={() => void setSoundEnabled(!soundEnabled)}
+            type="button"
+          >
+            {soundEnabled ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}
+            {soundEnabled ? "Sound on" : "Sound off"}
+          </button>
+          {soundEnabled && !audioReady ? (
+            <button className="secondary-button" onClick={() => void unlockAudio()} type="button">
+              Enable sound now
+            </button>
+          ) : null}
+          <span>{soundEnabled ? audioReady ? "Ready to play" : "Waiting for a tap" : "Alerts remain visible"}</span>
+        </div>
+      </section>
 
       <section className="panel settings-section">
         <div className="settings-section-heading">

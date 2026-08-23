@@ -9,6 +9,13 @@ export interface HouseholdRecord {
   name: string;
   timezone: string;
   role: HouseholdRole;
+  weatherLocation: HouseholdWeatherLocation | null;
+}
+
+export interface HouseholdWeatherLocation {
+  name: string;
+  latitude: number;
+  longitude: number;
 }
 
 export interface HouseholdProfileRecord {
@@ -44,6 +51,9 @@ interface HouseholdRow {
   id: string;
   name: string;
   timezone: string;
+  weather_location_name: string | null;
+  weather_latitude: number | null;
+  weather_longitude: number | null;
 }
 
 interface ProfileRow {
@@ -106,7 +116,9 @@ export async function getHouseholdSnapshot(user: User): Promise<HouseholdSnapsho
   const [householdResult, profilesResult, invitationsResult] = await Promise.all([
     client
       .from("households")
-      .select("id, name, timezone")
+      .select(
+        "id, name, timezone, weather_location_name, weather_latitude, weather_longitude",
+      )
       .eq("id", membership.household_id)
       .single(),
     client
@@ -134,10 +146,36 @@ export async function getHouseholdSnapshot(user: User): Promise<HouseholdSnapsho
       name: household.name,
       timezone: household.timezone,
       role: membership.role,
+      weatherLocation:
+        household.weather_location_name !== null &&
+          household.weather_latitude !== null &&
+          household.weather_longitude !== null
+          ? {
+              name: household.weather_location_name,
+              latitude: household.weather_latitude,
+              longitude: household.weather_longitude,
+            }
+          : null,
     },
     profiles: ((profilesResult.data ?? []) as ProfileRow[]).map(mapProfile),
     invitations: ((invitationsResult.data ?? []) as InvitationRow[]).map(mapInvitation),
   };
+}
+
+export async function updateHouseholdWeatherLocation(
+  householdId: string,
+  location: HouseholdWeatherLocation | null,
+) {
+  const { error } = await requireClient()
+    .from("households")
+    .update({
+      weather_location_name: location?.name ?? null,
+      weather_latitude: location?.latitude ?? null,
+      weather_longitude: location?.longitude ?? null,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", householdId);
+  if (error) throw error;
 }
 
 export async function createHouseholdProfile(

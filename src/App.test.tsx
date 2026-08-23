@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { HouseholdProvider } from "./features/household/HouseholdProvider";
 import { ResponsibilitiesProvider } from "./features/responsibilities/ResponsibilitiesProvider";
+import { ReminderProvider } from "./features/reminders/ReminderProvider";
 import { ShoppingProvider } from "./features/shopping/ShoppingProvider";
 
 vi.mock("./features/calendar/calendarEvents", () => ({
@@ -37,9 +38,11 @@ function renderApp(initialEntry = "/") {
     <MemoryRouter initialEntries={[initialEntry]}>
       <HouseholdProvider>
         <ResponsibilitiesProvider>
-          <ShoppingProvider>
-            <App />
-          </ShoppingProvider>
+          <ReminderProvider>
+            <ShoppingProvider>
+              <App />
+            </ShoppingProvider>
+          </ReminderProvider>
         </ResponsibilitiesProvider>
       </HouseholdProvider>
     </MemoryRouter>,
@@ -138,6 +141,19 @@ describe("Homebase", () => {
     const checkbox = screen.getByRole("checkbox", { name: "Complete: Brush teeth" });
     await user.click(checkbox);
     expect(checkbox).toHaveAttribute("aria-checked", "true");
+  });
+
+  it("creates a recurring audible reminder", async () => {
+    const user = userEvent.setup();
+    renderApp("/reminders");
+
+    await user.click(screen.getByRole("button", { name: "Add reminder" }));
+    await user.type(screen.getByRole("textbox", { name: "Title" }), "Leave for school");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Repeats" }), "weekdays");
+    await user.click(screen.getByRole("button", { name: "Save reminder" }));
+
+    expect(screen.getByRole("heading", { name: "Leave for school" })).toBeInTheDocument();
+    expect(screen.getByText("Weekdays · 8:00 am")).toBeInTheDocument();
   });
 
   it("adds a shopping item", async () => {

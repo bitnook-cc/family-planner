@@ -28,7 +28,7 @@ Build a single TypeScript responsive PWA with a hosted Postgres backend. Start o
 - **Supabase Edge Functions** for Google OAuth callbacks, calendar webhooks, token refresh, OCR/AI calls, and operations that require secrets.
 - **Supabase Cron** for calendar watch renewal, reconciliation, reminders, and recurrence maintenance.
 - **Google Maps Routes API** for traffic-aware travel duration and calculated leave times.
-- A server-side weather provider adapter, with Google Weather API as one candidate to evaluate for cost and licensing.
+- A server-side weather provider adapter backed initially by **Open-Meteo**, keeping provider-specific response shapes and future commercial-provider changes out of the client.
 
 ### Validation and data access
 
@@ -123,11 +123,13 @@ Google Keep is not a suitable system of record: its public API is aimed at enter
 
 Shopping typeahead history is intentionally device-local. Store a recency-ordered, case-insensitively deduplicated list of at most 500 completed product templates in local storage. Each template retains the name, category, unit, and note but not the quantity, which is typically specific to the current shop. Confirming a suggestion creates the item immediately with those remembered details. It is a convenience cache, not household data, and must never block the shopping workflow when storage is unavailable. Legacy name-only entries are upgraded in place with safe defaults.
 
+Weather follows the same cached-read principle. A Supabase Edge Function is the only component that talks to the selected weather provider. It searches locations and normalizes current conditions, today's high/low, a short hourly forecast, a three-day outlook, and a small decision-oriented insight. The client stores the most recent normalized household forecast in IndexedDB, refreshes it every 15 minutes and on focus, visibility, or connectivity recovery, and displays provider attribution. The initial Open-Meteo free endpoint requires no browser key and is suitable for evaluation; provider licensing and a commercial endpoint must be revisited before a public commercial release.
+
 ### MVP
 
 - Precache the application shell and fonts/icons required by the wall.
 - When offline, show cached data with its last-updated time.
-- Persist the most recent dashboard, events, weather, tasks, checklists, and shopping list in IndexedDB.
+- Persist the most recent dashboard, events, weather, reminders, tasks, checklists, and shopping list in durable browser storage.
 - Disable writes while offline; never imply a write was saved when it was not.
 
 ### Later, if required
@@ -136,7 +138,15 @@ Shopping typeahead history is intentionally device-local. Store a recency-ordere
 - Make server commands idempotent.
 - Define conflict rules per entity instead of using a blanket last-write-wins policy.
 
-## Notification boundary
+## In-app reminder boundary
+
+Household reminders are first-class Homebase records rather than Google Calendar events or push messages. A reminder stores its household-local schedule, optional profile assignments, and a structured recurrence rule. One-off, daily, weekday, and weekly schedules use the household timezone, and acknowledgements are stored by reminder and occurrence date so recurring reminders start clean.
+
+The client keeps a household reminder snapshot and listens for Realtime database changes. When an occurrence becomes due, the active Homebase client raises an alert dialog and uses the Web Audio API to repeat a short signal until acknowledgement. Acknowledgement is optimistic: it silences the current device immediately, persists a small pending acknowledgement locally if offline, and retries the database write when connectivity returns. Realtime then dismisses the alert on other active household devices.
+
+Browsers require a user gesture before audio can start. Homebase attempts to unlock audio on the first pointer or keyboard interaction and presents a clear enable-sound action if it is still blocked. The audible-alert preference is device-local. This design intentionally guarantees alerts only while the PWA is active; it does not claim background execution after the browser suspends or closes it.
+
+## Push notification boundary
 
 Push notifications are part of the MVP product boundary but intentionally follow the core application milestones.
 
@@ -156,7 +166,7 @@ Initial milestones do not provision push credentials, register subscriptions, sc
 family-planner/
   src/
     app/              routing, providers, application shell
-    features/         calendar, dashboard, tasks, checklists, shopping, weather
+    features/         calendar, dashboard, tasks, checklists, shopping, weather, reminders
     domain/           framework-light domain types and rules
     components/       shared UI primitives
     integrations/     client-side integration adapters
@@ -208,6 +218,8 @@ Keep this as one package until there is a concrete second independently deployed
 - [Google Tasks REST API](https://developers.google.com/workspace/tasks/reference/rest)
 - [Google Maps Routes API](https://developers.google.com/maps/documentation/routes)
 - [Google Maps traffic-aware routing](https://developers.google.com/maps/documentation/routes/config_trade_offs)
-- [Google Weather API](https://developers.google.com/maps/documentation/weather/reference/rpc/google.maps.weather.v1)
+- [Open-Meteo forecast API](https://open-meteo.com/en/docs)
+- [Open-Meteo geocoding API](https://open-meteo.com/en/docs/geocoding-api)
+- [Open-Meteo pricing and licence guidance](https://open-meteo.com/en/pricing)
 - [W3C Push API](https://www.w3.org/TR/push-api/)
 - [Apple Web Push for web apps](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers)

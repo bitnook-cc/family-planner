@@ -6,6 +6,7 @@ import {
   deleteHouseholdProfile,
   getHouseholdSnapshot,
   revokeHouseholdInvitation,
+  updateHouseholdWeatherLocation,
   updateHouseholdProfile,
 } from "../../integrations/household";
 import type {
@@ -23,6 +24,7 @@ const demoHousehold: HouseholdRecord = {
   name: "Family household",
   timezone: "Australia/Sydney",
   role: "owner",
+  weatherLocation: null,
 };
 
 const demoHouseholdProfiles: HouseholdProfileRecord[] = Object.values(demoProfiles)
@@ -116,8 +118,13 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
         await revokeHouseholdInvitation(household.id, invitationId);
         setInvitations((current) => current.filter((item) => item.id !== invitationId));
       },
+      updateWeatherLocation: async (location) => {
+        if (!household) throw new Error("Household is unavailable");
+        if (!demo) await updateHouseholdWeatherLocation(household.id, location);
+        setHousehold((current) => current ? { ...current, weatherLocation: location } : current);
+      },
     }),
-    [error, household, invitations, profiles, refresh, state, user],
+    [demo, error, household, invitations, profiles, refresh, state, user],
   );
 
   return <HouseholdContext.Provider value={value}>{children}</HouseholdContext.Provider>;

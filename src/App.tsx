@@ -2,11 +2,11 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import {
   CalendarDays,
+  BellRing,
   Check,
   ChevronRight,
   CircleCheckBig,
   Clock3,
-  CloudSun,
   House,
   ListChecks,
   MapPin,
@@ -31,6 +31,8 @@ import { useResponsibilities } from "./features/responsibilities/Responsibilitie
 import { recurrenceLabel } from "./features/responsibilities/recurrence";
 import { useShopping } from "./features/shopping/ShoppingContext";
 import { useHousehold } from "./features/household/HouseholdContext";
+import { RemindersPage } from "./features/reminders/RemindersPage";
+import { HeaderWeather, WeatherPanel } from "./features/weather/WeatherDisplay";
 import type {
   ChecklistInput,
   ChecklistItemInput,
@@ -58,6 +60,7 @@ const navigation: NavItem[] = [
   { to: "/tasks", label: "Tasks", icon: CircleCheckBig },
   { to: "/checklists", label: "Checklists", icon: ListChecks },
   { to: "/shopping", label: "Shopping", icon: ShoppingBasket },
+  { to: "/reminders", label: "Reminders", icon: BellRing },
   { to: "/settings", label: "Settings", icon: Settings2 },
 ];
 
@@ -161,11 +164,7 @@ function AppHeader() {
         <p className="header-summary">Here’s what the family needs today.</p>
       </div>
       <div className="header-status">
-        <div className="weather-pill" aria-label="18 degrees, rain after 3 pm">
-          <CloudSun size={22} aria-hidden="true" />
-          <span className="weather-temperature">18°</span>
-          <span className="weather-detail">Rain after 3 pm</span>
-        </div>
+        <HeaderWeather />
         <div className="clock" aria-label={`Current time ${time}`}>
           {time}
         </div>
@@ -437,6 +436,8 @@ function TodayPage({
       </div>
 
       <aside className="dashboard-secondary">
+        <WeatherPanel />
+
         <section className="panel">
           <SectionHeader title="Things to do" eyebrow="Tasks" link={{ label: "All tasks", to: "/tasks" }} />
           <div className="compact-list">
@@ -1026,6 +1027,7 @@ export function App() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/tasks" element={<TasksPage />} />
             <Route path="/checklists" element={<ChecklistsPage />} />
+            <Route path="/reminders" element={<RemindersPage />} />
             <Route
               path="/shopping"
               element={<ShoppingPage />}

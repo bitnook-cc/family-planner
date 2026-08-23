@@ -4,6 +4,7 @@ import type {
   HouseholdProfileKind,
   HouseholdProfileRecord,
   HouseholdRecord,
+  HouseholdWeatherLocation,
 } from "../../integrations/household";
 
 export type HouseholdState = "loading" | "ready" | "error";
@@ -26,6 +27,7 @@ export interface HouseholdContextValue {
   deleteProfile: (profileId: string) => Promise<void>;
   inviteAdult: (email: string, profileId?: string) => Promise<void>;
   revokeInvitation: (invitationId: string) => Promise<void>;
+  updateWeatherLocation: (location: HouseholdWeatherLocation | null) => Promise<void>;
   refresh: () => Promise<void>;
 }
 
@@ -40,6 +42,7 @@ export const HouseholdContext = createContext<HouseholdContextValue>({
   deleteProfile: async () => undefined,
   inviteAdult: async () => undefined,
   revokeInvitation: async () => undefined,
+  updateWeatherLocation: async () => undefined,
   refresh: async () => undefined,
 });
 

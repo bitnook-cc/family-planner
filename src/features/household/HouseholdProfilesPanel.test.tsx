@@ -13,7 +13,7 @@ describe("HouseholdProfilesPanel", () => {
       <AuthContext.Provider value={{ status: "signedIn", user: null, signInWithGoogle: vi.fn(), signOut: vi.fn() }}>
         <HouseholdContext.Provider value={{
           state: "ready",
-          household: { id: "household-1", name: "Example household", timezone: "Australia/Sydney", role: "owner" },
+          household: { id: "household-1", name: "Example household", timezone: "Australia/Sydney", role: "owner", weatherLocation: null },
           profiles: [{ id: "profile-1", householdId: "household-1", linkedUserId: null, kind: "child", name: "Sam", colour: "#705a9f" }],
           invitations: [],
           error: null,
@@ -22,6 +22,7 @@ describe("HouseholdProfilesPanel", () => {
           deleteProfile: vi.fn(),
           inviteAdult,
           revokeInvitation: vi.fn(),
+          updateWeatherLocation: vi.fn(),
           refresh: vi.fn(),
         }}>
           <HouseholdProfilesPanel />

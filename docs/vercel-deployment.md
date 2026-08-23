@@ -1,6 +1,6 @@
 # Vercel deployment
 
-Homebase is a static Vite single-page application. Supabase remains the backend for authentication, database access, Realtime, and Google Calendar Edge Functions.
+Homebase is a static Vite single-page application. Supabase remains the backend for authentication, database access, Realtime, and the Google Calendar and weather Edge Functions.
 
 ## 1. Prepare the backend
 
@@ -11,6 +11,8 @@ Apply all database migrations and deploy the Supabase Edge Functions before the 
 ```
 
 Set the production app origin as the Supabase Edge Function `APP_URL` secret. This must be the final HTTPS origin without a trailing slash, for example `https://homebase.example.com`. Set `ALLOWED_ORIGINS` to the comma-separated exact browser origins that may call the hosted functions, including the production origin and any local development origins. Keep the Google OAuth client secret, token-encryption key, Supabase access token, and database password in Supabase or the local gitignored `.env`; never add them to Vercel.
+
+The initial Open-Meteo weather adapter does not require a frontend key or an additional Vercel environment variable. Provider attribution is rendered in the application. Re-evaluate the provider's commercial terms before a public commercial launch.
 
 ## 2. Create the Vercel project
 
@@ -50,7 +52,7 @@ The Google OAuth client redirect URIs remain the Supabase Auth callback and the 
 Check these paths on the deployed origin:
 
 - `/` loads the sign-in or planner screen.
-- `/calendar`, `/shopping`, and `/settings` load directly without a Vercel 404.
+- `/calendar`, `/reminders`, `/shopping`, and `/settings` load directly without a Vercel 404.
 - Google sign-in returns to `/auth/callback` and restores the app session.
 - Connecting Google Calendar returns to the production app rather than localhost.
 - The browser can install the PWA and a subsequent deployment updates its service worker.

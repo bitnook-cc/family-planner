@@ -155,8 +155,21 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Show current conditions and today's high/low for the configured household location.
 - Highlight weather that changes an immediate household decision, such as rain near school pickup time.
 - Keep the weather provider behind an adapter so cost, licensing, and data quality can be evaluated independently.
+- Let an adult search for and configure a household city, suburb, or postcode from PIN-protected Settings.
+- Cache the last successful forecast on each device and continue displaying it with a stale indicator during temporary outages.
 
-### 9. Kiosk and ambient behaviour
+### 9. Household reminders and audible alerts
+
+- Create one-off, daily, weekday, or weekly reminders with a title, optional note, time, and optional profile assignments.
+- Treat an unassigned reminder as a household reminder.
+- Show a full-screen alert when a reminder becomes due while Homebase is open.
+- Repeat an audible signal on the active device until a household member acknowledges the current occurrence.
+- Synchronize an acknowledgement across household devices and retain it separately for each recurring occurrence.
+- Stop the local sound immediately when acknowledged, including while temporarily offline, and retry synchronization when connectivity returns.
+- Keep audible-alert enablement as a device-local preference. If the browser blocks audio before a user gesture, show an explicit control to enable it.
+- Audible in-app alerts do not imply background delivery after Homebase is closed or suspended; that requires the separate Web Push milestone.
+
+### 10. Kiosk and ambient behaviour
 
 - Installable PWA with a standalone display mode.
 - Dedicated wall route with no browser-oriented navigation chrome.
@@ -166,7 +179,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Restore the dashboard immediately on touch or app resume.
 - Display a visible stale/offline indicator without replacing cached information with an error screen.
 
-### 10. Push notifications — deferred MVP milestone
+### 11. Push notifications — deferred MVP milestone
 
 - Reserve room in the MVP architecture for standards-based Web Push, but do not implement notification delivery in the first build milestone.
 - Notifications are opt-in per adult and per device; never request browser permission on initial sign-in.
@@ -191,7 +204,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Household data is isolated at the database-policy level, not only in application code.
 - Calendar OAuth tokens and other integration secrets are never exposed to the browser.
 - The last successfully loaded day view is available offline.
-- Cached calendar, weather, task, and checklist data remains readable offline; offline editing is not required in the MVP.
+- Cached calendar, weather, reminder, task, and checklist data remains readable offline; offline editing is not required in the MVP except that acknowledging a sounding reminder must stop it locally and queue the acknowledgement for retry.
 - Important writes are idempotent and tolerate client retry.
 
 ## Later candidates
@@ -219,6 +232,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Shopping item
 - Note
 - Weather snapshot
+- Reminder / Reminder recurrence / Reminder profile assignment / Reminder acknowledgement
 - Dashboard preference
 - Device push subscription / Notification preference / Guardian notification routing
 

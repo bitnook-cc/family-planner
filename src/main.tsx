@@ -9,8 +9,11 @@ import { CalendarSetupBoundary } from "./features/calendar/CalendarSetupBoundary
 import { CalendarReplicaProvider } from "./features/calendar/CalendarReplicaProvider";
 import { GoogleCalendarProvider } from "./features/calendar/GoogleCalendarProvider";
 import { HouseholdProvider } from "./features/household/HouseholdProvider";
+import { AlertSoundProvider } from "./features/reminders/AlertSoundProvider";
+import { ReminderProvider } from "./features/reminders/ReminderProvider";
 import { ResponsibilitiesProvider } from "./features/responsibilities/ResponsibilitiesProvider";
 import { ShoppingProvider } from "./features/shopping/ShoppingProvider";
+import { WeatherProvider } from "./features/weather/WeatherProvider";
 import "./styles.css";
 
 if (import.meta.env.PROD) {
@@ -27,9 +30,15 @@ createRoot(document.getElementById("root")!).render(
               <ShoppingProvider>
                 <GoogleCalendarProvider>
                   <CalendarReplicaProvider>
-                    <CalendarSetupBoundary>
-                      <App />
-                    </CalendarSetupBoundary>
+                    <WeatherProvider>
+                      <ReminderProvider>
+                        <AlertSoundProvider>
+                          <CalendarSetupBoundary>
+                            <App />
+                          </CalendarSetupBoundary>
+                        </AlertSoundProvider>
+                      </ReminderProvider>
+                    </WeatherProvider>
                   </CalendarReplicaProvider>
                 </GoogleCalendarProvider>
               </ShoppingProvider>

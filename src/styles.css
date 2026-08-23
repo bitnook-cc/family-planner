@@ -249,6 +249,22 @@ select:focus-visible {
   border: 1px solid var(--line);
   border-radius: 18px;
   background: rgba(255, 254, 251, 0.72);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.weather-pill.stale {
+  border-color: #d7b778;
+}
+
+.weather-pill.weather-empty {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  color: var(--brand-dark);
+  font-size: 0.78rem;
+  font-weight: 750;
 }
 
 .weather-temperature {
@@ -345,10 +361,16 @@ select:focus-visible {
 
 .nav-items {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(48px, 1fr));
   height: 100%;
   min-height: var(--nav-height);
   align-items: center;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.nav-items::-webkit-scrollbar {
+  display: none;
 }
 
 .nav-link {
@@ -2290,6 +2312,378 @@ select:focus-visible {
   border-top: 1px solid var(--line);
 }
 
+.weather-panel {
+  display: grid;
+  gap: 16px;
+}
+
+.weather-panel h2,
+.weather-panel p {
+  margin: 0;
+}
+
+.weather-panel > p {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.weather-panel-heading,
+.weather-current-row,
+.weather-attribution {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.weather-panel-heading > svg {
+  color: var(--brand);
+}
+
+.weather-current-row {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.weather-current-row strong {
+  margin-right: 4px;
+  color: var(--ink);
+  font-size: 2.4rem;
+  letter-spacing: -0.06em;
+}
+
+.weather-insight {
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: #fff1d7;
+  color: #725322 !important;
+  font-size: 0.82rem;
+  font-weight: 680;
+}
+
+.hourly-weather {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(52px, 1fr));
+  gap: 6px;
+  overflow-x: auto;
+}
+
+.hourly-weather > div {
+  display: grid;
+  min-width: 52px;
+  justify-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border-radius: 12px;
+  background: var(--surface-soft);
+}
+
+.hourly-weather span,
+.hourly-weather small,
+.weather-attribution {
+  color: var(--muted);
+  font-size: 0.66rem;
+}
+
+.hourly-weather strong {
+  font-size: 0.78rem;
+}
+
+.hourly-weather small {
+  color: #3e7291;
+}
+
+.weather-attribution {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.weather-attribution a {
+  color: var(--muted);
+}
+
+.weather-location-search {
+  display: grid;
+  max-width: 620px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 9px;
+}
+
+.weather-location-search label {
+  display: grid;
+  gap: 6px;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.weather-location-search input {
+  min-height: 44px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.weather-location-search button,
+.alert-sound-setting > button:first-child {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--brand-dark);
+  color: white;
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.weather-location-search button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.weather-location-results {
+  display: grid;
+  max-width: 620px;
+  gap: 6px;
+}
+
+.weather-location-results button {
+  display: flex;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-soft);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.weather-location-results small {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.weather-remove-location {
+  justify-self: start;
+}
+
+.alert-sound-setting {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.alert-sound-setting > button:first-child:not(.enabled) {
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+
+.alert-sound-setting > span {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.reminder-list {
+  display: grid;
+  gap: 10px;
+}
+
+.reminder-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 17px 18px;
+}
+
+.reminder-card.due {
+  border-color: #dda95d;
+  background: #fffaf0;
+  box-shadow: 0 9px 28px rgba(150, 98, 25, 0.1);
+}
+
+.reminder-card.acknowledged {
+  opacity: 0.68;
+}
+
+.reminder-card-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  place-items: center;
+  border-radius: 15px;
+  background: #fff1d7;
+  color: #8a5d1d;
+}
+
+.reminder-card-copy h3,
+.reminder-card-copy p {
+  margin: 0;
+}
+
+.reminder-card-copy h3 {
+  color: var(--ink);
+  font-size: 1.02rem;
+}
+
+.reminder-card-copy > p:last-child {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.reminder-status {
+  padding: 5px 9px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 750;
+}
+
+.reminder-status.due {
+  background: #f4d39d;
+  color: #69450f;
+}
+
+.reminder-status.acknowledged {
+  background: #e1eee9;
+  color: var(--brand);
+}
+
+.reminder-card-actions {
+  grid-column: 2 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.reminder-card-actions > button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--brand-dark);
+  color: white;
+  cursor: pointer;
+  font-weight: 740;
+}
+
+.reminder-card-actions > .secondary-button {
+  min-width: 40px;
+  padding: 7px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--brand-dark);
+}
+
+.alert-overlay {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: grid;
+  padding: 22px;
+  place-items: center;
+  background: rgba(26, 35, 32, 0.58);
+  backdrop-filter: blur(8px);
+}
+
+.active-alert {
+  display: grid;
+  width: min(100%, 520px);
+  justify-items: center;
+  gap: 13px;
+  padding: clamp(28px, 7vw, 48px);
+  border: 2px solid #d99a45;
+  border-radius: 30px;
+  background: #fffdf7;
+  box-shadow: 0 28px 90px rgba(21, 27, 25, 0.3);
+  text-align: center;
+}
+
+.active-alert-icon {
+  display: grid;
+  width: 70px;
+  height: 70px;
+  place-items: center;
+  border-radius: 23px;
+  background: #f8d99f;
+  color: #70480e;
+}
+
+.active-alert h2,
+.active-alert > p {
+  margin: 0;
+}
+
+.active-alert h2 {
+  color: var(--ink);
+  font-size: clamp(1.8rem, 7vw, 2.8rem);
+  line-height: 1.05;
+}
+
+.active-alert > p:not(.section-eyebrow, .alert-sound-status) {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.alert-sound-button,
+.acknowledge-alert-button {
+  display: inline-flex;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 14px;
+  cursor: pointer;
+  font-weight: 800;
+}
+
+.alert-sound-button {
+  background: var(--surface-soft);
+  color: var(--brand-dark);
+}
+
+.acknowledge-alert-button {
+  width: 100%;
+  margin-top: 3px;
+  background: var(--brand-dark);
+  color: white;
+  font-size: 1.04rem;
+}
+
+.alert-sound-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #76521d;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
 @media (min-width: 720px) {
   .app-header {
     padding: 38px 34px 26px;
@@ -2433,6 +2827,27 @@ select:focus-visible {
 
   .shopping-form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .weather-location-search {
+    grid-template-columns: 1fr;
+  }
+
+  .weather-location-search button {
+    justify-self: start;
+  }
+
+  .reminder-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .reminder-status {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .reminder-card-actions {
+    grid-column: 1 / -1;
   }
 
   .managed-list-row {
