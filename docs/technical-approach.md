@@ -10,6 +10,7 @@ Build a single TypeScript responsive PWA with a hosted Postgres backend. Start o
 
 - **React + TypeScript + Vite** for the application shell.
 - **React Router** for wall, phone, calendar, and settings routes.
+- Keep calendar vertical scrolling at the document level. Render sticky control and column-header layers outside the horizontally scrollable calendar body, and synchronize their horizontal offsets in the client.
 - **TanStack Query** for server-state caching, retry, invalidation, and offline-aware network behaviour.
 - **vite-plugin-pwa / Workbox** for the web manifest, installability, application-shell precaching, and runtime caching.
 - Capture Chromium's one-use native install event at the application root and expose it in Settings; show Share-menu guidance on iOS/iPadOS where a programmatic prompt is unavailable.

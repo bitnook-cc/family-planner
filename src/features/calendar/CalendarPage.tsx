@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties, ReactNode, UIEvent } from "react";
 import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import type { PlannerEvent, ProfileId } from "../../data/fixtures";
 import { createGoogleCalendarEvent, setGoogleCalendarEventColour } from "../../integrations/googleCalendar";
@@ -18,6 +18,24 @@ const hourMarkers = Array.from(
   { length: END_HOUR - START_HOUR + 1 },
   (_, index) => START_HOUR + index,
 );
+
+function useSynchronizedHorizontalScroll() {
+  const headerRef = useRef<HTMLDivElement>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+
+  const syncScroll = (event: UIEvent<HTMLDivElement>, target: HTMLDivElement | null) => {
+    if (target && target.scrollLeft !== event.currentTarget.scrollLeft) {
+      target.scrollLeft = event.currentTarget.scrollLeft;
+    }
+  };
+
+  return {
+    bodyRef,
+    headerRef,
+    syncBody: (event: UIEvent<HTMLDivElement>) => syncScroll(event, headerRef.current),
+    syncHeader: (event: UIEvent<HTMLDivElement>) => syncScroll(event, bodyRef.current),
+  };
+}
 
 function dateKey(date: Date) {
   const year = date.getFullYear();
@@ -191,7 +209,10 @@ function AllDayEvent({ event, onSelect }: { event: PlannerEvent; onSelect?: (eve
   );
 }
 
-function TimeAxis() {
+function TimeAxis({ showCurrentTime = false }: { showCurrentTime?: boolean }) {
+  const now = new Date();
+  const currentTimeTop = ((now.getHours() * 60 + now.getMinutes()) / 60) * HOUR_HEIGHT;
+
   return (
     <div className="calendar-time-axis" style={{ height: TIMELINE_HEIGHT }}>
       {hourMarkers.map((hour) => (
@@ -199,6 +220,14 @@ function TimeAxis() {
           {formatHour(hour)}
         </span>
       ))}
+      {showCurrentTime ? (
+        <div
+          aria-hidden="true"
+          className="calendar-current-time-anchor"
+          data-calendar-current-time
+          style={{ top: currentTimeTop }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -236,6 +265,7 @@ function DayView({ selectedDate, week, events, onSelectEvent }: {
   onSelectEvent?: (event: PlannerEvent) => void;
 }) {
   const { members, byId } = usePlannerProfiles();
+  const { bodyRef, headerRef, syncBody, syncHeader } = useSynchronizedHorizontalScroll();
   const memberIds = members.map((profile) => profile.id);
   const day = week.find((candidate) => candidate.date === selectedDate) ?? week[0];
   const dayEvents = events.filter((event) => event.date === selectedDate);
@@ -251,27 +281,42 @@ function DayView({ selectedDate, week, events, onSelectEvent }: {
   const topEvents = dayEvents
     .filter((event) => event.allDay || isMultiDayEvent(event))
     .sort(calendarEventOrder);
+  const isToday = selectedDate === dateKey(new Date());
 
   return (
     <section aria-label="Daily calendar" className="calendar-view-panel">
-      <div className="calendar-view-summary">
-        <div>
-          <p className="section-eyebrow">Daily schedule</p>
-          <h3>{day.label}</h3>
-        </div>
-        <span>{dayEvents.length} {dayEvents.length === 1 ? "event" : "events"}</span>
-      </div>
-      <div className="calendar-canvas-scroll">
-        <div className="calendar-canvas calendar-day-canvas">
-          <div className="calendar-canvas-header calendar-day-columns" style={columnStyle}>
-            <div aria-hidden="true" />
-            {columnIds.map((id) => (
-              <div className="calendar-member-heading" key={id}>
-                <ProfileAvatar id={id} />
-                <strong>{profileOrHousehold(byId, id).name}</strong>
-              </div>
-            ))}
+      <div className="calendar-sticky-view-header">
+        <div className="calendar-view-summary">
+          <div>
+            <p className="section-eyebrow">Daily schedule</p>
+            <h3>{day.label}</h3>
           </div>
+          <span>{dayEvents.length} {dayEvents.length === 1 ? "event" : "events"}</span>
+        </div>
+        <div
+          className="calendar-header-scroll"
+          onScroll={syncHeader}
+          ref={headerRef}
+        >
+          <div className="calendar-canvas calendar-day-canvas">
+            <div className="calendar-canvas-header calendar-day-columns" style={columnStyle}>
+              <div aria-hidden="true" />
+              {columnIds.map((id) => (
+                <div className="calendar-member-heading" key={id}>
+                  <ProfileAvatar id={id} />
+                  <strong>{profileOrHousehold(byId, id).name}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div
+        className="calendar-canvas-scroll"
+        onScroll={syncBody}
+        ref={bodyRef}
+      >
+        <div className="calendar-canvas calendar-day-canvas">
           {topEvents.length ? (
             <div className="calendar-all-day-row calendar-day-columns" style={columnStyle}>
               <span title="All-day and multi-day events">All day +</span>
@@ -285,7 +330,7 @@ function DayView({ selectedDate, week, events, onSelectEvent }: {
             </div>
           ) : null}
           <div className="calendar-canvas-body calendar-day-columns" style={columnStyle}>
-            <TimeAxis />
+            <TimeAxis showCurrentTime={isToday} />
             {columnIds.map((id) => (
               <TimeColumn key={id}>
                 {dayEvents
@@ -304,6 +349,7 @@ function DayView({ selectedDate, week, events, onSelectEvent }: {
 }
 
 function WeekView({ week, events, onSelectEvent }: { week: ReturnType<typeof weekFor>; events: PlannerEvent[]; onSelectEvent?: (event: PlannerEvent) => void }) {
+  const { bodyRef, headerRef, syncBody, syncHeader } = useSynchronizedHorizontalScroll();
   const weekEvents = events.filter((event) => week.some((day) => day.date === event.date));
   const topEvents = weekEvents
     .filter((event) => event.allDay || isMultiDayEvent(event))
@@ -314,27 +360,42 @@ function WeekView({ week, events, onSelectEvent }: { week: ReturnType<typeof wee
     month: "long",
     year: "numeric",
   }).format(dateFromKey(week[6].date))}`;
+  const includesToday = week.some((day) => day.date === dateKey(new Date()));
 
   return (
     <section aria-label="Weekly calendar" className="calendar-view-panel">
-      <div className="calendar-view-summary">
-        <div>
-          <p className="section-eyebrow">Combined week</p>
-          <h3>{weekLabel}</h3>
-        </div>
-        <span>{eventCount} {eventCount === 1 ? "event" : "events"}</span>
-      </div>
-      <div className="calendar-canvas-scroll">
-        <div className="calendar-canvas calendar-week-canvas">
-          <div className="calendar-canvas-header calendar-week-columns">
-            <div aria-hidden="true" />
-            {week.map((day) => (
-              <div className="calendar-week-heading" key={day.date}>
-                <span>{day.day}</span>
-                <strong>{day.number}</strong>
-              </div>
-            ))}
+      <div className="calendar-sticky-view-header">
+        <div className="calendar-view-summary">
+          <div>
+            <p className="section-eyebrow">Combined week</p>
+            <h3>{weekLabel}</h3>
           </div>
+          <span>{eventCount} {eventCount === 1 ? "event" : "events"}</span>
+        </div>
+        <div
+          className="calendar-header-scroll"
+          onScroll={syncHeader}
+          ref={headerRef}
+        >
+          <div className="calendar-canvas calendar-week-canvas">
+            <div className="calendar-canvas-header calendar-week-columns">
+              <div aria-hidden="true" />
+              {week.map((day) => (
+                <div className="calendar-week-heading" key={day.date}>
+                  <span>{day.day}</span>
+                  <strong>{day.number}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+      <div
+        className="calendar-canvas-scroll"
+        onScroll={syncBody}
+        ref={bodyRef}
+      >
+        <div className="calendar-canvas calendar-week-canvas">
           {topEvents.length ? (
             <div className="calendar-all-day-row calendar-week-columns">
               <span title="All-day and multi-day events">All day +</span>
@@ -348,7 +409,7 @@ function WeekView({ week, events, onSelectEvent }: { week: ReturnType<typeof wee
             </div>
           ) : null}
           <div className="calendar-canvas-body calendar-week-columns">
-            <TimeAxis />
+            <TimeAxis showCurrentTime={includesToday} />
             {week.map((day) => (
               <TimeColumn key={day.date}>
                 {weekEvents
@@ -370,6 +431,7 @@ function MonthView({ cursorDate, monthDays, events, onSelectDate }: {
   onSelectDate: (date: string) => void;
 }) {
   const { byId } = usePlannerProfiles();
+  const { bodyRef, headerRef, syncBody, syncHeader } = useSynchronizedHorizontalScroll();
   const today = dateKey(new Date());
   const monthLabel = new Intl.DateTimeFormat("en-AU", { month: "long", year: "numeric" }).format(
     cursorDate,
@@ -377,18 +439,33 @@ function MonthView({ cursorDate, monthDays, events, onSelectDate }: {
 
   return (
     <section aria-label="Monthly calendar" className="calendar-view-panel">
-      <div className="calendar-view-summary">
-        <div>
-          <p className="section-eyebrow">Month</p>
-          <h3>{monthLabel}</h3>
+      <div aria-label={monthLabel} className="month-calendar-grid" role="grid">
+        <div className="calendar-sticky-view-header">
+          <div className="calendar-view-summary">
+            <div>
+              <p className="section-eyebrow">Month</p>
+              <h3>{monthLabel}</h3>
+            </div>
+          </div>
+          <div
+            className="calendar-header-scroll"
+            onScroll={syncHeader}
+            ref={headerRef}
+          >
+            <div className="month-calendar month-calendar-header" role="row">
+              {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
+                <div className="month-weekday" key={day} role="columnheader">{day}</div>
+              ))}
+            </div>
+          </div>
         </div>
-      </div>
-      <div className="month-calendar-scroll">
-        <div aria-label={monthLabel} className="month-calendar" role="grid">
-          {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
-            <div className="month-weekday" key={day} role="columnheader">{day}</div>
-          ))}
-          {monthDays.map((day) => {
+        <div
+          className="month-calendar-scroll"
+          onScroll={syncBody}
+          ref={bodyRef}
+        >
+          <div className="month-calendar">
+            {monthDays.map((day) => {
             const dayEvents = events
               .filter((event) => event.date === day.date)
               .sort(calendarEventOrder);
@@ -425,7 +502,8 @@ function MonthView({ cursorDate, monthDays, events, onSelectDate }: {
                 </div>
               </button>
             );
-          })}
+            })}
+          </div>
         </div>
       </div>
     </section>
@@ -566,6 +644,7 @@ function CreateEventDialog({
 
 export function CalendarPage() {
   const { status: authStatus } = useAuth();
+  const hasPositionedTimeline = useRef(false);
   const [view, setView] = useState<CalendarView>("day");
   const [cursorDate, setCursorDate] = useState(() => {
     const today = new Date();
@@ -588,6 +667,18 @@ export function CalendarPage() {
   }, [monthDays, view, week]);
   const { events, state, error, refresh } = useGoogleCalendarEvents(range.min, range.max);
 
+  useEffect(() => {
+    if (hasPositionedTimeline.current || (view !== "day" && view !== "week")) return;
+
+    const anchor = document.querySelector<HTMLElement>("[data-calendar-current-time]");
+    if (!anchor) return;
+
+    hasPositionedTimeline.current = true;
+    if (typeof anchor.scrollIntoView === "function") {
+      anchor.scrollIntoView({ block: "center" });
+    }
+  }, [view]);
+
   const move = (direction: -1 | 1) => {
     setCursorDate((current) => {
       if (view === "day") return addDays(current, direction);
@@ -609,34 +700,37 @@ export function CalendarPage() {
           <p className="section-eyebrow">Family schedule</p>
           <h2>Calendar</h2>
         </div>
-        <div className="calendar-heading-actions">
-          {authStatus === "signedIn" ? (
+        {authStatus === "signedIn" ? (
+          <div className="calendar-heading-actions">
             <button className="calendar-add-event" onClick={() => setCreatingEvent(true)} type="button">
               <Plus size={18} aria-hidden="true" />Add event
             </button>
-          ) : null}
-          <div aria-label="Calendar date navigation" className="calendar-date-navigation" role="group">
-            <button aria-label="Previous" onClick={() => move(-1)} type="button">
-              <ChevronLeft size={19} aria-hidden="true" />
-            </button>
-            <button onClick={goToToday} type="button">Today</button>
-            <button aria-label="Next" onClick={() => move(1)} type="button">
-              <ChevronRight size={19} aria-hidden="true" />
-            </button>
           </div>
-          <div aria-label="Calendar view" className="calendar-view-switch" role="group">
-            {(["day", "week", "month"] as const).map((option) => (
-              <button
-                aria-pressed={view === option}
-                className={view === option ? "selected" : undefined}
-                key={option}
-                onClick={() => setView(option)}
-                type="button"
-              >
-                {option[0].toLocaleUpperCase() + option.slice(1)}
-              </button>
-            ))}
-          </div>
+        ) : null}
+      </div>
+
+      <div aria-label="Calendar controls" className="calendar-sticky-controls" role="toolbar">
+        <div aria-label="Calendar date navigation" className="calendar-date-navigation" role="group">
+          <button aria-label="Previous" onClick={() => move(-1)} type="button">
+            <ChevronLeft size={19} aria-hidden="true" />
+          </button>
+          <button onClick={goToToday} type="button">Today</button>
+          <button aria-label="Next" onClick={() => move(1)} type="button">
+            <ChevronRight size={19} aria-hidden="true" />
+          </button>
+        </div>
+        <div aria-label="Calendar view" className="calendar-view-switch" role="group">
+          {(["day", "week", "month"] as const).map((option) => (
+            <button
+              aria-pressed={view === option}
+              className={view === option ? "selected" : undefined}
+              key={option}
+              onClick={() => setView(option)}
+              type="button"
+            >
+              {option[0].toLocaleUpperCase() + option.slice(1)}
+            </button>
+          ))}
         </div>
       </div>
 

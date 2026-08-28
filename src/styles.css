@@ -863,6 +863,7 @@ select:focus-visible {
 }
 
 .calendar-page {
+  --calendar-toolbar-height: 62px;
   gap: 14px;
 }
 
@@ -1054,6 +1055,24 @@ select:focus-visible {
   justify-content: flex-end;
 }
 
+.calendar-sticky-controls {
+  position: sticky;
+  z-index: 15;
+  top: 0;
+  display: grid;
+  min-height: var(--calendar-toolbar-height);
+  grid-template-columns: max-content max-content;
+  align-items: center;
+  justify-content: end;
+  gap: 9px;
+  padding: 7px 9px;
+  border: 1px solid rgba(213, 219, 207, 0.9);
+  border-radius: 18px;
+  background: rgba(243, 244, 238, 0.94);
+  box-shadow: 0 8px 24px rgba(47, 64, 58, 0.08);
+  backdrop-filter: blur(14px);
+}
+
 .calendar-add-event {
   display: inline-flex;
   min-height: 46px;
@@ -1146,7 +1165,7 @@ select:focus-visible {
 }
 
 .calendar-view-panel {
-  overflow: hidden;
+  overflow: clip;
   border: 1px solid var(--line);
   border-radius: 24px;
   background: var(--surface);
@@ -1155,16 +1174,25 @@ select:focus-visible {
 
 .calendar-canvas-scroll,
 .month-calendar-scroll {
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow-x: auto;
+  overflow-y: visible;
+  overscroll-behavior-x: contain;
 }
 
-.calendar-canvas-scroll {
-  max-height: min(72vh, 760px);
+.calendar-sticky-view-header {
+  position: sticky;
+  z-index: 10;
+  top: calc(var(--calendar-toolbar-height) + 7px);
+  background: var(--surface);
+  box-shadow: 0 7px 18px rgba(47, 64, 58, 0.07);
 }
 
-.month-calendar-scroll {
-  max-height: min(64vh, 680px);
+.calendar-header-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-color: #b9c4be transparent;
+  scrollbar-width: thin;
 }
 
 .calendar-day-canvas {
@@ -1236,9 +1264,6 @@ select:focus-visible {
 }
 
 .calendar-canvas-header {
-  position: sticky;
-  z-index: 5;
-  top: 0;
   min-height: 66px;
   border-bottom: 1px solid var(--line);
   background: rgba(252, 252, 248, 0.96);
@@ -1335,6 +1360,13 @@ select:focus-visible {
   transform: translateY(-100%);
 }
 
+.calendar-current-time-anchor {
+  position: absolute;
+  right: 0;
+  width: 1px;
+  height: 1px;
+}
+
 .calendar-time-column {
   border-left: 1px solid var(--line);
 }
@@ -1398,9 +1430,7 @@ select:focus-visible {
 }
 
 .month-weekday {
-  position: sticky;
   z-index: 2;
-  top: 0;
   padding: 10px;
   border-bottom: 1px solid var(--line);
   border-left: 1px solid var(--line);
@@ -1434,7 +1464,7 @@ select:focus-visible {
   background: var(--surface-soft);
 }
 
-.month-day:nth-child(7n + 8) {
+.month-day:nth-child(7n + 1) {
   border-left: 0;
 }
 
@@ -3055,6 +3085,19 @@ select:focus-visible {
 
   .calendar-view-switch button {
     min-width: 0;
+    padding-inline: 5px;
+    font-size: 0.74rem;
+  }
+
+  .calendar-sticky-controls {
+    grid-template-columns: max-content minmax(0, 1fr);
+    justify-content: stretch;
+    padding-inline: 6px;
+  }
+
+  .calendar-sticky-controls .calendar-date-navigation button {
+    min-width: 32px;
+    padding-inline: 6px;
   }
 
   .calendar-view-summary {
