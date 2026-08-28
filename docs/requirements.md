@@ -179,18 +179,19 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Restore the dashboard immediately on touch or app resume.
 - Display a visible stale/offline indicator without replacing cached information with an error screen.
 
-### 11. Push notifications — deferred MVP milestone
+### 11. Push notifications
 
-- Reserve room in the MVP architecture for standards-based Web Push, but do not implement notification delivery in the first build milestone.
+- Use standards-based Web Push for task assignments and due-task notifications.
 - Notifications are opt-in per adult and per device; never request browser permission on initial sign-in.
 - An adult can enable or disable notification categories independently on each device.
 - An adult-assigned task targets that adult's subscribed devices.
-- A child-assigned task or relevant event targets the guardian accounts configured for that child profile.
+- A child-assigned task targets the linked account after promotion; until then it targets the household's adult accounts.
 - An unassigned household task targets adults who opted into household alerts.
 - Use planner notifications for calculated leave times and assigned tasks initially; rely on Google Calendar for ordinary event reminders to avoid duplicates.
 - The kitchen wall display has notifications disabled by default.
 - Children do not receive notifications until their profile is linked to an authenticated account.
 - Tapping a notification opens the relevant event or task in Homebase.
+- System notification and watch-mirroring settings remain authoritative; repeating audible background delivery is not guaranteed by Web Push.
 
 ## Quality requirements
 

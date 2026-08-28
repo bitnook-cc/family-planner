@@ -9,6 +9,7 @@ import { CalendarSetupBoundary } from "./features/calendar/CalendarSetupBoundary
 import { CalendarReplicaProvider } from "./features/calendar/CalendarReplicaProvider";
 import { GoogleCalendarProvider } from "./features/calendar/GoogleCalendarProvider";
 import { HouseholdProvider } from "./features/household/HouseholdProvider";
+import { PushDispatchProvider } from "./features/notifications/PushDispatchProvider";
 import { AlertSoundProvider } from "./features/reminders/AlertSoundProvider";
 import { ReminderProvider } from "./features/reminders/ReminderProvider";
 import { ResponsibilitiesProvider } from "./features/responsibilities/ResponsibilitiesProvider";
@@ -16,9 +17,7 @@ import { ShoppingProvider } from "./features/shopping/ShoppingProvider";
 import { WeatherProvider } from "./features/weather/WeatherProvider";
 import "./styles.css";
 
-if (import.meta.env.PROD) {
-  registerSW({ immediate: true });
-}
+registerSW({ immediate: true });
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -26,23 +25,25 @@ createRoot(document.getElementById("root")!).render(
       <AuthProvider>
         <AuthBoundary>
           <HouseholdProvider>
-            <ResponsibilitiesProvider>
-              <ShoppingProvider>
-                <GoogleCalendarProvider>
-                  <CalendarReplicaProvider>
-                    <WeatherProvider>
-                      <ReminderProvider>
-                        <AlertSoundProvider>
-                          <CalendarSetupBoundary>
-                            <App />
-                          </CalendarSetupBoundary>
-                        </AlertSoundProvider>
-                      </ReminderProvider>
-                    </WeatherProvider>
-                  </CalendarReplicaProvider>
-                </GoogleCalendarProvider>
-              </ShoppingProvider>
-            </ResponsibilitiesProvider>
+            <PushDispatchProvider>
+              <ResponsibilitiesProvider>
+                <ShoppingProvider>
+                  <GoogleCalendarProvider>
+                    <CalendarReplicaProvider>
+                      <WeatherProvider>
+                        <ReminderProvider>
+                          <AlertSoundProvider>
+                            <CalendarSetupBoundary>
+                              <App />
+                            </CalendarSetupBoundary>
+                          </AlertSoundProvider>
+                        </ReminderProvider>
+                      </WeatherProvider>
+                    </CalendarReplicaProvider>
+                  </GoogleCalendarProvider>
+                </ShoppingProvider>
+              </ResponsibilitiesProvider>
+            </PushDispatchProvider>
           </HouseholdProvider>
         </AuthBoundary>
       </AuthProvider>

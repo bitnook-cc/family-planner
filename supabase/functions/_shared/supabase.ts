@@ -12,6 +12,16 @@ function configuredKey(jsonName: string, legacyName: string) {
   return legacy;
 }
 
+function configuredSecretKeys() {
+  const configured = Deno.env.get("SUPABASE_SECRET_KEYS");
+  if (configured) {
+    const parsed = JSON.parse(configured) as Record<string, string>;
+    return Object.values(parsed).filter(Boolean);
+  }
+  const legacy = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  return legacy ? [legacy] : [];
+}
+
 function supabaseUrl() {
   const value = Deno.env.get("SUPABASE_URL");
   if (!value) throw new Error("Missing SUPABASE_URL");
@@ -24,6 +34,11 @@ export function adminClient() {
     configuredKey("SUPABASE_SECRET_KEYS", "SUPABASE_SERVICE_ROLE_KEY"),
     { auth: { autoRefreshToken: false, persistSession: false } },
   );
+}
+
+export function isServiceRequest(request: Request) {
+  const presentedKey = request.headers.get("apikey");
+  return Boolean(presentedKey && configuredSecretKeys().includes(presentedKey));
 }
 
 export async function authenticatedUser(request: Request): Promise<User | null> {

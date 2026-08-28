@@ -1,6 +1,7 @@
 import type { User } from "@supabase/supabase-js";
 import { occurrenceDate, isScheduledOn } from "../features/responsibilities/recurrence";
 import type { Recurrence } from "../features/responsibilities/recurrence";
+import { dispatchPushNotifications } from "./pushNotifications";
 import { supabase } from "./supabase/client";
 
 export interface ResponsibilityTask {
@@ -125,21 +126,6 @@ function taskTiming(task: TaskRow, today: string) {
   return time;
 }
 
-async function replaceTaskAssignments(householdId: string, taskId: string, profileIds: string[]) {
-  const client = requireClient();
-  const { error: deleteError } = await client
-    .from("task_profile_assignments")
-    .delete()
-    .eq("household_id", householdId)
-    .eq("task_id", taskId);
-  if (deleteError) throw deleteError;
-  if (!profileIds.length) return;
-  const { error } = await client.from("task_profile_assignments").insert(
-    profileIds.map((profileId) => ({ household_id: householdId, task_id: taskId, profile_id: profileId })),
-  );
-  if (error) throw error;
-}
-
 async function replaceChecklistItemAssignments(
   householdId: string,
   itemId: string,
@@ -258,31 +244,33 @@ export async function getResponsibilitiesSnapshot(
   return { tasks, checklists };
 }
 
-export async function createTask(householdId: string, user: User, input: TaskInput) {
-  const { data, error } = await requireClient().from("tasks").insert({
-    household_id: householdId,
-    title: input.title.trim(),
-    notes: input.notes?.trim() || null,
-    due_date: input.dueDate || null,
-    due_time: input.dueTime || null,
-    recurrence: input.recurrence,
-    created_by: user.id,
-  }).select("id").single();
-  if (error || !data) throw error ?? new Error("Task was not created");
-  await replaceTaskAssignments(householdId, data.id as string, input.profileIds);
+export async function createTask(householdId: string, _user: User, input: TaskInput) {
+  const { error } = await requireClient().rpc("create_task_with_assignments", {
+    target_household_id: householdId,
+    task_title: input.title.trim(),
+    task_notes: input.notes?.trim() ?? "",
+    task_due_date: input.dueDate || null,
+    task_due_time: input.dueTime || null,
+    task_recurrence: input.recurrence,
+    assigned_profile_ids: input.profileIds,
+  });
+  if (error) throw error;
+  await dispatchPushNotifications(householdId).catch(() => undefined);
 }
 
 export async function updateTask(householdId: string, taskId: string, input: TaskInput) {
-  const { error } = await requireClient().from("tasks").update({
-    title: input.title.trim(),
-    notes: input.notes?.trim() || null,
-    due_date: input.dueDate || null,
-    due_time: input.dueTime || null,
-    recurrence: input.recurrence,
-    updated_at: new Date().toISOString(),
-  }).eq("household_id", householdId).eq("id", taskId);
+  const { error } = await requireClient().rpc("update_task_with_assignments", {
+    target_household_id: householdId,
+    target_task_id: taskId,
+    task_title: input.title.trim(),
+    task_notes: input.notes?.trim() ?? "",
+    task_due_date: input.dueDate || null,
+    task_due_time: input.dueTime || null,
+    task_recurrence: input.recurrence,
+    assigned_profile_ids: input.profileIds,
+  });
   if (error) throw error;
-  await replaceTaskAssignments(householdId, taskId, input.profileIds);
+  await dispatchPushNotifications(householdId).catch(() => undefined);
 }
 
 export async function deleteTask(householdId: string, taskId: string) {

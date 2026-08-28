@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { Navigate, NavLink, Route, Routes } from "react-router-dom";
+import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import type {
   PlannerEvent,
   ProfileId,
@@ -164,10 +164,10 @@ function AppHeader() {
         <p className="header-summary">Here’s what the family needs today.</p>
       </div>
       <div className="header-status">
-        <HeaderWeather />
-        <div className="clock" aria-label={`Current time ${time}`}>
+        <time className="clock" dateTime={now.toISOString()} aria-label={`Current time ${time}`}>
           {time}
-        </div>
+        </time>
+        <HeaderWeather />
       </div>
       <ProfileStrip />
     </header>
@@ -599,8 +599,19 @@ function TaskEditor({ task, onClose }: { task?: ResponsibilityTask; onClose: () 
 
 function TasksPage() {
   const { state, tasks, error, toggleTask, deleteTask } = useResponsibilities();
+  const location = useLocation();
   const [editorTask, setEditorTask] = useState<ResponsibilityTask | null | undefined>();
+  const focusedTaskId = new URLSearchParams(location.search).get("task");
   const remaining = tasks.filter((task) => task.scheduledToday && !task.completed).length;
+
+  useEffect(() => {
+    if (!focusedTaskId || !tasks.some((task) => task.id === focusedTaskId)) return;
+    document.getElementById(`task-${focusedTaskId}`)?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, [focusedTaskId, tasks]);
+
   return (
     <div className="focused-page">
       <div className="focused-page-heading">
@@ -613,7 +624,11 @@ function TasksPage() {
         {state !== "loading" && tasks.length === 0 ? <p className="empty-state">No tasks yet. Add the first household responsibility.</p> : null}
         <div className="large-list managed-list">
           {tasks.map((task) => (
-            <div className="managed-list-row" key={task.id}>
+            <div
+              className={`managed-list-row${task.id === focusedTaskId ? " push-target" : ""}`}
+              id={`task-${task.id}`}
+              key={task.id}
+            >
               <TaskRow onToggle={() => void toggleTask(task.id)} task={task} />
               <div className="managed-row-actions">
                 <button aria-label={`Edit ${task.title}`} onClick={() => setEditorTask(task)} type="button"><Pencil size={16} aria-hidden="true" /></button>

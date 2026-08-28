@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
+import { disablePushNotifications } from "../../integrations/pushNotifications";
 import { isSupabaseConfigured, supabase } from "../../integrations/supabase/client";
 import { AuthContext, useAuth } from "./AuthContext";
 import type { AuthContextValue, AuthStatus } from "./AuthContext";
@@ -47,6 +48,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       signOut: async () => {
         if (!supabase) return;
+        await disablePushNotifications().catch(() => {
+          // Signing out must still succeed if the device is offline or push is unavailable.
+        });
         const { error } = await supabase.auth.signOut();
         if (error) throw error;
       },

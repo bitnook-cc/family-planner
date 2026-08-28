@@ -35,4 +35,10 @@ export default tseslint.config(
       "react-refresh/only-export-components": "off",
     },
   },
+  {
+    files: ["src/sw.ts"],
+    languageOptions: {
+      globals: globals.serviceworker,
+    },
+  },
 );

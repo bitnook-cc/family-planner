@@ -236,7 +236,7 @@ select:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 9px;
+  gap: 12px;
 }
 
 .weather-pill {
@@ -280,9 +280,13 @@ select:focus-visible {
 }
 
 .clock {
-  color: var(--muted);
-  font-size: 0.9rem;
+  color: var(--ink);
+  font-size: clamp(2.35rem, 5vw, 3.4rem);
+  font-weight: 680;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.055em;
+  line-height: 0.9;
+  white-space: nowrap;
 }
 
 .account-button {
@@ -1905,6 +1909,14 @@ select:focus-visible {
   border-bottom: 0;
 }
 
+.managed-list-row.push-target {
+  margin-inline: -8px;
+  padding-inline: 8px;
+  border-radius: 13px;
+  background: #fff3d8;
+  box-shadow: inset 3px 0 0 #d38a22;
+}
+
 .managed-list-row .item-row {
   border-bottom: 0;
 }
@@ -2430,7 +2442,8 @@ select:focus-visible {
 }
 
 .weather-location-search button,
-.alert-sound-setting > button:first-child {
+.alert-sound-setting > button:first-child,
+.push-setting-controls > button:first-child {
   display: inline-flex;
   min-height: 44px;
   align-items: center;
@@ -2497,6 +2510,79 @@ select:focus-visible {
 .alert-sound-setting > span {
   color: var(--muted);
   font-size: 0.76rem;
+}
+
+.push-settings {
+  gap: 14px;
+}
+
+.push-setting-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.push-setting-controls > button:first-child:not(.enabled) {
+  border: 1px solid var(--line);
+  background: var(--surface-soft);
+  color: var(--muted);
+}
+
+.push-setting-controls button:disabled,
+.push-preferences input:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.push-preferences {
+  display: grid;
+  max-width: 680px;
+  gap: 8px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.push-preferences legend {
+  padding-inline: 5px;
+  color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 750;
+}
+
+.push-preferences label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 7px 5px;
+  cursor: pointer;
+}
+
+.push-preferences input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--brand-dark);
+}
+
+.push-preferences span {
+  display: grid;
+  gap: 2px;
+}
+
+.push-preferences small,
+.settings-footnote {
+  color: var(--muted);
+  font-size: 0.74rem;
+  line-height: 1.45;
+}
+
+.settings-section > .settings-footnote {
+  margin-top: -3px;
+  font-size: 0.74rem;
 }
 
 .reminder-list {
@@ -2779,20 +2865,29 @@ select:focus-visible {
   }
 
   .header-status {
-    position: absolute;
-    top: 21px;
-    right: 18px;
+    display: grid;
+    width: 100%;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: stretch;
+    gap: 12px;
   }
 
   .weather-pill {
     min-width: 0;
     grid-template-columns: auto auto;
+    justify-content: center;
     padding: 8px 10px;
   }
 
-  .weather-detail,
-  .clock {
+  .weather-detail {
     display: none;
+  }
+
+  .clock {
+    display: flex;
+    align-items: center;
+    padding-inline: 3px;
+    font-size: clamp(2rem, 10vw, 2.75rem);
   }
 
   .account-button span {

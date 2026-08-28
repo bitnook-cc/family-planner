@@ -6,9 +6,13 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
+      strategies: "injectManifest",
+      srcDir: "src",
+      filename: "sw.ts",
       registerType: "autoUpdate",
       includeAssets: ["homebase-mark.svg"],
       manifest: {
+        id: "/",
         name: "Homebase",
         short_name: "Homebase",
         description: "A calm home for family schedules, tasks, lists, and routines.",
@@ -28,7 +32,8 @@ export default defineConfig({
         ],
       },
       devOptions: {
-        enabled: false,
+        enabled: true,
+        type: "module",
       },
     }),
   ],

@@ -6,6 +6,7 @@ import { CalendarConnectionPanel } from "../calendar/CalendarConnectionPanel";
 import { HouseholdProfilesPanel } from "../household/HouseholdProfilesPanel";
 import { useAlertSound } from "../reminders/AlertSoundContext";
 import { WeatherSettings } from "../weather/WeatherSettings";
+import { PushNotificationSettings } from "./PushNotificationSettings";
 import {
   hasSettingsPin,
   removeSettingsPin,
@@ -146,6 +147,8 @@ function SettingsContent({
       <HouseholdProfilesPanel />
 
       <WeatherSettings />
+
+      <PushNotificationSettings />
 
       <section className="panel settings-section">
         <div className="settings-section-heading">

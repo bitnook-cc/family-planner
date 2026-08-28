@@ -148,17 +148,19 @@ Browsers require a user gesture before audio can start. Homebase attempts to unl
 
 ## Push notification boundary
 
-Push notifications are part of the MVP product boundary but intentionally follow the core application milestones.
+Push notifications use standards-based Web Push through the PWA's custom service worker.
 
-- Keep notification preference and guardian-routing concepts separate from tasks and events so notification delivery can be added without changing their ownership models.
+- Keep per-device notification preferences and recipient routing separate from tasks and events.
 - Model subscriptions per authenticated adult and per device; never treat an account as having one universal endpoint.
 - Use standards-based Web Push through the existing PWA service worker.
-- Generate notification candidates server-side from task due times and calculated leave times, then filter them through recipient and per-device preferences.
-- Store no push subscription for child-only profiles until they are linked to an authenticated account.
+- A task-and-assignment RPC commits atomically. Assignment triggers and a timezone-aware due-task function write deduplicated messages to a durable Postgres outbox.
+- An authenticated Edge Function registers subscriptions and claims and delivers outbox records. Expired endpoints are deleted; transient delivery failures use bounded exponential retry.
+- Adult profiles route to their linked account. Until a child profile is linked to an account, its task messages route to household adults. Unassigned tasks require an explicit per-device household-alert preference.
+- Supabase Cron invokes delivery once per minute for background operation. Active clients also request delivery on startup, once per minute, and after focus or connectivity recovery.
 - Do not duplicate ordinary Google Calendar reminders.
 - Do not request browser notification permission until an adult deliberately enables notifications in settings.
 
-Initial milestones do not provision push credentials, register subscriptions, schedule notification jobs, or send messages. They only preserve clean domain and service boundaries for this later MVP increment.
+VAPID credentials and the Cron job are deployment configuration, so a new environment remains visibly unconfigured until both are supplied. Permission is requested only after an adult taps the Settings control. Phone operating systems may mirror these notifications to Apple Watch or Wear OS; Homebase does not maintain separate watch endpoints.
 
 ## Suggested repository shape
 
@@ -201,7 +203,7 @@ Keep this as one package until there is a concrete second independently deployed
 4. Import one Google calendar and prove idempotent reconciliation, deletion handling, and watch renewal.
 5. Measure Realtime propagation from a phone action to the wall.
 6. Validate Routes API cost and traffic-aware **leave by** accuracy for typical family journeys.
-7. After the core workflows are stable, spike Web Push delivery on the target Android device and one iOS Home Screen installation before implementing notification preferences broadly.
+7. Validate Web Push delivery on the target Android device and one iOS Home Screen installation, including phone-to-watch mirroring and delayed Cron delivery.
 
 ## References
 

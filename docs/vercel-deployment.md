@@ -1,6 +1,6 @@
 # Vercel deployment
 
-Homebase is a static Vite single-page application. Supabase remains the backend for authentication, database access, Realtime, and the Google Calendar and weather Edge Functions.
+Homebase is a static Vite single-page application. Supabase remains the backend for authentication, database access, Realtime, and the Google Calendar, weather, and Web Push Edge Functions.
 
 ## 1. Prepare the backend
 
@@ -11,6 +11,8 @@ Apply all database migrations and deploy the Supabase Edge Functions before the 
 ```
 
 Set the production app origin as the Supabase Edge Function `APP_URL` secret. This must be the final HTTPS origin without a trailing slash, for example `https://homebase.example.com`. Set `ALLOWED_ORIGINS` to the comma-separated exact browser origins that may call the hosted functions, including the production origin and any local development origins. Keep the Google OAuth client secret, token-encryption key, Supabase access token, and database password in Supabase or the local gitignored `.env`; never add them to Vercel.
+
+Generate and configure the VAPID keys and one-minute Supabase Cron dispatch described in the [push notification setup](push-notifications.md). The push control remains disabled until its public key is present in the frontend deployment.
 
 The initial Open-Meteo weather adapter does not require a frontend key or an additional Vercel environment variable. Provider attribution is rendered in the application. Re-evaluate the provider's commercial terms before a public commercial launch.
 
@@ -29,9 +31,10 @@ Add these variables to both **Production** and **Preview** in **Project Settings
 ```dotenv
 VITE_SUPABASE_URL=https://<project-ref>.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
+VITE_WEB_PUSH_PUBLIC_KEY=your-vapid-public-key
 ```
 
-Both values are intentionally public and are bundled into the browser application. Supabase Row Level Security is the data-access boundary. Do not add `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, Google OAuth secrets, or the token-encryption key to Vercel.
+All three values are intentionally public and are bundled into the browser application. Supabase Row Level Security is the data-access boundary. Do not add `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, Google OAuth secrets, the token-encryption key, or the VAPID private key to Vercel.
 
 Environment-variable changes only affect new deployments, so redeploy after adding or changing them.
 
@@ -56,6 +59,7 @@ Check these paths on the deployed origin:
 - Google sign-in returns to `/auth/callback` and restores the app session.
 - Connecting Google Calendar returns to the production app rather than localhost.
 - The browser can install the PWA and a subsequent deployment updates its service worker.
+- A deliberately enabled phone receives an assigned-task notification while Homebase is closed.
 
 ## References
 
