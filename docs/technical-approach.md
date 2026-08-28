@@ -12,6 +12,7 @@ Build a single TypeScript responsive PWA with a hosted Postgres backend. Start o
 - **React Router** for wall, phone, calendar, and settings routes.
 - **TanStack Query** for server-state caching, retry, invalidation, and offline-aware network behaviour.
 - **vite-plugin-pwa / Workbox** for the web manifest, installability, application-shell precaching, and runtime caching.
+- Capture Chromium's one-use native install event at the application root and expose it in Settings; show Share-menu guidance on iOS/iPadOS where a programmatic prompt is unavailable.
 - **Tailwind CSS with project-owned design tokens** for fast responsive layout work; use small accessible headless primitives only where they help.
 - **date-fns** plus the browser `Intl` APIs for presentation. Keep recurrence and timezone rules in well-tested domain code rather than scattering date arithmetic through components.
 

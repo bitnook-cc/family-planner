@@ -6,6 +6,7 @@ import { CalendarConnectionPanel } from "../calendar/CalendarConnectionPanel";
 import { HouseholdProfilesPanel } from "../household/HouseholdProfilesPanel";
 import { useAlertSound } from "../reminders/AlertSoundContext";
 import { WeatherSettings } from "../weather/WeatherSettings";
+import { PwaInstallSettings } from "./PwaInstallSettings";
 import { PushNotificationSettings } from "./PushNotificationSettings";
 import {
   hasSettingsPin,
@@ -147,6 +148,8 @@ function SettingsContent({
       <HouseholdProfilesPanel />
 
       <WeatherSettings />
+
+      <PwaInstallSettings />
 
       <PushNotificationSettings />
 

@@ -2516,6 +2516,97 @@ select:focus-visible {
   gap: 14px;
 }
 
+.install-settings {
+  gap: 14px;
+}
+
+.install-actions,
+.install-state,
+.install-manual {
+  max-width: 680px;
+}
+
+.install-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.install-actions button {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--brand-dark);
+  color: white;
+  cursor: pointer;
+  font-weight: 750;
+}
+
+.install-actions button:disabled {
+  cursor: wait;
+  opacity: 0.55;
+}
+
+.install-actions > span {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.install-state,
+.install-manual {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface-soft);
+}
+
+.install-state {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--brand-dark);
+}
+
+.install-state > span {
+  display: grid;
+  gap: 2px;
+}
+
+.install-state small {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.install-manual {
+  display: grid;
+  gap: 8px;
+  color: var(--ink);
+}
+
+.install-manual > strong {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.install-manual p,
+.install-manual ol {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.55;
+}
+
+.install-manual ol {
+  padding-left: 22px;
+}
+
 .push-setting-controls {
   display: flex;
   flex-wrap: wrap;

@@ -10,7 +10,7 @@ export default defineConfig({
       srcDir: "src",
       filename: "sw.ts",
       registerType: "autoUpdate",
-      includeAssets: ["homebase-mark.svg"],
+      includeAssets: ["homebase-mark.svg", "apple-touch-icon.png"],
       manifest: {
         id: "/",
         name: "Homebase",
@@ -24,9 +24,15 @@ export default defineConfig({
         scope: "/",
         icons: [
           {
-            src: "/homebase-mark.svg",
-            sizes: "any",
-            type: "image/svg+xml",
+            src: "/homebase-192.png",
+            sizes: "192x192",
+            type: "image/png",
+            purpose: "any",
+          },
+          {
+            src: "/homebase-512.png",
+            sizes: "512x512",
+            type: "image/png",
             purpose: "any",
           },
         ],

@@ -59,6 +59,7 @@ Check these paths on the deployed origin:
 - Google sign-in returns to `/auth/callback` and restores the app session.
 - Connecting Google Calendar returns to the production app rather than localhost.
 - The browser can install the PWA and a subsequent deployment updates its service worker.
+- Settings offers the native install prompt in Chrome/Edge, or the appropriate manual install instructions in browsers without that API.
 - A deliberately enabled phone receives an assigned-task notification while Homebase is closed.
 
 ## References

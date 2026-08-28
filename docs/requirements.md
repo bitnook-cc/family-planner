@@ -171,7 +171,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 
 ### 10. Kiosk and ambient behaviour
 
-- Installable PWA with a standalone display mode.
+- Installable PWA with a standalone display mode, compliant 192px and 512px icons, and an installation shortcut in Settings.
 - Dedicated wall route with no browser-oriented navigation chrome.
 - Prevent accidental session logout from the normal wall UI.
 - When enabled, require the device-local settings PIN before opening account or integration settings.
