@@ -1729,8 +1729,40 @@ select:focus-visible {
   font-size: 0.76rem;
 }
 
-.settings-page {
+.settings-page,
+.settings-unlock-page {
+  width: min(100%, 900px);
+  min-width: 0;
   max-width: 900px;
+}
+
+.settings-page {
+  overflow-wrap: anywhere;
+}
+
+.settings-page > *,
+.settings-unlock-page > *,
+.settings-section > *,
+.settings-section-heading > div,
+.settings-account-section > div,
+.calendar-connection > div,
+.household-profile-row > div {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.settings-page form,
+.settings-page fieldset,
+.settings-page input,
+.settings-page select,
+.settings-page textarea {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.settings-page input:not([type="checkbox"]):not([type="radio"]),
+.settings-page select {
+  width: 100%;
 }
 
 .settings-heading,
@@ -2069,6 +2101,7 @@ select:focus-visible {
 
 .profile-colours {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin: 0;
   padding: 0;
@@ -2577,6 +2610,10 @@ select:focus-visible {
   text-align: left;
 }
 
+.weather-location-results button > span {
+  min-width: 0;
+}
+
 .weather-location-results small {
   color: var(--muted);
   white-space: nowrap;
@@ -2956,14 +2993,15 @@ select:focus-visible {
 @media (max-width: 719px) {
   .app-main {
     container-type: inline-size;
-    overflow: auto;
+    overflow-x: hidden;
+    overflow-y: auto;
     overscroll-behavior: contain;
   }
 
   .app-scroll-track {
-    width: max-content;
+    width: 100%;
     height: auto;
-    min-width: 100cqi;
+    min-width: 0;
     min-height: 100%;
   }
 
@@ -2971,20 +3009,47 @@ select:focus-visible {
     position: sticky;
     z-index: 1;
     left: 0;
-    width: 100cqi;
-    max-width: 100cqi;
+    width: 100%;
+    max-width: 100%;
     margin-inline: 0;
   }
 
   .page-content {
     container-type: normal;
-    width: max-content;
-    min-width: 100cqi;
+    width: 100%;
+    min-width: 0;
     min-height: auto;
     flex: 0 0 auto;
     overflow: visible;
     margin-inline: 0;
     overscroll-behavior: auto;
+  }
+
+  .page-content > :not(.calendar-page) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .page-content > :not(.calendar-page) :where(form, fieldset, input, select, textarea) {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .app-main:has(.calendar-page) {
+    overflow-x: auto;
+  }
+
+  .app-scroll-track:has(.calendar-page),
+  .page-content:has(> .calendar-page) {
+    width: max-content;
+    min-width: 100cqi;
+  }
+
+  .app-scroll-track:has(.calendar-page) .app-header {
+    width: 100cqi;
+    max-width: 100cqi;
   }
 
   .calendar-page {
@@ -3163,6 +3228,12 @@ select:focus-visible {
 
   .page-content {
     --page-inline-padding: 14px;
+  }
+
+  .settings-heading,
+  .settings-account-section,
+  .pending-invitations > div {
+    flex-wrap: wrap;
   }
 
   .calendar-page-heading {
