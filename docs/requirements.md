@@ -81,10 +81,12 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 
 ### 3. Calendar and events
 
-- Default to a day view with time on the vertical axis and one event column per household member. Unassigned events appear once in a separate Household column, which is hidden on days without household events.
+- Default to a day view with time on the vertical axis and one event column per household member. Unassigned events appear once in a separate Household column immediately after the time axis and before member columns; hide it on days without household events.
+- Provide an off-by-default **Household view** sliding switch in the daily calendar summary, opposite the schedule/date. Show the event count on a separate line beneath the switch. Household view renders every event once in a single Household column instead of splitting events across member columns and disables page-level horizontal calendar scrolling while active.
 - Provide a combined week view with time on the vertical axis and one column per day.
 - Provide a month view with days arranged in a conventional seven-column grid, using compact day columns on narrow screens.
 - Keep the day view's seven-day picker compact and independently horizontally scrollable when it cannot fit the viewport.
+- On wider screens, left-align the previous / Today / next date-navigation group within the calendar-controls row.
 - Let the main content surface own calendar scrolling in both axes: calendars expand to their full height, fixed navigation never overflows horizontally, and wide calendar content moves as one surface. Keep the calendar page title and current-view summary horizontally anchored to the viewport while the grid moves beneath them. On mobile, the full top header and calendar controls scroll away vertically while the compact calendar header remains sticky.
 - Google Calendar is the source of truth for events; the application keeps a local synchronized projection for fast dashboards and cached viewing.
 - Start background event synchronization as soon as a signed-in household has a selected calendar; synchronization must not depend on opening the dashboard or Calendar tab.
@@ -97,6 +99,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Map selected calendars to one or more household profiles for colour and grouping.
 - Create events in the household's default calendar unless the user explicitly selects another writable calendar.
 - Create and edit events in the application by writing through to Google Calendar.
+- Suggest event locations with Google Places autocomplete. Selecting a suggestion writes Google's canonical formatted address to the Calendar event, while free-text entry remains available if suggestions cannot be loaded.
 - Assign an event to zero or more household profiles independently of its Google Calendar attendees.
 - Store assigned stable profile IDs in a namespaced Google Calendar shared extended property on writable events. This keeps the assignment on the authoritative event without inviting child profiles or exposing it in the normal Google Calendar UI.
 - Use attendees only for real Google account invitations and RSVP state; profile assignment must not send an invitation.
@@ -157,7 +160,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Show current conditions and today's high/low for the configured household location.
 - Highlight weather that changes an immediate household decision, such as rain near school pickup time.
 - Keep the weather provider behind an adapter so cost, licensing, and data quality can be evaluated independently.
-- Let an adult search for and configure a household city, suburb, or postcode from PIN-protected Settings.
+- Let an adult configure a household city, suburb, postcode, address, or named place from PIN-protected Settings using the same Google Places autocomplete. Store its canonical formatted address and coordinates for weather and future travel-time calculations.
 - Cache the last successful forecast on each device and continue displaying it with a stale indicator during temporary outages.
 
 ### 9. Household reminders and audible alerts
@@ -169,6 +172,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Synchronize an acknowledgement across household devices and retain it separately for each recurring occurrence.
 - Stop the local sound immediately when acknowledged, including while temporarily offline, and retry synchronization when connectivity returns.
 - Keep audible-alert enablement as a device-local preference. If the browser blocks audio before a user gesture, show an explicit control to enable it.
+- Provide a one-shot **Test notification** control beside the audible-alert setting without changing the saved sound preference.
 - Audible in-app alerts do not imply background delivery after Homebase is closed or suspended; that requires the separate Web Push milestone.
 
 ### 10. Kiosk and ambient behaviour

@@ -149,6 +149,14 @@ export function AlertSoundProvider({ children }: { children: ReactNode }) {
     await unlockAudio();
   }, [unlockAudio]);
 
+  const testSound = useCallback(async () => {
+    const ready = await unlockAudio();
+    const context = audioRef.current;
+    if (!ready || !context) return false;
+    playAlertTone(context);
+    return true;
+  }, [unlockAudio]);
+
   useEffect(() => {
     const interval = window.setInterval(() => setNow(new Date()), 15_000);
     return () => window.clearInterval(interval);
@@ -184,7 +192,8 @@ export function AlertSoundProvider({ children }: { children: ReactNode }) {
     audioReady,
     setSoundEnabled,
     unlockAudio,
-  }), [audioReady, setSoundEnabled, soundEnabled, unlockAudio]);
+    testSound,
+  }), [audioReady, setSoundEnabled, soundEnabled, testSound, unlockAudio]);
 
   return (
     <AlertSoundContext.Provider value={value}>

@@ -1,11 +1,3 @@
-export interface WeatherLocationResult {
-  id: string;
-  name: string;
-  latitude: number;
-  longitude: number;
-  timezone: string;
-}
-
 export interface WeatherSnapshot {
   locationName: string;
   latitude: number;
@@ -45,18 +37,6 @@ export interface WeatherSnapshot {
   }>;
   insight: string | null;
   attribution: { label: string; url: string };
-}
-
-interface GeocodingResponse {
-  results?: Array<{
-    id: number;
-    name: string;
-    latitude: number;
-    longitude: number;
-    timezone?: string;
-    admin1?: string;
-    country?: string;
-  }>;
 }
 
 interface ForecastResponse {
@@ -103,29 +83,6 @@ export function weatherCondition(code: number) {
   if ([85, 86].includes(code)) return "Snow showers";
   if ([95, 96, 99].includes(code)) return "Thunderstorms";
   return "Mixed conditions";
-}
-
-function locationLabel(result: NonNullable<GeocodingResponse["results"]>[number]) {
-  return [...new Set([result.name, result.admin1, result.country].filter(Boolean))].join(", ");
-}
-
-export async function searchWeatherLocations(query: string): Promise<WeatherLocationResult[]> {
-  const url = new URL("https://geocoding-api.open-meteo.com/v1/search");
-  url.searchParams.set("name", query);
-  url.searchParams.set("count", "6");
-  url.searchParams.set("language", "en");
-  url.searchParams.set("format", "json");
-
-  const response = await fetch(url, { signal: AbortSignal.timeout(8_000) });
-  if (!response.ok) throw responseError(response, "Weather location search");
-  const payload = await response.json() as GeocodingResponse;
-  return (payload.results ?? []).map((result) => ({
-    id: String(result.id),
-    name: locationLabel(result),
-    latitude: result.latitude,
-    longitude: result.longitude,
-    timezone: result.timezone ?? "auto",
-  }));
 }
 
 function formatHour(value: string) {

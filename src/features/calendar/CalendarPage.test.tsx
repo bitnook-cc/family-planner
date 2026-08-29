@@ -53,11 +53,17 @@ describe("CalendarPage", () => {
     const { container } = renderPage();
     const toolbar = screen.getByRole("toolbar", { name: "Calendar controls" });
     const dayPicker = screen.getByRole("region", { name: "Day picker" });
+    const householdSwitch = screen.getByRole("switch", { name: "Household view" });
     const header = container.querySelector<HTMLElement>(".calendar-header-scroll");
+    const stickyHeader = container.querySelector<HTMLElement>(".calendar-sticky-view-header");
+    const summary = container.querySelector<HTMLElement>(".calendar-view-summary");
     const body = container.querySelector<HTMLElement>(".calendar-canvas-scroll");
 
     expect(toolbar).toBeInTheDocument();
     expect(dayPicker).toContainElement(screen.getByRole("group", { name: "Select day" }));
+    expect(dayPicker).not.toContainElement(householdSwitch);
+    expect(stickyHeader).toContainElement(householdSwitch);
+    expect(summary).toContainElement(householdSwitch);
     expect(toolbar.closest(".calendar-view-panel")).toBeNull();
     expect(header).not.toBeNull();
     expect(body).not.toBeNull();
@@ -69,6 +75,7 @@ describe("CalendarPage", () => {
 
     await user.click(screen.getByRole("button", { name: "Add event" }));
     const dialog = screen.getByRole("dialog", { name: "Create calendar event" });
+    expect(within(dialog).getByRole("combobox", { name: "Location (optional)" })).toBeInTheDocument();
     await user.type(screen.getByLabelText("Title"), "School pickup");
     await user.click(within(dialog).getByRole("checkbox", { name: "Sam" }));
     await user.click(screen.getByRole("button", { name: "Add to calendar" }));
@@ -128,7 +135,8 @@ describe("CalendarPage", () => {
     expect(renderedEvents[1]).toHaveTextContent("Breakfast");
   });
 
-  it("renders unassigned events once in a separate Household day column", () => {
+  it("renders Household first and can combine every event into that column", async () => {
+    const user = userEvent.setup();
     const today = new Date();
     const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(
       today.getDate(),
@@ -159,6 +167,21 @@ describe("CalendarPage", () => {
     renderPage();
 
     expect(screen.getByText("Household")).toBeInTheDocument();
+    const headings = [...document.querySelectorAll(".calendar-member-heading strong")]
+      .map((heading) => heading.textContent);
+    expect(headings).toEqual(["Household", "Sam"]);
+    expect(screen.getAllByRole("button", { name: "Household breakfast, 8:00 am to 9:00 am" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: "Sam training, 10:00 am to 11:00 am" })).toHaveLength(1);
+
+    const toggle = screen.getByRole("switch", { name: "Household view" });
+    expect(toggle).toHaveAttribute("aria-checked", "false");
+    await user.click(toggle);
+
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+    expect(document.querySelector(".calendar-page")).toHaveClass("calendar-household-mode");
+    expect(document.querySelector(".calendar-view-panel")).toHaveClass("household-view");
+    expect([...document.querySelectorAll(".calendar-member-heading strong")]
+      .map((heading) => heading.textContent)).toEqual(["Household"]);
     expect(screen.getAllByRole("button", { name: "Household breakfast, 8:00 am to 9:00 am" })).toHaveLength(1);
     expect(screen.getAllByRole("button", { name: "Sam training, 10:00 am to 11:00 am" })).toHaveLength(1);
   });

@@ -92,12 +92,24 @@ function SettingsContent({
   onLock: () => void;
 }) {
   const { user, signOut } = useAuth();
-  const { audioReady, soundEnabled, setSoundEnabled, unlockAudio } = useAlertSound();
+  const { audioReady, soundEnabled, setSoundEnabled, testSound, unlockAudio } = useAlertSound();
   const [pin, setPin] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [savingPin, setSavingPin] = useState(false);
   const [pinMessage, setPinMessage] = useState<string | null>(null);
   const [accountError, setAccountError] = useState<string | null>(null);
+  const [testingSound, setTestingSound] = useState(false);
+  const [soundTestMessage, setSoundTestMessage] = useState<string | null>(null);
+
+  async function playTestSound() {
+    setTestingSound(true);
+    setSoundTestMessage(null);
+    const played = await testSound();
+    setSoundTestMessage(played
+      ? "Test notification played."
+      : "This browser could not play the test notification.");
+    setTestingSound(false);
+  }
 
   async function submitPin(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -180,8 +192,19 @@ function SettingsContent({
               Enable sound now
             </button>
           ) : null}
+          <button
+            aria-label="Test notification sound"
+            className="secondary-button"
+            disabled={testingSound}
+            onClick={() => void playTestSound()}
+            type="button"
+          >
+            <BellRing size={17} aria-hidden="true" />
+            {testingSound ? "Testing…" : "Test notification"}
+          </button>
           <span>{soundEnabled ? audioReady ? "Ready to play" : "Waiting for a tap" : "Alerts remain visible"}</span>
         </div>
+        {soundTestMessage ? <p className="settings-message" role="status">{soundTestMessage}</p> : null}
       </section>
 
       <section className="panel settings-section">

@@ -1,11 +1,10 @@
 import { corsHeaders, isAllowedRequestOrigin, json } from "../_shared/http.ts";
 import { adminClient, authenticatedUser } from "../_shared/supabase.ts";
-import { searchWeatherLocations, weatherForecast } from "../_shared/weather.ts";
+import { weatherForecast } from "../_shared/weather.ts";
 
 interface WeatherRequest {
-  action?: "forecast" | "searchLocations";
+  action?: "forecast";
   householdId?: string;
-  query?: string;
 }
 
 interface HouseholdWeatherRecord {
@@ -55,14 +54,6 @@ Deno.serve(async (request) => {
 
   try {
     const household = await householdWeather(user.id, body?.householdId);
-    if (body?.action === "searchLocations") {
-      const query = body.query?.trim() ?? "";
-      if (query.length < 2 || query.length > 160) {
-        return json(request, { error: "Enter at least two location characters" }, 400);
-      }
-      return json(request, { locations: await searchWeatherLocations(query) });
-    }
-
     if (body?.action === "forecast") {
       if (
         household.weather_location_name === null ||

@@ -8,13 +8,14 @@ The product is built around one question:
 
 ## Status
 
-The application now includes Supabase Google sign-in, one-household-per-account tenant isolation, invitation-aware signup, persisted adult/child profiles, an authenticated calendar setup flow, encrypted server-side Google Calendar OAuth storage, live event rendering and creation, shared profile assignments, planner-only event colour overrides, and Settings-based household administration. Calendar events begin syncing as soon as the signed-in household and selected calendar are known; an IndexedDB replica powers every calendar surface, refreshes periodically, and remains readable offline. Household tasks, recurring checklists, shopping items, and reminders are stored in Supabase with Realtime refresh and cached fallbacks. Weather for the configured household location is fetched through a server-side provider adapter and cached locally. Due reminders raise a full-screen alert and repeat an audible signal on the active device until a household member acknowledges that occurrence. Opt-in, per-device Web Push delivers task assignments and due-task notices when the PWA is closed; a durable Supabase outbox handles retries. Settings exposes native PWA installation where the browser supports it and platform-specific manual instructions otherwise. Google Calendar remains authoritative for events whenever Supabase is configured.
+The application now includes Supabase Google sign-in, one-household-per-account tenant isolation, invitation-aware signup, persisted adult/child profiles, an authenticated calendar setup flow, encrypted server-side Google Calendar OAuth storage, live event rendering and creation, shared profile assignments, planner-only event colour overrides, and Settings-based household administration. Calendar events begin syncing as soon as the signed-in household and selected calendar are known; an IndexedDB replica powers every calendar surface, refreshes periodically, and remains readable offline. Event and household locations use an authenticated, server-keyed Google Places typeahead. Household tasks, recurring checklists, shopping items, and reminders are stored in Supabase with Realtime refresh and cached fallbacks. Weather for the configured household location is fetched through a server-side provider adapter and cached locally. Due reminders raise a full-screen alert and repeat an audible signal on the active device until a household member acknowledges that occurrence; Settings includes a one-shot sound test. Opt-in, per-device Web Push delivers task assignments and due-task notices when the PWA is closed; a durable Supabase outbox handles retries. Settings exposes native PWA installation where the browser supports it and platform-specific manual instructions otherwise. Google Calendar remains authoritative for events whenever Supabase is configured.
 
 ## Planning documents
 
 - [Product requirements](docs/requirements.md)
 - [Technical approach](docs/technical-approach.md)
 - [Google authentication and Calendar setup](docs/google-calendar-setup.md)
+- [Google Maps Platform setup](docs/google-maps-setup.md)
 - [Push notification setup](docs/push-notifications.md)
 - [Vercel deployment](docs/vercel-deployment.md)
 
@@ -37,7 +38,7 @@ docker compose up --build
 
 Then open <http://localhost:5173>.
 
-Copy `.env.example` to `.env` and fill in the browser-safe Supabase values to enable authentication. Add the public VAPID key to enable the push-notification control. Keep Google and VAPID private keys in Supabase Edge Function secrets, never in a `VITE_` variable. See the [Calendar integration guide](docs/google-calendar-setup.md) and [push setup guide](docs/push-notifications.md).
+Copy `.env.example` to `.env` and fill in the browser-safe Supabase values to enable authentication. Add the public VAPID key to enable the push-notification control. Keep Google Maps, Google OAuth, and VAPID private keys in Supabase Edge Function secrets, never in a `VITE_` variable. See the [Calendar integration guide](docs/google-calendar-setup.md), [Maps setup guide](docs/google-maps-setup.md), and [push setup guide](docs/push-notifications.md).
 
 The same gitignored `.env` can hold the CLI-only `SUPABASE_PROJECT_REF`, `SUPABASE_ACCESS_TOKEN`, and `SUPABASE_DB_PASSWORD` values. They are read only by the update script and are not exposed to Vite. Deploy every local Edge Function with:
 

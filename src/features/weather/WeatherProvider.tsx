@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import {
-  getWeatherForecast,
-  searchWeatherLocations as searchLocations,
-} from "../../integrations/weather";
+import { getWeatherForecast } from "../../integrations/weather";
 import type { WeatherSnapshot } from "../../integrations/weather";
 import { useAuth } from "../auth/AuthContext";
 import { useHousehold } from "../household/HouseholdContext";
@@ -114,11 +111,7 @@ export function WeatherProvider({ children }: { children: ReactNode }) {
     weather,
     error,
     refresh,
-    searchLocations: async (query) => {
-      if (!household) throw new Error("Household is unavailable");
-      return searchLocations(household.id, query);
-    },
-  }), [error, household, refresh, state, weather]);
+  }), [error, refresh, state, weather]);
 
   return <WeatherContext.Provider value={value}>{children}</WeatherContext.Provider>;
 }

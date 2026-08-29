@@ -6,6 +6,7 @@ import { createGoogleCalendarEvent, setGoogleCalendarEventColour } from "../../i
 import { useAuth } from "../auth/AuthContext";
 import { useHousehold } from "../household/HouseholdContext";
 import { profileOrHousehold, tintForColour, usePlannerProfiles } from "../household/profilePresentation";
+import { GooglePlaceTypeahead } from "../places/GooglePlaceTypeahead";
 import { useGoogleCalendarEvents } from "./calendarEvents";
 
 type CalendarView = "day" | "week" | "month";
@@ -234,26 +235,28 @@ function isHouseholdEvent(event: PlannerEvent) {
   return event.profiles.length === 0 || event.profiles.includes("family");
 }
 
-function eventBelongsInDayColumn(event: PlannerEvent, columnId: ProfileId) {
+function eventBelongsInDayColumn(event: PlannerEvent, columnId: ProfileId, householdView = false) {
+  if (householdView) return true;
   return columnId === "family"
     ? isHouseholdEvent(event)
     : !isHouseholdEvent(event) && event.profiles.includes(columnId);
 }
 
-function DayView({ selectedDate, week, events, onSelectEvent }: {
+function DayView({ selectedDate, week, events, householdView, onHouseholdViewChange, onSelectEvent }: {
   selectedDate: string;
   week: ReturnType<typeof weekFor>;
   events: PlannerEvent[];
+  householdView: boolean;
+  onHouseholdViewChange: (enabled: boolean) => void;
   onSelectEvent?: (event: PlannerEvent) => void;
 }) {
   const { members, byId } = usePlannerProfiles();
   const memberIds = members.map((profile) => profile.id);
   const day = week.find((candidate) => candidate.date === selectedDate) ?? week[0];
   const dayEvents = events.filter((event) => event.date === selectedDate);
-  const columnIds: ProfileId[] = [
-    ...memberIds,
-    ...(dayEvents.some(isHouseholdEvent) ? ["family"] : []),
-  ];
+  const columnIds: ProfileId[] = householdView
+    ? ["family"]
+    : [...(dayEvents.some(isHouseholdEvent) ? ["family"] : []), ...memberIds];
   const columnStyle: CSSProperties = {
     gridTemplateColumns: columnIds.length
       ? `64px repeat(${columnIds.length}, minmax(172px, 1fr))`
@@ -265,14 +268,30 @@ function DayView({ selectedDate, week, events, onSelectEvent }: {
   const isToday = selectedDate === dateKey(new Date());
 
   return (
-    <section aria-label="Daily calendar" className="calendar-view-panel">
+    <section aria-label="Daily calendar" className={`calendar-view-panel${householdView ? " household-view" : ""}`}>
       <div className="calendar-sticky-view-header">
         <div className="calendar-view-summary">
           <div>
             <p className="section-eyebrow">Daily schedule</p>
             <h3>{day.label}</h3>
           </div>
-          <span>{dayEvents.length} {dayEvents.length === 1 ? "event" : "events"}</span>
+          <div className="calendar-day-summary-meta">
+            <div className="calendar-day-view-options">
+              <span>Household view</span>
+              <button
+                aria-checked={householdView}
+                aria-label="Household view"
+                className="household-view-switch"
+                onClick={() => onHouseholdViewChange(!householdView)}
+                role="switch"
+                title="Show every event once in a single Household column"
+                type="button"
+              >
+                <span aria-hidden="true" />
+              </button>
+            </div>
+            <span className="calendar-event-count">{dayEvents.length} {dayEvents.length === 1 ? "event" : "events"}</span>
+          </div>
         </div>
         <div className="calendar-header-scroll">
           <div className="calendar-canvas calendar-day-canvas">
@@ -296,7 +315,7 @@ function DayView({ selectedDate, week, events, onSelectEvent }: {
               {columnIds.map((id) => (
                 <div key={id}>
                   {topEvents
-                    .filter((event) => eventBelongsInDayColumn(event, id))
+                    .filter((event) => eventBelongsInDayColumn(event, id, householdView))
                     .map((event) => <AllDayEvent event={event} key={`${id}-${event.id}`} onSelect={onSelectEvent} />)}
                 </div>
               ))}
@@ -308,9 +327,14 @@ function DayView({ selectedDate, week, events, onSelectEvent }: {
               <TimeColumn key={id}>
                 {dayEvents
                   .filter((event) => !event.allDay && !isMultiDayEvent(event))
-                  .filter((event) => eventBelongsInDayColumn(event, id))
+                  .filter((event) => eventBelongsInDayColumn(event, id, householdView))
                   .map((event) => (
-                    <CalendarEventBlock accentId={id} event={event} key={`${id}-${event.id}`} onSelect={onSelectEvent} />
+                    <CalendarEventBlock
+                      accentId={householdView ? event.profiles[0] : id}
+                      event={event}
+                      key={`${id}-${event.id}`}
+                      onSelect={onSelectEvent}
+                    />
                   ))}
               </TimeColumn>
             ))}
@@ -574,7 +598,14 @@ function CreateEventDialog({
             <label><span>Starts</span><input required type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} /></label>
             <label><span>Ends</span><input required type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} /></label>
           </div> : null}
-          <label><span>Location (optional)</span><input maxLength={500} value={location} onChange={(event) => setLocation(event.target.value)} /></label>
+          <GooglePlaceTypeahead
+            householdId={household?.id ?? ""}
+            id="event-location"
+            label="Location (optional)"
+            onChange={setLocation}
+            placeholder="Start typing an address or place"
+            value={location}
+          />
           <fieldset className="event-profile-options">
             <legend>Assign to profiles</legend>
             <p>Leave everyone unselected for a household-wide event.</p>
@@ -601,6 +632,7 @@ export function CalendarPage() {
   const { status: authStatus } = useAuth();
   const hasPositionedTimeline = useRef(false);
   const [view, setView] = useState<CalendarView>("day");
+  const [householdView, setHouseholdView] = useState(false);
   const [cursorDate, setCursorDate] = useState(() => {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -649,7 +681,7 @@ export function CalendarPage() {
   };
 
   return (
-    <div className="focused-page calendar-page">
+    <div className={`focused-page calendar-page${view === "day" && householdView ? " calendar-household-mode" : ""}`}>
       <div className="calendar-page-heading">
         <div>
           <p className="section-eyebrow">Family schedule</p>
@@ -690,20 +722,22 @@ export function CalendarPage() {
       </div>
 
       {view === "day" ? (
-        <div aria-label="Day picker" className="day-picker-scroll" role="region" tabIndex={0}>
-          <div aria-label="Select day" className="week-strip" role="group">
-            {week.map((day) => (
-              <button
-                aria-pressed={selectedDate === day.date}
-                className={selectedDate === day.date ? "selected" : undefined}
-                key={day.date}
-                onClick={() => setCursorDate(dateFromKey(day.date))}
-                type="button"
-              >
-                <span>{day.day}</span>
-                <strong>{day.number}</strong>
-              </button>
-            ))}
+        <div className="day-view-navigation">
+          <div aria-label="Day picker" className="day-picker-scroll" role="region" tabIndex={0}>
+            <div aria-label="Select day" className="week-strip" role="group">
+              {week.map((day) => (
+                <button
+                  aria-pressed={selectedDate === day.date}
+                  className={selectedDate === day.date ? "selected" : undefined}
+                  key={day.date}
+                  onClick={() => setCursorDate(dateFromKey(day.date))}
+                  type="button"
+                >
+                  <span>{day.day}</span>
+                  <strong>{day.number}</strong>
+                </button>
+              ))}
+            </div>
           </div>
         </div>
       ) : null}
@@ -711,7 +745,7 @@ export function CalendarPage() {
       {state === "loading" ? <p className="calendar-data-message">Loading Google Calendar events…</p> : null}
       {state === "error" ? <p className="calendar-data-message error">{error}</p> : null}
       {state === "offline" ? <p className="calendar-data-message">{error}</p> : null}
-      {view === "day" ? <DayView events={events} selectedDate={selectedDate} week={week} onSelectEvent={authStatus === "signedIn" ? setSelectedEvent : undefined} /> : null}
+      {view === "day" ? <DayView events={events} householdView={householdView} onHouseholdViewChange={setHouseholdView} selectedDate={selectedDate} week={week} onSelectEvent={authStatus === "signedIn" ? setSelectedEvent : undefined} /> : null}
       {view === "week" ? <WeekView events={events} week={week} onSelectEvent={authStatus === "signedIn" ? setSelectedEvent : undefined} /> : null}
       {view === "month" ? (
         <MonthView

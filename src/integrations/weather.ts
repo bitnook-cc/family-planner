@@ -1,13 +1,5 @@
 import { supabase } from "./supabase/client";
 
-export interface WeatherLocationResult {
-  id: string;
-  name: string;
-  latitude: number;
-  longitude: number;
-  timezone: string;
-}
-
 export interface WeatherPeriod {
   date: string;
   high: number;
@@ -58,13 +50,4 @@ export async function getWeatherForecast(householdId: string) {
     householdId,
   });
   return result.weather;
-}
-
-export async function searchWeatherLocations(householdId: string, query: string) {
-  const result = await invokeWeather<{ locations: WeatherLocationResult[] }>({
-    action: "searchLocations",
-    householdId,
-    query,
-  });
-  return result.locations;
 }

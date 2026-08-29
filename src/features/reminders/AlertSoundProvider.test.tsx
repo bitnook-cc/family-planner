@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HouseholdReminder } from "../../integrations/reminders";
 import { HouseholdContext } from "../household/HouseholdContext";
 import { AlertSoundProvider } from "./AlertSoundProvider";
+import { useAlertSound } from "./AlertSoundContext";
 import { ReminderContext } from "./ReminderContext";
 
 const oscillatorStart = vi.fn();
@@ -41,7 +42,13 @@ class FakeAudioContext {
   }
 }
 
-function Harness() {
+function TestSoundControl() {
+  const { testSound } = useAlertSound();
+  const [result, setResult] = useState("");
+  return <><button onClick={() => void testSound().then((played) => setResult(played ? "played" : "blocked"))} type="button">Test sound</button><span>{result}</span></>;
+}
+
+function Harness({ withReminder = true }: { withReminder?: boolean }) {
   const [reminder, setReminder] = useState<HouseholdReminder>({
     id: "reminder-1",
     title: "Leave for school",
@@ -78,7 +85,7 @@ function Harness() {
     }}>
       <ReminderContext.Provider value={{
         state: "ready",
-        reminders: [reminder],
+        reminders: withReminder ? [reminder] : [],
         error: null,
         refresh: vi.fn(),
         createReminder: vi.fn(),
@@ -90,7 +97,7 @@ function Harness() {
           acknowledgedAt: new Date().toISOString(),
         })),
       }}>
-        <AlertSoundProvider><div>Planner</div></AlertSoundProvider>
+        <AlertSoundProvider><div>Planner</div><TestSoundControl /></AlertSoundProvider>
       </ReminderContext.Provider>
     </HouseholdContext.Provider>
   );
@@ -129,5 +136,14 @@ describe("AlertSoundProvider", () => {
 
     act(() => vi.advanceTimersByTime(8_000));
     expect(oscillatorStart).toHaveBeenCalledTimes(6);
+  });
+
+  it("plays a single notification tone when explicitly tested", async () => {
+    render(<Harness withReminder={false} />);
+
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Test sound" })));
+
+    expect(oscillatorStart).toHaveBeenCalledTimes(3);
+    expect(screen.getByText("played")).toBeInTheDocument();
   });
 });

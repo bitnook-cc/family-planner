@@ -5,6 +5,7 @@ export interface AlertSoundContextValue {
   audioReady: boolean;
   setSoundEnabled: (enabled: boolean) => Promise<void>;
   unlockAudio: () => Promise<boolean>;
+  testSound: () => Promise<boolean>;
 }
 
 export const AlertSoundContext = createContext<AlertSoundContextValue>({
@@ -12,6 +13,7 @@ export const AlertSoundContext = createContext<AlertSoundContextValue>({
   audioReady: false,
   setSoundEnabled: async () => undefined,
   unlockAudio: async () => false,
+  testSound: async () => false,
 });
 
 export function useAlertSound() {

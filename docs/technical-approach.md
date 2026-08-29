@@ -12,6 +12,7 @@ Build a single TypeScript responsive PWA with a hosted Postgres backend. Start o
 - **React Router** for wall, phone, calendar, and settings routes.
 - Keep fixed app chrome outside the two-axis main-content scroller. Let wide calendar views overflow that single surface so headers and bodies remain naturally aligned, while horizontally pinning viewport-level page and view summaries. On mobile, use the app surface as the scroller so the full top header can move away and leave the compact calendar header sticky.
 - Treat Calendar as the only horizontally scrollable route. Constrain Home and every other focused view to the visible scrollport, wrapping long account, profile, integration, task, checklist, shopping, and reminder values instead of widening the page.
+- Reserve shared bottom clearance for the fixed navigation, including device safe-area insets. Put that clearance inside the mobile scroll track so the final content on every route can move fully above the navigation bar.
 - **TanStack Query** for server-state caching, retry, invalidation, and offline-aware network behaviour.
 - **vite-plugin-pwa / Workbox** for the web manifest, installability, application-shell precaching, and runtime caching.
 - Capture Chromium's one-use native install event at the application root and expose it in Settings; show Share-menu guidance on iOS/iPadOS where a programmatic prompt is unavailable.
@@ -31,6 +32,7 @@ Build a single TypeScript responsive PWA with a hosted Postgres backend. Start o
 - **Supabase Edge Functions** for Google OAuth callbacks, calendar webhooks, token refresh, OCR/AI calls, and operations that require secrets.
 - **Supabase Cron** for calendar watch renewal, reconciliation, reminders, and recurrence maintenance.
 - **Google Maps Routes API** for traffic-aware travel duration and calculated leave times.
+- **Google Places API (New)** for event and household-location autocomplete and canonical coordinates.
 - A server-side weather provider adapter backed initially by **Open-Meteo**, keeping provider-specific response shapes and future commercial-provider changes out of the client.
 
 ### Validation and data access
@@ -116,6 +118,8 @@ Google Keep is not a suitable system of record: its public API is aimed at enter
 
 ## Travel-time boundary
 
+- Keep the Google Maps API key in Supabase Edge Function secrets. The browser calls an authenticated household-scoped function and never receives the key.
+- Pair debounced Places autocomplete requests with the selected Place Details request using one session token, then start a fresh token. Request only the prediction, formatted-address, and coordinate fields used by Homebase.
 - Resolve the configured household location and Google Calendar event location to stable place identifiers where possible.
 - Use Google Maps Routes API with a future departure time and traffic-aware routing.
 - Cache estimates briefly to control cost, but refresh them as departure approaches.
@@ -126,7 +130,7 @@ Google Keep is not a suitable system of record: its public API is aimed at enter
 
 Shopping typeahead history is intentionally device-local. Store a recency-ordered, case-insensitively deduplicated list of at most 500 completed product templates in local storage. Each template retains the name, category, unit, and note but not the quantity, which is typically specific to the current shop. Confirming a suggestion creates the item immediately with those remembered details. It is a convenience cache, not household data, and must never block the shopping workflow when storage is unavailable. Legacy name-only entries are upgraded in place with safe defaults.
 
-Weather follows the same cached-read principle. A Supabase Edge Function is the only component that talks to the selected weather provider. It searches locations and normalizes current conditions, today's high/low, a short hourly forecast, a three-day outlook, and a small decision-oriented insight. The client stores the most recent normalized household forecast in IndexedDB, refreshes it every 15 minutes and on focus, visibility, or connectivity recovery, and displays provider attribution. The initial Open-Meteo free endpoint requires no browser key and is suitable for evaluation; provider licensing and a commercial endpoint must be revisited before a public commercial release.
+Weather follows the same cached-read principle. A Supabase Edge Function is the only component that talks to the selected weather provider and normalizes current conditions, today's high/low, a short hourly forecast, a three-day outlook, and a small decision-oriented insight. Household location selection is handled separately by Google Places and stores the formatted address and coordinates consumed by the forecast adapter. The client stores the most recent normalized household forecast in IndexedDB, refreshes it every 15 minutes and on focus, visibility, or connectivity recovery, and displays provider attribution. The initial Open-Meteo free endpoint requires no browser key and is suitable for evaluation; provider licensing and a commercial endpoint must be revisited before a public commercial release.
 
 ### MVP
 
@@ -147,7 +151,7 @@ Household reminders are first-class Homebase records rather than Google Calendar
 
 The client keeps a household reminder snapshot and listens for Realtime database changes. When an occurrence becomes due, the active Homebase client raises an alert dialog and uses the Web Audio API to repeat a short signal until acknowledgement. Acknowledgement is optimistic: it silences the current device immediately, persists a small pending acknowledgement locally if offline, and retries the database write when connectivity returns. Realtime then dismisses the alert on other active household devices.
 
-Browsers require a user gesture before audio can start. Homebase attempts to unlock audio on the first pointer or keyboard interaction and presents a clear enable-sound action if it is still blocked. The audible-alert preference is device-local. This design intentionally guarantees alerts only while the PWA is active; it does not claim background execution after the browser suspends or closes it.
+Browsers require a user gesture before audio can start. Homebase attempts to unlock audio on the first pointer or keyboard interaction and presents a clear enable-sound action if it is still blocked. Settings also exposes a one-shot test tone that unlocks audio when possible without changing the device-local audible-alert preference. This design intentionally guarantees alerts only while the PWA is active; it does not claim background execution after the browser suspends or closes it.
 
 ## Push notification boundary
 
@@ -223,8 +227,10 @@ Keep this as one package until there is a concrete second independently deployed
 - [Google Tasks REST API](https://developers.google.com/workspace/tasks/reference/rest)
 - [Google Maps Routes API](https://developers.google.com/maps/documentation/routes)
 - [Google Maps traffic-aware routing](https://developers.google.com/maps/documentation/routes/config_trade_offs)
+- [Google Places Autocomplete (New)](https://developers.google.com/maps/documentation/places/web-service/place-autocomplete)
+- [Google Places session tokens](https://developers.google.com/maps/documentation/places/web-service/using-session-tokens)
+- [Google Place Details (New)](https://developers.google.com/maps/documentation/places/web-service/place-details)
 - [Open-Meteo forecast API](https://open-meteo.com/en/docs)
-- [Open-Meteo geocoding API](https://open-meteo.com/en/docs/geocoding-api)
 - [Open-Meteo pricing and licence guidance](https://open-meteo.com/en/pricing)
 - [W3C Push API](https://www.w3.org/TR/push-api/)
 - [Apple Web Push for web apps](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers)

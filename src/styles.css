@@ -14,6 +14,8 @@
   --brand-dark: #263b36;
   --warm: #f7b267;
   --nav-height: 78px;
+  --bottom-nav-offset: max(10px, env(safe-area-inset-bottom));
+  --bottom-nav-clearance: calc(var(--nav-height) + var(--bottom-nav-offset) + 18px);
 }
 
 * {
@@ -172,7 +174,7 @@ select:focus-visible {
   min-height: 0;
   overflow: hidden;
   flex-direction: column;
-  padding-bottom: calc(var(--nav-height) + 18px);
+  padding-bottom: var(--bottom-nav-clearance);
 }
 
 .app-scroll-track {
@@ -370,7 +372,7 @@ select:focus-visible {
   position: fixed;
   z-index: 20;
   right: 10px;
-  bottom: 10px;
+  bottom: var(--bottom-nav-offset);
   left: 10px;
   min-height: var(--nav-height);
   border: 1px solid rgba(213, 219, 207, 0.86);
@@ -848,12 +850,21 @@ select:focus-visible {
   padding: clamp(20px, 4vw, 30px);
 }
 
-.day-picker-scroll {
+.day-view-navigation {
   position: sticky;
   z-index: 13;
   left: 0;
-  width: min(var(--calendar-viewport-width), 520px);
+  display: flex;
+  width: var(--calendar-viewport-width);
   max-width: var(--calendar-viewport-width);
+  align-items: center;
+  gap: 9px;
+}
+
+.day-picker-scroll {
+  width: min(100%, 520px);
+  min-width: 0;
+  flex: 1 1 520px;
   overflow-x: auto;
   overflow-y: hidden;
   padding: 2px 2px 7px;
@@ -1150,6 +1161,66 @@ select:focus-visible {
   background: var(--surface);
 }
 
+.calendar-day-view-options {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.calendar-view-summary:has(.calendar-day-view-options) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.calendar-day-summary-meta {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+
+.household-view-switch {
+  position: relative;
+  width: 42px;
+  height: 24px;
+  flex: 0 0 42px;
+  padding: 2px;
+  border: 1px solid #b7c1bc;
+  border-radius: 999px;
+  background: #dfe3da;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+
+.household-view-switch > span {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 1px 4px rgba(35, 53, 48, 0.28);
+  transition: transform 160ms ease;
+}
+
+.household-view-switch[aria-checked="true"] {
+  border-color: var(--brand);
+  background: var(--brand);
+}
+
+.household-view-switch[aria-checked="true"] > span {
+  transform: translateX(18px);
+}
+
+.household-view-switch:focus-visible {
+  outline: 3px solid #5a9689;
+  outline-offset: 3px;
+}
+
 .calendar-date-navigation button {
   display: grid;
   min-width: 38px;
@@ -1193,10 +1264,12 @@ select:focus-visible {
   font-size: 1.18rem;
 }
 
-.calendar-view-summary > span {
+.calendar-view-summary > span,
+.calendar-event-count {
   color: var(--muted);
   font-size: 0.78rem;
   font-weight: 650;
+  white-space: nowrap;
 }
 
 .calendar-view-switch {
@@ -1234,6 +1307,17 @@ select:focus-visible {
   border-radius: 24px;
   background: var(--surface);
   box-shadow: 0 9px 28px rgba(47, 64, 58, 0.055);
+}
+
+.calendar-view-panel.household-view {
+  width: var(--calendar-viewport-width);
+  min-width: 0;
+  max-width: var(--calendar-viewport-width);
+}
+
+.calendar-view-panel.household-view .calendar-day-canvas {
+  width: 100%;
+  min-width: 0;
 }
 
 .calendar-canvas-scroll,
@@ -2541,32 +2625,119 @@ select:focus-visible {
   color: var(--muted);
 }
 
-.weather-location-search {
+.google-place-typeahead {
   display: grid;
+  width: 100%;
   max-width: 620px;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 9px;
+  min-width: 0;
+  gap: 6px;
 }
 
-.weather-location-search label {
-  display: grid;
-  gap: 6px;
+.google-place-typeahead > label {
   color: var(--ink);
   font-size: 0.78rem;
   font-weight: 700;
 }
 
-.weather-location-search input {
+.google-place-input-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.google-place-input-wrap > svg:first-child {
+  position: absolute;
+  z-index: 1;
+  top: 50%;
+  left: 12px;
+  color: var(--muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.google-place-input-wrap > input {
+  width: 100%;
+  min-width: 0;
   min-height: 44px;
-  padding: 9px 11px;
+  padding: 9px 38px 9px 38px !important;
   border: 1px solid var(--line);
   border-radius: 11px;
   background: var(--surface);
   color: var(--ink);
+  font: inherit;
 }
 
-.weather-location-search button,
+.typeahead-spinner {
+  position: absolute;
+  top: 13px;
+  right: 12px;
+  color: var(--brand-dark);
+  animation: startup-spin 0.85s linear infinite;
+}
+
+.google-place-suggestions {
+  position: absolute;
+  z-index: 30;
+  top: calc(100% + 6px);
+  right: 0;
+  left: 0;
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface);
+  box-shadow: 0 14px 36px rgba(24, 36, 32, 0.18);
+}
+
+.google-place-suggestions > button {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  text-align: left;
+}
+
+.google-place-suggestions > button:hover,
+.google-place-suggestions > button.active {
+  background: var(--surface-soft);
+}
+
+.google-place-suggestions > button strong,
+.google-place-suggestions > button span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.google-place-suggestions > button span,
+.google-places-attribution,
+.typeahead-help {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.google-places-attribution {
+  margin: 0;
+  padding: 7px 11px;
+  color: #5e5e5e;
+  font-family: sans-serif;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: normal;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.typeahead-help {
+  margin: 0;
+}
+
 .alert-sound-setting > button:first-child,
 .push-setting-controls > button:first-child {
   display: inline-flex;
@@ -2581,42 +2752,6 @@ select:focus-visible {
   color: white;
   cursor: pointer;
   font-weight: 750;
-}
-
-.weather-location-search button:disabled {
-  cursor: wait;
-  opacity: 0.55;
-}
-
-.weather-location-results {
-  display: grid;
-  max-width: 620px;
-  gap: 6px;
-}
-
-.weather-location-results button {
-  display: flex;
-  width: 100%;
-  min-height: 48px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 9px 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--surface-soft);
-  color: var(--ink);
-  cursor: pointer;
-  text-align: left;
-}
-
-.weather-location-results button > span {
-  min-width: 0;
-}
-
-.weather-location-results small {
-  color: var(--muted);
-  white-space: nowrap;
 }
 
 .weather-remove-location {
@@ -2995,6 +3130,7 @@ select:focus-visible {
     container-type: inline-size;
     overflow-x: hidden;
     overflow-y: auto;
+    padding-bottom: 0;
     overscroll-behavior: contain;
   }
 
@@ -3003,6 +3139,15 @@ select:focus-visible {
     height: auto;
     min-width: 0;
     min-height: 100%;
+  }
+
+  .app-scroll-track::after {
+    display: block;
+    width: 1px;
+    min-height: var(--bottom-nav-clearance);
+    flex: 0 0 var(--bottom-nav-clearance);
+    content: "";
+    pointer-events: none;
   }
 
   .app-header {
@@ -3022,6 +3167,7 @@ select:focus-visible {
     flex: 0 0 auto;
     overflow: visible;
     margin-inline: 0;
+    padding-bottom: 0;
     overscroll-behavior: auto;
   }
 
@@ -3041,10 +3187,20 @@ select:focus-visible {
     overflow-x: auto;
   }
 
+  .app-main:has(.calendar-page.calendar-household-mode) {
+    overflow-x: hidden;
+  }
+
   .app-scroll-track:has(.calendar-page),
   .page-content:has(> .calendar-page) {
     width: max-content;
     min-width: 100cqi;
+  }
+
+  .app-scroll-track:has(.calendar-page.calendar-household-mode),
+  .page-content:has(> .calendar-page.calendar-household-mode) {
+    width: 100%;
+    min-width: 0;
   }
 
   .app-scroll-track:has(.calendar-page) .app-header {
@@ -3072,6 +3228,23 @@ select:focus-visible {
 
   .page-content {
     --page-inline-padding: 30px;
+  }
+
+  .page-content:has(> .calendar-page.calendar-household-mode) {
+    overflow-x: hidden;
+  }
+
+  .calendar-sticky-controls {
+    grid-template-columns: minmax(0, 1fr) max-content;
+    justify-content: stretch;
+  }
+
+  .calendar-date-navigation {
+    justify-self: start;
+  }
+
+  .calendar-view-switch {
+    justify-self: end;
   }
 
   .dashboard-secondary {
@@ -3258,14 +3431,6 @@ select:focus-visible {
     grid-template-columns: 1fr;
   }
 
-  .weather-location-search {
-    grid-template-columns: 1fr;
-  }
-
-  .weather-location-search button {
-    justify-self: start;
-  }
-
   .reminder-card {
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -3311,6 +3476,16 @@ select:focus-visible {
 
   .calendar-view-summary {
     align-items: center;
+  }
+
+  .calendar-view-summary:has(.calendar-day-view-options) {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .calendar-day-view-options {
+    gap: 6px;
+    font-size: 0.7rem;
   }
 
   .calendar-connection {
