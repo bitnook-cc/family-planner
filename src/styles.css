@@ -888,6 +888,7 @@ select:focus-visible {
 
 .calendar-page {
   --calendar-toolbar-height: 62px;
+  --calendar-viewport-width: 100cqi;
   width: max-content;
   min-width: 100%;
   grid-template-columns: auto;
@@ -1067,6 +1068,11 @@ select:focus-visible {
 }
 
 .calendar-page-heading {
+  position: sticky;
+  z-index: 14;
+  left: 0;
+  width: var(--calendar-viewport-width);
+  max-width: var(--calendar-viewport-width);
   padding: 6px 2px;
 }
 
@@ -1088,9 +1094,9 @@ select:focus-visible {
   top: 0;
   left: 0;
   display: grid;
-  width: 100cqi;
+  width: var(--calendar-viewport-width);
   min-width: 0;
-  max-width: 100cqi;
+  max-width: var(--calendar-viewport-width);
   min-height: var(--calendar-toolbar-height);
   grid-template-columns: max-content max-content;
   align-items: center;
@@ -1154,8 +1160,14 @@ select:focus-visible {
 }
 
 .calendar-view-summary {
+  position: sticky;
+  z-index: 2;
+  left: 0;
+  width: var(--calendar-viewport-width);
+  max-width: var(--calendar-viewport-width);
   padding: 18px 20px;
   border-bottom: 1px solid var(--line);
+  background: var(--surface);
 }
 
 .calendar-view-summary h3 {
@@ -2956,10 +2968,12 @@ select:focus-visible {
     overscroll-behavior: auto;
   }
 
+  .calendar-page {
+    --calendar-viewport-width: calc(100cqi - (2 * var(--page-inline-padding)));
+  }
+
   .calendar-sticky-controls {
     top: auto;
-    width: calc(100cqi - (2 * var(--page-inline-padding)));
-    max-width: calc(100cqi - (2 * var(--page-inline-padding)));
   }
 
   .calendar-sticky-view-header {
