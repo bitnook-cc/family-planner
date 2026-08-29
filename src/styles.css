@@ -159,12 +159,29 @@ select:focus-visible {
 }
 
 .app-shell {
-  min-height: 100dvh;
+  width: 100%;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
 }
 
 .app-main {
-  min-height: 100dvh;
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  flex-direction: column;
   padding-bottom: calc(var(--nav-height) + 18px);
+}
+
+.app-scroll-track {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
 }
 
 .page-content,
@@ -175,6 +192,7 @@ select:focus-visible {
 
 .app-header {
   display: grid;
+  flex: 0 0 auto;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 18px 24px;
   align-items: start;
@@ -307,14 +325,10 @@ select:focus-visible {
 .profile-strip {
   grid-column: 1 / -1;
   display: flex;
+  flex-wrap: wrap;
   gap: 9px;
-  overflow-x: auto;
+  overflow: hidden;
   padding-bottom: 2px;
-  scrollbar-width: none;
-}
-
-.profile-strip::-webkit-scrollbar {
-  display: none;
 }
 
 .profile-chip {
@@ -342,7 +356,14 @@ select:focus-visible {
 }
 
 .page-content {
-  padding: 0 20px 34px;
+  --page-inline-padding: 20px;
+  container-type: inline-size;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--page-inline-padding) 34px;
 }
 
 .primary-navigation {
@@ -365,16 +386,11 @@ select:focus-visible {
 
 .nav-items {
   display: grid;
-  grid-template-columns: repeat(7, minmax(48px, 1fr));
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   height: 100%;
   min-height: var(--nav-height);
   align-items: center;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.nav-items::-webkit-scrollbar {
-  display: none;
+  overflow: hidden;
 }
 
 .nav-link {
@@ -387,9 +403,17 @@ select:focus-visible {
   gap: 5px;
   border-radius: 17px;
   color: #7b8581;
-  font-size: clamp(0.63rem, 2.3vw, 0.76rem);
+  padding-inline: 2px;
+  font-size: clamp(0.5rem, 2vw, 0.76rem);
   font-weight: 650;
   text-decoration: none;
+}
+
+.nav-link span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .nav-link.active {
@@ -828,7 +852,7 @@ select:focus-visible {
   display: grid;
   grid-template-columns: repeat(7, minmax(54px, 1fr));
   gap: 7px;
-  overflow-x: auto;
+  overflow: visible;
   padding-bottom: 3px;
 }
 
@@ -864,6 +888,9 @@ select:focus-visible {
 
 .calendar-page {
   --calendar-toolbar-height: 62px;
+  width: max-content;
+  min-width: 100%;
+  grid-template-columns: auto;
   gap: 14px;
 }
 
@@ -1059,7 +1086,11 @@ select:focus-visible {
   position: sticky;
   z-index: 15;
   top: 0;
+  left: 0;
   display: grid;
+  width: 100cqi;
+  min-width: 0;
+  max-width: 100cqi;
   min-height: var(--calendar-toolbar-height);
   grid-template-columns: max-content max-content;
   align-items: center;
@@ -1165,6 +1196,8 @@ select:focus-visible {
 }
 
 .calendar-view-panel {
+  width: max-content;
+  min-width: 100%;
   overflow: clip;
   border: 1px solid var(--line);
   border-radius: 24px;
@@ -1174,9 +1207,7 @@ select:focus-visible {
 
 .calendar-canvas-scroll,
 .month-calendar-scroll {
-  overflow-x: auto;
-  overflow-y: visible;
-  overscroll-behavior-x: contain;
+  overflow: visible;
 }
 
 .calendar-sticky-view-header {
@@ -1188,11 +1219,7 @@ select:focus-visible {
 }
 
 .calendar-header-scroll {
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  scrollbar-color: #b9c4be transparent;
-  scrollbar-width: thin;
+  overflow: visible;
 }
 
 .calendar-day-canvas {
@@ -2895,13 +2922,58 @@ select:focus-visible {
   font-weight: 700;
 }
 
+@media (max-width: 719px) {
+  .app-main {
+    container-type: inline-size;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .app-scroll-track {
+    width: max-content;
+    height: auto;
+    min-width: 100cqi;
+    min-height: 100%;
+  }
+
+  .app-header {
+    position: sticky;
+    z-index: 1;
+    left: 0;
+    width: 100cqi;
+    max-width: 100cqi;
+    margin-inline: 0;
+  }
+
+  .page-content {
+    container-type: normal;
+    width: max-content;
+    min-width: 100cqi;
+    min-height: auto;
+    flex: 0 0 auto;
+    overflow: visible;
+    margin-inline: 0;
+    overscroll-behavior: auto;
+  }
+
+  .calendar-sticky-controls {
+    top: auto;
+    width: calc(100cqi - (2 * var(--page-inline-padding)));
+    max-width: calc(100cqi - (2 * var(--page-inline-padding)));
+  }
+
+  .calendar-sticky-view-header {
+    top: 0;
+  }
+}
+
 @media (min-width: 720px) {
   .app-header {
     padding: 38px 34px 26px;
   }
 
   .page-content {
-    padding-inline: 30px;
+    --page-inline-padding: 30px;
   }
 
   .dashboard-secondary {
@@ -2962,7 +3034,7 @@ select:focus-visible {
 
   .nav-link {
     width: 100%;
-    min-height: 70px;
+    min-height: clamp(48px, 10vh, 70px);
   }
 
   .app-header {
@@ -2985,16 +3057,16 @@ select:focus-visible {
 
 @media (max-width: 520px) {
   .app-header {
-    grid-template-columns: 1fr;
-    padding: 24px 18px 20px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding: 14px 14px 10px;
   }
 
   .header-status {
-    display: grid;
-    width: 100%;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: stretch;
-    gap: 12px;
+    display: flex;
+    width: auto;
+    align-items: flex-end;
+    gap: 6px;
   }
 
   .weather-pill {
@@ -3012,7 +3084,30 @@ select:focus-visible {
     display: flex;
     align-items: center;
     padding-inline: 3px;
-    font-size: clamp(2rem, 10vw, 2.75rem);
+    font-size: clamp(1.75rem, 9vw, 2.25rem);
+  }
+
+  .homebase-wordmark {
+    margin-bottom: 6px;
+  }
+
+  .homebase-wordmark img {
+    width: 31px;
+    height: 31px;
+  }
+
+  .homebase-wordmark span {
+    font-size: 1.3rem;
+  }
+
+  .header-copy h1,
+  .header-summary {
+    display: none;
+  }
+
+  .header-copy .eyebrow {
+    margin: 0;
+    font-size: 0.64rem;
   }
 
   .account-button span {
@@ -3020,11 +3115,21 @@ select:focus-visible {
   }
 
   .profile-strip {
-    grid-column: 1;
+    grid-column: 1 / -1;
+    gap: 6px;
+  }
+
+  .profile-chip {
+    min-height: 34px;
+    padding: 2px;
+  }
+
+  .profile-chip > span:last-child {
+    display: none;
   }
 
   .page-content {
-    padding-inline: 14px;
+    --page-inline-padding: 14px;
   }
 
   .calendar-page-heading {

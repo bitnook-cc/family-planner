@@ -84,7 +84,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Default to a day view with time on the vertical axis and one event column per household member. Unassigned events appear once in a separate Household column, which is hidden on days without household events.
 - Provide a combined week view with time on the vertical axis and one column per day.
 - Provide a month view with days arranged in a conventional seven-column grid.
-- Let the page own vertical scrolling in every calendar view: calendars expand to their full height, date/view controls and column headings remain sticky, and narrow layouts retain synchronized horizontal scrolling without trapping vertical gestures.
+- Let the main content surface own calendar scrolling in both axes: calendars expand to their full height, fixed navigation never overflows horizontally, and wide calendar content moves as one surface. On mobile, the full top header and calendar controls scroll away vertically while the compact column or weekday header remains sticky.
 - Google Calendar is the source of truth for events; the application keeps a local synchronized projection for fast dashboards and cached viewing.
 - Start background event synchronization as soon as a signed-in household has a selected calendar; synchronization must not depend on opening the dashboard or Calendar tab.
 - Persist the latest event projection on the device, refresh it periodically and when connectivity or focus returns, and use it to power every event view while offline.

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, ReactNode, UIEvent } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import type { PlannerEvent, ProfileId } from "../../data/fixtures";
 import { createGoogleCalendarEvent, setGoogleCalendarEventColour } from "../../integrations/googleCalendar";
@@ -18,24 +18,6 @@ const hourMarkers = Array.from(
   { length: END_HOUR - START_HOUR + 1 },
   (_, index) => START_HOUR + index,
 );
-
-function useSynchronizedHorizontalScroll() {
-  const headerRef = useRef<HTMLDivElement>(null);
-  const bodyRef = useRef<HTMLDivElement>(null);
-
-  const syncScroll = (event: UIEvent<HTMLDivElement>, target: HTMLDivElement | null) => {
-    if (target && target.scrollLeft !== event.currentTarget.scrollLeft) {
-      target.scrollLeft = event.currentTarget.scrollLeft;
-    }
-  };
-
-  return {
-    bodyRef,
-    headerRef,
-    syncBody: (event: UIEvent<HTMLDivElement>) => syncScroll(event, headerRef.current),
-    syncHeader: (event: UIEvent<HTMLDivElement>) => syncScroll(event, bodyRef.current),
-  };
-}
 
 function dateKey(date: Date) {
   const year = date.getFullYear();
@@ -265,7 +247,6 @@ function DayView({ selectedDate, week, events, onSelectEvent }: {
   onSelectEvent?: (event: PlannerEvent) => void;
 }) {
   const { members, byId } = usePlannerProfiles();
-  const { bodyRef, headerRef, syncBody, syncHeader } = useSynchronizedHorizontalScroll();
   const memberIds = members.map((profile) => profile.id);
   const day = week.find((candidate) => candidate.date === selectedDate) ?? week[0];
   const dayEvents = events.filter((event) => event.date === selectedDate);
@@ -293,11 +274,7 @@ function DayView({ selectedDate, week, events, onSelectEvent }: {
           </div>
           <span>{dayEvents.length} {dayEvents.length === 1 ? "event" : "events"}</span>
         </div>
-        <div
-          className="calendar-header-scroll"
-          onScroll={syncHeader}
-          ref={headerRef}
-        >
+        <div className="calendar-header-scroll">
           <div className="calendar-canvas calendar-day-canvas">
             <div className="calendar-canvas-header calendar-day-columns" style={columnStyle}>
               <div aria-hidden="true" />
@@ -311,11 +288,7 @@ function DayView({ selectedDate, week, events, onSelectEvent }: {
           </div>
         </div>
       </div>
-      <div
-        className="calendar-canvas-scroll"
-        onScroll={syncBody}
-        ref={bodyRef}
-      >
+      <div className="calendar-canvas-scroll">
         <div className="calendar-canvas calendar-day-canvas">
           {topEvents.length ? (
             <div className="calendar-all-day-row calendar-day-columns" style={columnStyle}>
@@ -349,7 +322,6 @@ function DayView({ selectedDate, week, events, onSelectEvent }: {
 }
 
 function WeekView({ week, events, onSelectEvent }: { week: ReturnType<typeof weekFor>; events: PlannerEvent[]; onSelectEvent?: (event: PlannerEvent) => void }) {
-  const { bodyRef, headerRef, syncBody, syncHeader } = useSynchronizedHorizontalScroll();
   const weekEvents = events.filter((event) => week.some((day) => day.date === event.date));
   const topEvents = weekEvents
     .filter((event) => event.allDay || isMultiDayEvent(event))
@@ -372,11 +344,7 @@ function WeekView({ week, events, onSelectEvent }: { week: ReturnType<typeof wee
           </div>
           <span>{eventCount} {eventCount === 1 ? "event" : "events"}</span>
         </div>
-        <div
-          className="calendar-header-scroll"
-          onScroll={syncHeader}
-          ref={headerRef}
-        >
+        <div className="calendar-header-scroll">
           <div className="calendar-canvas calendar-week-canvas">
             <div className="calendar-canvas-header calendar-week-columns">
               <div aria-hidden="true" />
@@ -390,11 +358,7 @@ function WeekView({ week, events, onSelectEvent }: { week: ReturnType<typeof wee
           </div>
         </div>
       </div>
-      <div
-        className="calendar-canvas-scroll"
-        onScroll={syncBody}
-        ref={bodyRef}
-      >
+      <div className="calendar-canvas-scroll">
         <div className="calendar-canvas calendar-week-canvas">
           {topEvents.length ? (
             <div className="calendar-all-day-row calendar-week-columns">
@@ -431,7 +395,6 @@ function MonthView({ cursorDate, monthDays, events, onSelectDate }: {
   onSelectDate: (date: string) => void;
 }) {
   const { byId } = usePlannerProfiles();
-  const { bodyRef, headerRef, syncBody, syncHeader } = useSynchronizedHorizontalScroll();
   const today = dateKey(new Date());
   const monthLabel = new Intl.DateTimeFormat("en-AU", { month: "long", year: "numeric" }).format(
     cursorDate,
@@ -447,11 +410,7 @@ function MonthView({ cursorDate, monthDays, events, onSelectDate }: {
               <h3>{monthLabel}</h3>
             </div>
           </div>
-          <div
-            className="calendar-header-scroll"
-            onScroll={syncHeader}
-            ref={headerRef}
-          >
+          <div className="calendar-header-scroll">
             <div className="month-calendar month-calendar-header" role="row">
               {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
                 <div className="month-weekday" key={day} role="columnheader">{day}</div>
@@ -459,11 +418,7 @@ function MonthView({ cursorDate, monthDays, events, onSelectDate }: {
             </div>
           </div>
         </div>
-        <div
-          className="month-calendar-scroll"
-          onScroll={syncBody}
-          ref={bodyRef}
-        >
+        <div className="month-calendar-scroll">
           <div className="month-calendar">
             {monthDays.map((day) => {
             const dayEvents = events

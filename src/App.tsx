@@ -1020,35 +1020,37 @@ export function App() {
     <div className="app-shell">
       <PrimaryNavigation />
       <main className="app-main">
-        <AppHeader />
-        <div className="page-content">
-          <Routes>
-            <Route
-              path="/"
-              element={
-                <TodayPage
-                  checklist={todayChecklist?.items ?? []}
-                  checklistTitle={todayChecklist?.title ?? "Today’s checklist"}
-                  shopping={shopping}
-                  shoppingCanWrite={shoppingCanWrite}
-                  tasks={todayTasks}
-                  toggleChecklist={toggleChecklistItem}
-                  toggleShopping={toggleShopping}
-                  toggleTask={toggleTask}
-                />
-              }
-            />
-            <Route path="/calendar" element={<CalendarPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="/tasks" element={<TasksPage />} />
-            <Route path="/checklists" element={<ChecklistsPage />} />
-            <Route path="/reminders" element={<RemindersPage />} />
-            <Route
-              path="/shopping"
-              element={<ShoppingPage />}
-            />
-            <Route path="*" element={<Navigate replace to="/" />} />
-          </Routes>
+        <div className="app-scroll-track">
+          <AppHeader />
+          <div className="page-content">
+            <Routes>
+              <Route
+                path="/"
+                element={
+                  <TodayPage
+                    checklist={todayChecklist?.items ?? []}
+                    checklistTitle={todayChecklist?.title ?? "Today’s checklist"}
+                    shopping={shopping}
+                    shoppingCanWrite={shoppingCanWrite}
+                    tasks={todayTasks}
+                    toggleChecklist={toggleChecklistItem}
+                    toggleShopping={toggleShopping}
+                    toggleTask={toggleTask}
+                  />
+                }
+              />
+              <Route path="/calendar" element={<CalendarPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="/tasks" element={<TasksPage />} />
+              <Route path="/checklists" element={<ChecklistsPage />} />
+              <Route path="/reminders" element={<RemindersPage />} />
+              <Route
+                path="/shopping"
+                element={<ShoppingPage />}
+              />
+              <Route path="*" element={<Navigate replace to="/" />} />
+            </Routes>
+          </div>
         </div>
       </main>
     </div>

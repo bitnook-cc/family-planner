@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "../auth/AuthContext";
@@ -49,22 +49,16 @@ beforeEach(() => {
 });
 
 describe("CalendarPage", () => {
-  it("keeps the sticky header aligned with horizontal calendar scrolling", () => {
+  it("keeps viewport controls separate from the calendar content", () => {
     const { container } = renderPage();
+    const toolbar = screen.getByRole("toolbar", { name: "Calendar controls" });
     const header = container.querySelector<HTMLElement>(".calendar-header-scroll");
     const body = container.querySelector<HTMLElement>(".calendar-canvas-scroll");
 
-    expect(screen.getByRole("toolbar", { name: "Calendar controls" })).toBeInTheDocument();
+    expect(toolbar).toBeInTheDocument();
+    expect(toolbar.closest(".calendar-view-panel")).toBeNull();
     expect(header).not.toBeNull();
     expect(body).not.toBeNull();
-
-    body!.scrollLeft = 140;
-    fireEvent.scroll(body!);
-    expect(header!.scrollLeft).toBe(140);
-
-    header!.scrollLeft = 45;
-    fireEvent.scroll(header!);
-    expect(body!.scrollLeft).toBe(45);
   });
 
   it("writes a Google event with household profile assignments", async () => {
