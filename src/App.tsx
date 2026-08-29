@@ -47,6 +47,7 @@ import {
   profileOrHousehold,
   usePlannerProfiles,
 } from "./features/household/profilePresentation";
+import { PictureMode } from "./features/photos/PictureMode";
 
 interface NavItem {
   to: string;
@@ -1053,6 +1054,7 @@ export function App() {
           </div>
         </div>
       </main>
+      <PictureMode />
     </div>
   );
 }

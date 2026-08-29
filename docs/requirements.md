@@ -181,7 +181,10 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Dedicated wall route with no browser-oriented navigation chrome.
 - Prevent accidental session logout from the normal wall UI.
 - When enabled, require the device-local settings PIN before opening account or integration settings.
-- Optional photo/clock ambient screen after inactivity.
+- Optional Google Photos picture mode after configurable inactivity, with an immediate return to the dashboard on touch or app resume.
+- Let adults select albums or photo collections in Google Photos and optionally filter this device's rotation to one selected source.
+- Keep picture-mode enablement, idle delay, album filter, and slide timing as device-local preferences.
+- Show a calm, full-screen photo treatment with a prominent clock and date, while allowing due reminder alerts to appear above it.
 - Restore the dashboard immediately on touch or app resume.
 - Display a visible stale/offline indicator without replacing cached information with an error screen.
 
@@ -220,7 +223,6 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Natural-language and voice capture.
 - Recipes, ingredients, and a lightweight pantry/freezer list.
 - Meal planning.
-- Photo-frame mode backed by a private household album.
 - Home Assistant controls and status.
 - Rewards or streaks for children.
 - Native wrappers only if browser/PWA limitations become concrete blockers.

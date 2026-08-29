@@ -8,6 +8,7 @@ import { useAlertSound } from "../reminders/AlertSoundContext";
 import { WeatherSettings } from "../weather/WeatherSettings";
 import { PwaInstallSettings } from "./PwaInstallSettings";
 import { PushNotificationSettings } from "./PushNotificationSettings";
+import { GooglePhotosSettings } from "../photos/GooglePhotosSettings";
 import {
   hasSettingsPin,
   removeSettingsPin,
@@ -160,6 +161,8 @@ function SettingsContent({
       <HouseholdProfilesPanel />
 
       <WeatherSettings />
+
+      <GooglePhotosSettings />
 
       <PwaInstallSettings />
 
