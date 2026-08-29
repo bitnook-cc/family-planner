@@ -1,24 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { initialChecklist, initialTasks } from "../../data/fixtures";
+import { initialRoutineSubtasks, initialTasks } from "../../data/fixtures";
 import {
-  createChecklist as createChecklistRecord,
-  createChecklistItem as createChecklistItemRecord,
   createTask as createTaskRecord,
-  deleteChecklist as deleteChecklistRecord,
-  deleteChecklistItem as deleteChecklistItemRecord,
   deleteTask as deleteTaskRecord,
   getResponsibilitiesSnapshot,
-  setChecklistItemCompleted,
   setTaskCompleted,
-  updateChecklist as updateChecklistRecord,
-  updateChecklistItem as updateChecklistItemRecord,
   updateTask as updateTaskRecord,
 } from "../../integrations/responsibilities";
 import type {
   ResponsibilitiesSnapshot,
+  ResponsibilitySubtask,
   ResponsibilityTask,
-  RoutineChecklist,
   TaskInput,
 } from "../../integrations/responsibilities";
 import { supabase } from "../../integrations/supabase/client";
@@ -28,7 +21,7 @@ import { ResponsibilitiesContext } from "./ResponsibilitiesContext";
 import type { ResponsibilitiesContextValue, ResponsibilitiesState } from "./ResponsibilitiesContext";
 import { isScheduledOn } from "./recurrence";
 
-const cachePrefix = "family-planner:responsibilities:v1:";
+const cachePrefix = "homebase:responsibilities:v2:";
 
 function dateKey(timeZone: string) {
   const parts = new Intl.DateTimeFormat("en-AU", {
@@ -59,30 +52,28 @@ function saveCache(householdId: string, snapshot: ResponsibilitiesSnapshot) {
   }
 }
 
-function rebaseCachedSnapshot(snapshot: ResponsibilitiesSnapshot, today: string) {
+function rebaseCachedSnapshot(snapshot: ResponsibilitiesSnapshot, today: string): ResponsibilitiesSnapshot {
   return {
-    tasks: snapshot.tasks.map((task) => ({
-      ...task,
-      occurrenceDate: task.recurrence === "none" ? task.occurrenceDate : today,
-      completed: task.recurrence !== "none" && task.occurrenceDate !== today ? false : task.completed,
-      scheduledToday: task.recurrence === "none"
-        ? (!task.dueDate || task.dueDate <= today)
-        : isScheduledOn(task.recurrence, task.dueDate ?? task.occurrenceDate, today),
-    })),
-    checklists: snapshot.checklists.map((checklist) => ({
-      ...checklist,
-      scheduledToday: checklist.recurrence === "none"
-        ? checklist.startsOn <= today
-        : isScheduledOn(checklist.recurrence, checklist.startsOn, today),
-      items: checklist.items.map((item) => ({
-        ...item,
-        occurrenceDate: checklist.recurrence === "none" ? item.occurrenceDate : today,
-        completed: checklist.recurrence !== "none" && item.occurrenceDate !== today
+    tasks: snapshot.tasks.map((task) => {
+      const occurrenceChanged = task.recurrence !== "none" && task.occurrenceDate !== today;
+      const subtasks = task.subtasks.map((subtask) => ({
+        ...subtask,
+        occurrenceDate: occurrenceChanged ? today : subtask.occurrenceDate,
+        completed: occurrenceChanged ? false : subtask.completed,
+      }));
+      return {
+        ...task,
+        occurrenceDate: occurrenceChanged ? today : task.occurrenceDate,
+        completed: occurrenceChanged
           ? false
-          : item.completed,
-      })),
-    })),
-  } satisfies ResponsibilitiesSnapshot;
+          : subtasks.length > 0 ? subtasks.every((subtask) => subtask.completed) : task.completed,
+        scheduledToday: task.recurrence === "none"
+          ? (!task.dueDate || task.dueDate <= today)
+          : isScheduledOn(task.recurrence, task.dueDate ?? task.occurrenceDate, today),
+        subtasks,
+      };
+    }),
+  };
 }
 
 function demoSnapshot(today: string): ResponsibilitiesSnapshot {
@@ -98,23 +89,90 @@ function demoSnapshot(today: string): ResponsibilitiesSnapshot {
     occurrenceDate: today,
     scheduledToday: true,
     timing: task.timing,
+    subtasks: [],
   }));
-  const checklist: RoutineChecklist = {
+  const schoolMorningSubtasks: ResponsibilitySubtask[] = initialRoutineSubtasks.map((item, position) => ({
+    id: item.id,
+    title: item.title,
+    position,
+    assignmentMode: "explicit",
+    profileIds: item.profiles,
+    effectiveProfileIds: item.profiles,
+    completed: item.completed,
+    occurrenceDate: today,
+  }));
+  tasks.push({
     id: "school-morning",
     title: "School morning",
+    notes: null,
+    dueDate: today,
+    dueTime: null,
     recurrence: "weekdays",
-    startsOn: today,
-    scheduledToday: true,
-    items: initialChecklist.map((item, position) => ({
-      id: item.id,
-      title: item.title,
+    profileIds: [],
+    completed: schoolMorningSubtasks.every((subtask) => subtask.completed),
+    occurrenceDate: today,
+    scheduledToday: isScheduledOn("weekdays", today, today),
+    timing: "Weekdays · Any time",
+    subtasks: schoolMorningSubtasks,
+  });
+  return { tasks };
+}
+
+function createDemoTask(input: TaskInput, today: string, existing?: ResponsibilityTask): ResponsibilityTask {
+  const occurrence = input.recurrence === "none" ? input.dueDate || today : today;
+  const rootProfileIds = input.profileIds;
+  const existingSubtasks = new Map(existing?.subtasks.map((subtask) => [subtask.id, subtask]) ?? []);
+  const subtasks = input.subtasks.map((subtask, position): ResponsibilitySubtask => {
+    const id = subtask.id ?? crypto.randomUUID();
+    const previous = existingSubtasks.get(id);
+    return {
+      id,
+      title: subtask.title,
       position,
-      profileIds: item.profiles,
-      completed: item.completed,
-      occurrenceDate: today,
-    })),
+      assignmentMode: subtask.assignmentMode,
+      profileIds: subtask.assignmentMode === "explicit" ? subtask.profileIds : [],
+      effectiveProfileIds: subtask.assignmentMode === "inherit" ? rootProfileIds : subtask.profileIds,
+      completed: previous?.completed ?? false,
+      occurrenceDate: occurrence,
+    };
+  });
+  return {
+    id: existing?.id ?? crypto.randomUUID(),
+    title: input.title,
+    notes: input.notes ?? null,
+    dueDate: input.dueDate ?? null,
+    dueTime: input.dueTime ?? null,
+    recurrence: input.recurrence,
+    profileIds: rootProfileIds,
+    completed: subtasks.length > 0 ? subtasks.every((subtask) => subtask.completed) : existing?.completed ?? false,
+    occurrenceDate: occurrence,
+    scheduledToday: input.recurrence === "none"
+      ? (!input.dueDate || input.dueDate <= today)
+      : isScheduledOn(input.recurrence, input.dueDate ?? today, today),
+    timing: input.dueTime || "Any time",
+    subtasks,
   };
-  return { tasks, checklists: [checklist] };
+}
+
+function findTask(tasks: ResponsibilityTask[], taskId: string) {
+  for (const root of tasks) {
+    if (root.id === taskId) return { root, targets: root.subtasks.length ? root.subtasks : [root] };
+    const subtask = root.subtasks.find((candidate) => candidate.id === taskId);
+    if (subtask) return { root, targets: [subtask] };
+  }
+  return null;
+}
+
+function setTaskState(tasks: ResponsibilityTask[], targetIds: Set<string>, completed: boolean) {
+  return tasks.map((root) => {
+    if (!root.subtasks.length) {
+      return targetIds.has(root.id) ? { ...root, completed } : root;
+    }
+    const subtasks = root.subtasks.map((subtask) => targetIds.has(subtask.id)
+      ? { ...subtask, completed }
+      : subtask);
+    return { ...root, subtasks, completed: subtasks.every((subtask) => subtask.completed) };
+  });
 }
 
 export function ResponsibilitiesProvider({ children }: { children: ReactNode }) {
@@ -126,13 +184,11 @@ export function ResponsibilitiesProvider({ children }: { children: ReactNode }) 
   const initial = demoSnapshot(today);
   const [state, setState] = useState<ResponsibilitiesState>(demo ? "ready" : "loading");
   const [tasks, setTasks] = useState<ResponsibilityTask[]>(demo ? initial.tasks : []);
-  const [checklists, setChecklists] = useState<RoutineChecklist[]>(demo ? initial.checklists : []);
   const [error, setError] = useState<string | null>(null);
   const loadingRef = useRef(false);
 
   const applySnapshot = useCallback((snapshot: ResponsibilitiesSnapshot) => {
     setTasks(snapshot.tasks);
-    setChecklists(snapshot.checklists);
     setState("ready");
     setError(null);
     if (household) saveCache(household.id, snapshot);
@@ -147,14 +203,12 @@ export function ResponsibilitiesProvider({ children }: { children: ReactNode }) 
     } catch {
       const cached = readCache(household.id);
       if (cached) {
-        const rebased = rebaseCachedSnapshot(cached, today);
-        setTasks(rebased.tasks);
-        setChecklists(rebased.checklists);
+        setTasks(rebaseCachedSnapshot(cached, today).tasks);
         setState("ready");
-        setError("Offline: showing the last cached tasks and checklists.");
+        setError("Offline: showing the last cached tasks.");
       } else {
         setState("error");
-        setError("Tasks and checklists could not be loaded.");
+        setError("Tasks could not be loaded.");
       }
     } finally {
       loadingRef.current = false;
@@ -183,15 +237,7 @@ export function ResponsibilitiesProvider({ children }: { children: ReactNode }) 
       refreshTimer = window.setTimeout(() => void load(false), 120);
     };
     const channel = client.channel(`responsibilities:${household.id}`);
-    for (const table of [
-      "tasks",
-      "task_profile_assignments",
-      "task_completions",
-      "checklists",
-      "checklist_items",
-      "checklist_item_profile_assignments",
-      "checklist_item_completions",
-    ]) {
+    for (const table of ["tasks", "task_profile_assignments", "task_completions"]) {
       channel.on(
         "postgres_changes",
         { event: "*", schema: "public", table, filter: `household_id=eq.${household.id}` },
@@ -213,18 +259,11 @@ export function ResponsibilitiesProvider({ children }: { children: ReactNode }) 
   const value = useMemo<ResponsibilitiesContextValue>(() => ({
     state,
     tasks,
-    checklists,
     error,
     refresh: () => load(true),
-    createTask: async (input: TaskInput) => {
+    createTask: async (input) => {
       if (demo) {
-        setTasks((current) => [...current, {
-          id: crypto.randomUUID(), title: input.title, notes: input.notes ?? null,
-          dueDate: input.dueDate ?? null, dueTime: input.dueTime ?? null,
-          recurrence: input.recurrence, profileIds: input.profileIds, completed: false,
-          occurrenceDate: input.recurrence === "none" ? input.dueDate || today : today,
-          scheduledToday: true, timing: input.dueTime || "Any time",
-        }]);
+        setTasks((current) => [...current, createDemoTask(input, today)]);
         return;
       }
       const scope = requireScope();
@@ -233,10 +272,9 @@ export function ResponsibilitiesProvider({ children }: { children: ReactNode }) 
     },
     updateTask: async (taskId, input) => {
       if (demo) {
-        setTasks((current) => current.map((task) => task.id === taskId ? {
-          ...task, ...input, notes: input.notes ?? null, dueDate: input.dueDate ?? null,
-          dueTime: input.dueTime ?? null, profileIds: input.profileIds,
-        } : task));
+        setTasks((current) => current.map((task) => task.id === taskId
+          ? createDemoTask(input, today, task)
+          : task));
         return;
       }
       const scope = requireScope();
@@ -244,97 +282,35 @@ export function ResponsibilitiesProvider({ children }: { children: ReactNode }) 
       await load(false);
     },
     deleteTask: async (taskId) => {
-      if (demo) { setTasks((current) => current.filter((task) => task.id !== taskId)); return; }
+      if (demo) {
+        setTasks((current) => current.filter((task) => task.id !== taskId));
+        return;
+      }
       const scope = requireScope();
       await deleteTaskRecord(scope.household.id, taskId);
       await load(false);
     },
     toggleTask: async (taskId) => {
-      const task = tasks.find((candidate) => candidate.id === taskId);
-      if (!task) return;
-      setTasks((current) => current.map((item) => item.id === taskId ? { ...item, completed: !item.completed } : item));
+      const match = findTask(tasks, taskId);
+      if (!match) return;
+      const completed = !match.targets.every((target) => target.completed);
+      const targetIds = new Set(match.targets.map((target) => target.id));
+      setTasks((current) => setTaskState(current, targetIds, completed));
       if (demo) return;
       const scope = requireScope();
       try {
-        await setTaskCompleted(scope.household.id, scope.user, task.id, task.occurrenceDate, !task.completed);
+        await Promise.all(match.targets.map((target) => setTaskCompleted(
+          scope.household.id,
+          scope.user,
+          target.id,
+          "occurrenceDate" in target ? target.occurrenceDate : match.root.occurrenceDate,
+          completed,
+        )));
       } finally {
         await load(false);
       }
     },
-    createChecklist: async (input) => {
-      if (demo) {
-        setChecklists((current) => [...current, { id: crypto.randomUUID(), ...input, scheduledToday: true, items: [] }]);
-        return;
-      }
-      const scope = requireScope();
-      await createChecklistRecord(scope.household.id, scope.user, input);
-      await load(false);
-    },
-    updateChecklist: async (checklistId, input) => {
-      if (demo) {
-        setChecklists((current) => current.map((checklist) => checklist.id === checklistId ? { ...checklist, ...input } : checklist));
-        return;
-      }
-      const scope = requireScope();
-      await updateChecklistRecord(scope.household.id, checklistId, input);
-      await load(false);
-    },
-    deleteChecklist: async (checklistId) => {
-      if (demo) { setChecklists((current) => current.filter((item) => item.id !== checklistId)); return; }
-      const scope = requireScope();
-      await deleteChecklistRecord(scope.household.id, checklistId);
-      await load(false);
-    },
-    createChecklistItem: async (checklistId, input) => {
-      if (demo) {
-        setChecklists((current) => current.map((checklist) => checklist.id === checklistId ? {
-          ...checklist,
-          items: [...checklist.items, { id: crypto.randomUUID(), title: input.title, profileIds: input.profileIds, position: checklist.items.length, completed: false, occurrenceDate: today }],
-        } : checklist));
-        return;
-      }
-      const scope = requireScope();
-      const checklist = checklists.find((candidate) => candidate.id === checklistId);
-      await createChecklistItemRecord(scope.household.id, checklistId, checklist?.items.length ?? 0, input);
-      await load(false);
-    },
-    updateChecklistItem: async (itemId, input) => {
-      if (demo) {
-        setChecklists((current) => current.map((checklist) => ({
-          ...checklist,
-          items: checklist.items.map((item) => item.id === itemId ? { ...item, title: input.title, profileIds: input.profileIds } : item),
-        })));
-        return;
-      }
-      const scope = requireScope();
-      await updateChecklistItemRecord(scope.household.id, itemId, input);
-      await load(false);
-    },
-    deleteChecklistItem: async (itemId) => {
-      if (demo) {
-        setChecklists((current) => current.map((checklist) => ({ ...checklist, items: checklist.items.filter((item) => item.id !== itemId) })));
-        return;
-      }
-      const scope = requireScope();
-      await deleteChecklistItemRecord(scope.household.id, itemId);
-      await load(false);
-    },
-    toggleChecklistItem: async (itemId) => {
-      const item = checklists.flatMap((checklist) => checklist.items).find((candidate) => candidate.id === itemId);
-      if (!item) return;
-      setChecklists((current) => current.map((checklist) => ({
-        ...checklist,
-        items: checklist.items.map((candidate) => candidate.id === itemId ? { ...candidate, completed: !candidate.completed } : candidate),
-      })));
-      if (demo) return;
-      const scope = requireScope();
-      try {
-        await setChecklistItemCompleted(scope.household.id, scope.user, item.id, item.occurrenceDate, !item.completed);
-      } finally {
-        await load(false);
-      }
-    },
-  }), [checklists, demo, error, load, requireScope, state, tasks, today]);
+  }), [demo, error, load, requireScope, state, tasks, today]);
 
   return <ResponsibilitiesContext.Provider value={value}>{children}</ResponsibilitiesContext.Provider>;
 }

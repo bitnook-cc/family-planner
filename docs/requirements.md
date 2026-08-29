@@ -2,7 +2,7 @@
 
 ## Vision
 
-Homebase is a calm, shared household dashboard. It combines schedules, responsibilities, checklists, weather, and short practical reminders into a display that answers what is happening, what is next, and what needs attention.
+Homebase is a calm, shared household dashboard. It combines schedules, responsibilities, weather, and short practical reminders into a display that answers what is happening, what is next, and what needs attention.
 
 It is not intended to reproduce every feature of Google Calendar or a general-purpose task manager.
 
@@ -16,7 +16,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Useful at a glance; common questions should not require touch.
 - Large touch targets for quick household interactions.
 - Context changes by time of day without hiding important items.
-- A persistent navigation bar provides focused Calendar, Tasks, Checklists, and other enabled views.
+- A persistent navigation bar provides focused Calendar, Tasks, and other enabled views.
 - Preserve the same information hierarchy and available actions when orientation changes, while allowing components to reflow rather than merely scale down.
 
 ### Phone
@@ -46,7 +46,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 
 1. **Glanceable first.** Show the smallest amount of information needed to act.
 2. **People, not calendars.** Household profiles and their distinct colours organize information from multiple calendar sources.
-3. **One quick capture path.** Adding an event, task, checklist item, or shopping item should start from the same obvious action.
+3. **One quick capture path.** Adding an event, task, subtask, or shopping item should start from the same obvious action.
 4. **Progressive detail.** The wall shows summaries; tapping reveals details; phones and desktop handle complex editing.
 5. **Calm by default.** Avoid dense grids, tiny text, and constant attention-seeking animation.
 6. **Resilient display.** The wall remains useful during a temporary internet outage.
@@ -77,7 +77,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Show a compact preview of tomorrow.
 - Automatically emphasize morning preparation, afternoon pickup/activities, evening responsibilities, or tomorrow preparation based on time of day.
 - Keep the overall layout and navigation stable while emphasis changes, so household members do not have to relearn the screen throughout the day.
-- Allow switching from the adaptive dashboard to focused Calendar, Tasks, and Checklists tabs at any time.
+- Allow switching from the adaptive dashboard to focused Calendar and Tasks tabs at any time.
 
 ### 3. Calendar and events
 
@@ -116,27 +116,22 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 ### 4. Tasks and routines
 
 - Create one-off and recurring tasks.
-- Keep tasks and checklists in Homebase's own database; do not depend on Google Keep.
+- Keep tasks in Homebase's own database; do not depend on Google Keep.
 - Assign a task to zero or more household profiles. An unassigned task belongs to the household.
 - Mark tasks complete from the wall with one tap.
 - Show completion state across devices quickly.
 - Support due date, optional due time, and short notes.
+- Allow a task to contain one ordered level of subtasks. Do not allow subtasks of subtasks.
+- Present a task with subtasks as a checklist; present it as a routine when the parent task recurs. No stored task `kind` is required.
+- Let each subtask inherit the parent assignment, explicitly belong to the household, or override it with one or more profile assignments.
+- Derive parent completion from its subtasks instead of storing a separate parent completion.
+- Give every scheduled occurrence its own subtask completion state. A recurring task always starts clean; incomplete subtasks never carry forward.
+- Retain earlier per-occurrence completion rows so history can be exposed later.
+- Show contextually relevant tasks and routines together on the adaptive dashboard and in the focused Tasks view.
 - For the MVP, support a deliberately simple recurrence set: every day, weekdays, and weekly from the selected start date.
 - Keep recurrence rules structured so selected days, alternating weeks, monthly patterns, intervals, and end dates can be added later without changing task ownership or completion history.
 - Evaluate recurrence in the household timezone.
 - Keep rewards, points, and streaks out of the MVP data model unless the family actually wants them.
-
-### 5. Checklists
-
-- Create reusable named checklists such as Morning, Leaving, School Bag, or Closing the House.
-- A checklist contains ordered items that can be checked independently.
-- Items may be assigned to zero or more profiles.
-- A checklist can run daily, on weekdays, weekly from its selected start date, or as a one-off routine.
-- Support starting a fresh checklist run without losing the template or prior completion history.
-- Every recurring checklist occurrence starts with all items unchecked.
-- Incomplete items never carry into the next occurrence; the previous run is retained in history exactly as it ended.
-- Show the contextually relevant checklist on the adaptive dashboard.
-- Defer rewards and streaks while preserving enough completion history to add them later.
 
 ### 6. Shopping
 
@@ -146,12 +141,12 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Keep the 500 most recently completed unique products on the current device, including name, category, unit, and note. Confirming a matching suggestion immediately adds it with those remembered details.
 - Provide a phone-optimized supermarket view with large completion targets and completed items separated from active items.
 - Propagate additions and completion changes quickly between household devices.
-- Keep shopping items independent from recurring checklist templates and runs.
+- Keep shopping items independent from tasks and routines.
 - Meal planning, recipes, pantry inventory, and automatic ingredient calculation are outside the MVP.
 
 ### 7. Quick capture
 
-- A global add action offers Event, Task, Checklist item, and—if retained as a separate feature—Shopping item.
+- A global add action offers Event, Task, and Shopping item. Subtasks are added while creating or editing their parent task.
 - Remember sensible defaults based on the device and current view.
 - Voice and natural-language parsing are later enhancements; the MVP capture flow must remain fast without them.
 
@@ -214,7 +209,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Household data is isolated at the database-policy level, not only in application code.
 - Calendar OAuth tokens and other integration secrets are never exposed to the browser.
 - The last successfully loaded day view is available offline.
-- Cached calendar, weather, reminder, task, and checklist data remains readable offline; offline editing is not required in the MVP except that acknowledging a sounding reminder must stop it locally and queue the acknowledgement for retry.
+- Cached calendar, weather, reminder, task, and routine data remains readable offline; offline editing is not required in the MVP except that acknowledging a sounding reminder must stop it locally and queue the acknowledgement for retry.
 - Important writes are idempotent and tolerate client retry.
 
 ## Later candidates
@@ -236,8 +231,7 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Calendar-profile mapping / Synchronized event projection
 - Local event profile override
 - Travel-time estimate
-- Task / Task recurrence / Task completion
-- Checklist / Checklist item / Checklist run / Checklist completion
+- Task / Parent task / Subtask / Task recurrence / Task occurrence completion
 - Shopping item
 - Note
 - Weather snapshot

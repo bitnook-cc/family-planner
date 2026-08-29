@@ -36,7 +36,7 @@ export interface TaskItem {
   completed: boolean;
 }
 
-export interface ChecklistItem {
+export interface TaskSubtaskFixture {
   id: string;
   title: string;
   profiles: ProfileId[];
@@ -105,7 +105,7 @@ export const initialTasks: TaskItem[] = [
   },
 ];
 
-export const initialChecklist: ChecklistItem[] = [
+export const initialRoutineSubtasks: TaskSubtaskFixture[] = [
   { id: "bag", title: "School bag", profiles: ["max"], completed: true },
   { id: "lunch", title: "Lunch box", profiles: ["max"], completed: true },
   { id: "bottle", title: "Water bottle", profiles: ["max"], completed: false },

@@ -11,7 +11,7 @@ Build a single TypeScript responsive PWA with a hosted Postgres backend. Start o
 - **React + TypeScript + Vite** for the application shell.
 - **React Router** for wall, phone, calendar, and settings routes.
 - Keep fixed app chrome outside the two-axis main-content scroller. Let wide calendar views overflow that single surface so headers and bodies remain naturally aligned, while horizontally pinning viewport-level page and view summaries. On mobile, use the app surface as the scroller so the full top header can move away and leave the compact calendar header sticky.
-- Treat Calendar as the only horizontally scrollable route. Constrain Home and every other focused view to the visible scrollport, wrapping long account, profile, integration, task, checklist, shopping, and reminder values instead of widening the page.
+- Treat Calendar as the only horizontally scrollable route. Constrain Home and every other focused view to the visible scrollport, wrapping long account, profile, integration, task, routine, shopping, and reminder values instead of widening the page.
 - Reserve shared bottom clearance for the fixed navigation, including device safe-area insets. Put that clearance inside the mobile scroll track so the final content on every route can move fully above the navigation bar.
 - **TanStack Query** for server-state caching, retry, invalidation, and offline-aware network behaviour.
 - **vite-plugin-pwa / Workbox** for the web manifest, installability, application-shell precaching, and runtime caching.
@@ -102,15 +102,17 @@ When the source event is confirmed permanently deleted, delete its local overrid
 
 Google sign-in and Google Calendar authorization should be treated as separate concerns even though both use the same Google identity. Calendar access requires explicit scopes and a server-held refresh token; signing into the application alone must not silently imply calendar access.
 
-## Tasks and checklist boundary
+## Tasks and routines boundary
 
-Tasks, reusable checklist templates, checklist runs, assignments, and completion history belong in the application's Postgres database.
+Task definitions, their ordered subtasks, assignments, and occurrence completion history belong in the application's Postgres database.
 
 Model task recurrence as structured rules rather than pre-creating an unlimited series of task rows. The first implementation supports one-off, daily, weekdays, and weekly rules. Materialize completion rows only when somebody finishes an occurrence, using the household-local date as the occurrence key. This keeps a full completion trail without generating future task rows and leaves room for richer recurrence rules later.
 
-Model recurring checklists as reusable definitions plus per-item, per-occurrence completion rows. Each scheduled household-local date is a clean occurrence: the application reads completion only for that date, so unfinished state is never copied forward. The initial UI supports one-off, daily, weekdays, and weekly schedules and retains earlier completion rows for future history views.
+Use one self-referencing `tasks` table. A row with no parent is a schedulable task definition. A row with `parent_task_id` is an ordered, actionable subtask and cannot itself have children. A root with children is rendered as a checklist; recurrence makes that checklist a routine. This is derived from structure, so the model does not store a redundant task `kind`.
 
-All task, assignment, checklist, item, and completion rows carry `household_id`. Composite foreign keys prevent cross-household assignments, RLS limits reads and writes to members of that household, and Realtime invalidation keeps signed-in devices current. The client caches the latest snapshot for read-only use during short outages; offline edits remain out of scope.
+Subtasks inherit the parent schedule and occurrence date. Their assignment mode is explicitly `inherit`, `household`, or `explicit`, because an empty profile list alone cannot distinguish an intentional household override from inheritance. Only standalone roots and leaf subtasks receive completion rows; compound parent completion is derived from its children. Each recurring household-local date reads a fresh set of completion rows, so unfinished state is never copied forward.
+
+All task, assignment, and completion rows carry `household_id`. Composite foreign keys prevent cross-household parents and assignments, RLS limits reads and writes to members of that household, and Realtime invalidation keeps signed-in devices current. The client caches the latest snapshot for read-only use during short outages; offline edits remain out of scope.
 
 Shopping items use the same household boundary. Each row stores its optional quantity, unit, category, and note plus completion metadata. Household members can add, edit, complete, reopen, and remove items; Postgres RLS prevents access outside the active household, and Realtime refreshes other signed-in devices. The most recent shopping snapshot is cached in IndexedDB for read-only offline viewing, while writes are disabled until connectivity returns.
 
@@ -136,7 +138,7 @@ Weather follows the same cached-read principle. A Supabase Edge Function is the 
 
 - Precache the application shell and fonts/icons required by the wall.
 - When offline, show cached data with its last-updated time.
-- Persist the most recent dashboard, events, weather, reminders, tasks, checklists, and shopping list in durable browser storage.
+- Persist the most recent dashboard, events, weather, reminders, tasks, routines, and shopping list in durable browser storage.
 - Disable writes while offline; never imply a write was saved when it was not.
 
 ### Later, if required
@@ -175,7 +177,7 @@ VAPID credentials and the Cron job are deployment configuration, so a new enviro
 family-planner/
   src/
     app/              routing, providers, application shell
-    features/         calendar, dashboard, tasks, checklists, shopping, weather, reminders
+    features/         calendar, dashboard, tasks, shopping, weather, reminders
     domain/           framework-light domain types and rules
     components/       shared UI primitives
     integrations/     client-side integration adapters

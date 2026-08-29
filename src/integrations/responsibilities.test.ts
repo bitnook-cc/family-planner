@@ -22,6 +22,13 @@ const input = {
   dueTime: "18:00",
   recurrence: "weekly" as const,
   profileIds: ["profile-1"],
+  subtasks: [
+    {
+      title: "Put bin by the kerb",
+      assignmentMode: "inherit" as const,
+      profileIds: [],
+    },
+  ],
 };
 
 describe("task writes", () => {
@@ -41,6 +48,14 @@ describe("task writes", () => {
       task_due_time: "18:00",
       task_recurrence: "weekly",
       assigned_profile_ids: ["profile-1"],
+      task_subtasks: [
+        {
+          title: "Put bin by the kerb",
+          position: 0,
+          assignmentMode: "inherit",
+          profileIds: [],
+        },
+      ],
     });
     expect(integrationMocks.dispatchPushNotifications).toHaveBeenCalledWith("household-1");
   });
@@ -57,6 +72,14 @@ describe("task writes", () => {
       task_due_time: "18:00",
       task_recurrence: "weekly",
       assigned_profile_ids: ["profile-1"],
+      task_subtasks: [
+        {
+          title: "Put bin by the kerb",
+          position: 0,
+          assignmentMode: "inherit",
+          profileIds: [],
+        },
+      ],
     });
   });
 });

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -123,19 +123,16 @@ describe("Homebase", () => {
     expect(screen.getByRole("checkbox", { name: "Complete: Feed the cat" })).toBeInTheDocument();
   });
 
-  it("creates a recurring checklist and completes a new item", async () => {
+  it("creates a recurring task with a subtask and completes it", async () => {
     const user = userEvent.setup();
-    renderApp("/checklists");
+    renderApp("/tasks");
 
-    await user.click(screen.getByRole("button", { name: "Add checklist" }));
-    await user.type(screen.getByRole("textbox", { name: "Name" }), "Bedtime");
-    await user.click(screen.getByRole("button", { name: "Save checklist" }));
-
-    const bedtimeSection = screen.getByRole("heading", { name: "Bedtime" }).closest("section");
-    expect(bedtimeSection).not.toBeNull();
-    await user.click(within(bedtimeSection!).getByRole("button", { name: "Add item" }));
-    await user.type(screen.getByRole("textbox", { name: "Item" }), "Brush teeth");
-    await user.click(screen.getByRole("button", { name: "Save item" }));
+    await user.click(screen.getByRole("button", { name: "Add task" }));
+    await user.type(screen.getByRole("textbox", { name: "Title" }), "Bedtime");
+    await user.selectOptions(screen.getByRole("combobox", { name: "Repeats" }), "daily");
+    await user.click(screen.getByRole("button", { name: "Add subtask" }));
+    await user.type(screen.getByRole("textbox", { name: "Subtask 1" }), "Brush teeth");
+    await user.click(screen.getByRole("button", { name: "Save task" }));
 
     expect(screen.getByRole("heading", { name: "Bedtime" })).toBeInTheDocument();
     const checkbox = screen.getByRole("checkbox", { name: "Complete: Brush teeth" });
