@@ -848,24 +848,43 @@ select:focus-visible {
   padding: clamp(20px, 4vw, 30px);
 }
 
+.day-picker-scroll {
+  position: sticky;
+  z-index: 13;
+  left: 0;
+  width: min(var(--calendar-viewport-width), 520px);
+  max-width: var(--calendar-viewport-width);
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 2px 2px 7px;
+  overscroll-behavior-inline: contain;
+  scrollbar-color: rgba(47, 95, 86, 0.38) transparent;
+  scrollbar-width: thin;
+}
+
+.day-picker-scroll:focus-visible {
+  outline: 3px solid #5a9689;
+  outline-offset: 3px;
+}
+
 .week-strip {
   display: grid;
-  grid-template-columns: repeat(7, minmax(54px, 1fr));
-  gap: 7px;
-  overflow: visible;
-  padding-bottom: 3px;
+  width: max-content;
+  min-width: 100%;
+  grid-template-columns: repeat(7, minmax(50px, 1fr));
+  gap: 6px;
 }
 
 .week-strip button {
   display: flex;
-  min-width: 54px;
-  min-height: 70px;
+  min-width: 50px;
+  min-height: 62px;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 5px;
   border: 1px solid var(--line);
-  border-radius: 17px;
+  border-radius: 15px;
   background: var(--surface);
   color: var(--muted);
   cursor: pointer;
@@ -873,7 +892,7 @@ select:focus-visible {
 
 .week-strip button strong {
   color: var(--ink);
-  font-size: 1.12rem;
+  font-size: 1rem;
 }
 
 .week-strip button.selected {
@@ -1464,8 +1483,8 @@ select:focus-visible {
 
 .month-calendar {
   display: grid;
-  min-width: 700px;
-  grid-template-columns: repeat(7, minmax(100px, 1fr));
+  min-width: 560px;
+  grid-template-columns: repeat(7, minmax(80px, 1fr));
 }
 
 .month-weekday {
@@ -1491,8 +1510,8 @@ select:focus-visible {
   color: var(--ink);
   cursor: pointer;
   font: inherit;
-  min-height: 116px;
-  padding: 8px;
+  min-height: 108px;
+  padding: 7px;
   border-bottom: 1px solid var(--line);
   border-left: 1px solid var(--line);
   background: var(--surface);

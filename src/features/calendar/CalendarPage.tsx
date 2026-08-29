@@ -690,19 +690,21 @@ export function CalendarPage() {
       </div>
 
       {view === "day" ? (
-        <div aria-label="Select day" className="week-strip" role="group">
-          {week.map((day) => (
-            <button
-              aria-pressed={selectedDate === day.date}
-              className={selectedDate === day.date ? "selected" : undefined}
-              key={day.date}
-              onClick={() => setCursorDate(dateFromKey(day.date))}
-              type="button"
-            >
-              <span>{day.day}</span>
-              <strong>{day.number}</strong>
-            </button>
-          ))}
+        <div aria-label="Day picker" className="day-picker-scroll" role="region" tabIndex={0}>
+          <div aria-label="Select day" className="week-strip" role="group">
+            {week.map((day) => (
+              <button
+                aria-pressed={selectedDate === day.date}
+                className={selectedDate === day.date ? "selected" : undefined}
+                key={day.date}
+                onClick={() => setCursorDate(dateFromKey(day.date))}
+                type="button"
+              >
+                <span>{day.day}</span>
+                <strong>{day.number}</strong>
+              </button>
+            ))}
+          </div>
         </div>
       ) : null}
 

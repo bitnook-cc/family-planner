@@ -52,10 +52,12 @@ describe("CalendarPage", () => {
   it("keeps viewport controls separate from the calendar content", () => {
     const { container } = renderPage();
     const toolbar = screen.getByRole("toolbar", { name: "Calendar controls" });
+    const dayPicker = screen.getByRole("region", { name: "Day picker" });
     const header = container.querySelector<HTMLElement>(".calendar-header-scroll");
     const body = container.querySelector<HTMLElement>(".calendar-canvas-scroll");
 
     expect(toolbar).toBeInTheDocument();
+    expect(dayPicker).toContainElement(screen.getByRole("group", { name: "Select day" }));
     expect(toolbar.closest(".calendar-view-panel")).toBeNull();
     expect(header).not.toBeNull();
     expect(body).not.toBeNull();
