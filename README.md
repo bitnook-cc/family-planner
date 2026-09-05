@@ -12,6 +12,7 @@ The application now includes Supabase Google sign-in, one-household-per-account 
 
 ## Planning documents
 
+- [Milestones 1–2 implementation and validation handoff](docs/milestones-1-2.md)
 - [Product requirements](docs/requirements.md)
 - [Technical approach](docs/technical-approach.md)
 - [Google authentication and Calendar setup](docs/google-calendar-setup.md)
