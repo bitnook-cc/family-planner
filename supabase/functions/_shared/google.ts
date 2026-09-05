@@ -23,6 +23,14 @@ export interface GoogleCalendarEntry {
 }
 
 export interface GoogleCalendarEventEntry {
+  etag?: string;
+  description?: string;
+  recurrence?: string[];
+  recurringEventId?: string;
+  originalStartTime?: { date?: string; dateTime?: string; timeZone?: string };
+  attendees?: { email?: string; responseStatus?: string; displayName?: string }[];
+  reminders?: { useDefault?: boolean; overrides?: { method: string; minutes: number }[] };
+  hangoutLink?: string;
   id: string;
   summary?: string;
   status?: "confirmed" | "tentative" | "cancelled";
@@ -34,10 +42,13 @@ export interface GoogleCalendarEventEntry {
 }
 
 export interface GoogleCalendarEventInput {
+  id?: string;
+  description?: string;
+  recurrence?: string[];
   summary: string;
   location?: string;
-  start: { date?: string; dateTime?: string; timeZone?: string };
-  end: { date?: string; dateTime?: string; timeZone?: string };
+  start: { date?: string | null; dateTime?: string | null; timeZone?: string | null };
+  end: { date?: string | null; dateTime?: string | null; timeZone?: string | null };
   extendedProperties?: { shared?: Record<string, string> };
 }
 
@@ -199,8 +210,29 @@ export async function insertGoogleCalendarEvent(
     },
     body: JSON.stringify(event),
   });
+  if (response.status === 409 && event.id) return getGoogleCalendarEvent(accessToken, calendarId, event.id);
   if (!response.ok) throw new Error(`Google Calendar event creation failed (${response.status})`);
   return (await response.json()) as GoogleCalendarEventEntry;
+}
+
+export class CalendarApiError extends Error {
+  constructor(public status: number) { super(`Google Calendar request failed (${status})`); }
+}
+
+export async function getGoogleCalendarEvent(token: string, calendarId: string, eventId: string) {
+  const response = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`, { headers: { Authorization: `Bearer ${token}` } });
+  if (!response.ok) throw new CalendarApiError(response.status);
+  return await response.json() as GoogleCalendarEventEntry;
+}
+
+export async function mutateGoogleCalendarEvent(token: string, calendarId: string, eventId: string, etag: string, patch?: GoogleCalendarEventInput) {
+  const response = await fetch(`https://www.googleapis.com/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}?sendUpdates=all`, {
+    method: patch ? "PATCH" : "DELETE",
+    headers: { Authorization: `Bearer ${token}`, "If-Match": etag, "Content-Type": "application/json" },
+    ...(patch ? { body: JSON.stringify(patch) } : {}),
+  });
+  if (!response.ok) throw new CalendarApiError(response.status);
+  return patch ? await response.json() as GoogleCalendarEventEntry : null;
 }
 
 export function grantedScopes(scope?: string) {

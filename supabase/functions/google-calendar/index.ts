@@ -1,10 +1,9 @@
 import { decryptSecret, encryptSecret, hashState, randomState } from "../_shared/crypto.ts";
 import {
+  CalendarApiError,
   createGoogleCalendar,
   googleAuthorizationUrl,
-  insertGoogleCalendarEvent,
   listGoogleCalendars,
-  listGoogleCalendarEvents,
   refreshGoogleAccessToken,
 } from "../_shared/google.ts";
 import {
@@ -15,8 +14,12 @@ import {
 } from "../_shared/http.ts";
 import { adminClient, authenticatedUser } from "../_shared/supabase.ts";
 
+import { handleSourceRequest } from "./sources.ts";
+import type { SourceRequest } from "./sources.ts";
+
 interface ConnectionRecord {
   id: string;
+  user_id: string;
   provider_email: string;
   access_token_ciphertext: string;
   access_token_iv: string;
@@ -30,20 +33,8 @@ interface HouseholdRecord {
   households: { timezone: string } | { timezone: string }[];
 }
 
-interface CalendarRequest {
-  action?: "connect" | "disconnect" | "list" | "setDefault" | "create" | "events" | "createEvent" | "setEventColour";
+interface CalendarRequest extends SourceRequest {
   householdId?: string;
-  calendarId?: string;
-  summary?: string;
-  location?: string;
-  profileIds?: unknown;
-  allDay?: boolean;
-  start?: string;
-  end?: string;
-  timeMin?: string;
-  timeMax?: string;
-  eventId?: string;
-  colour?: string | null;
 }
 
 async function activeAccessToken(connection: ConnectionRecord) {
@@ -89,7 +80,7 @@ async function connectionById(connectionId: string) {
   const { data, error } = await adminClient()
     .from("google_calendar_connections")
     .select(
-      "id, provider_email, access_token_ciphertext, access_token_iv, refresh_token_ciphertext, refresh_token_iv, access_token_expires_at",
+      "id, user_id, provider_email, access_token_ciphertext, access_token_iv, refresh_token_ciphertext, refresh_token_iv, access_token_expires_at",
     )
     .eq("id", connectionId)
     .maybeSingle<ConnectionRecord>();
@@ -101,7 +92,7 @@ async function userConnection(userId: string) {
   const { data, error } = await adminClient()
     .from("google_calendar_connections")
     .select(
-      "id, provider_email, access_token_ciphertext, access_token_iv, refresh_token_ciphertext, refresh_token_iv, access_token_expires_at",
+      "id, user_id, provider_email, access_token_ciphertext, access_token_iv, refresh_token_ciphertext, refresh_token_iv, access_token_expires_at",
     )
     .eq("user_id", userId)
     .maybeSingle<ConnectionRecord>();
@@ -126,46 +117,16 @@ function normalizedCalendars(calendars: Awaited<ReturnType<typeof listGoogleCale
   }));
 }
 
-async function householdSettings(householdId: string) {
-  const { data, error } = await adminClient()
-    .from("household_calendar_settings")
-    .select("connection_id, default_calendar_id")
-    .eq("household_id", householdId)
-    .maybeSingle<{ connection_id: string; default_calendar_id: string }>();
-  if (error) throw error;
-  return data;
-}
-
-async function householdCalendarContext(userId: string, householdId?: string) {
-  const household = await userHousehold(userId, householdId);
-  const settings = await householdSettings(household.id);
-  if (!settings) return null;
-  const connection = await connectionById(settings.connection_id);
-  if (!connection) return null;
-  return {
-    household,
-    settings,
-    connection,
-    accessToken: await activeAccessToken(connection),
-  };
-}
-
 async function saveDefaultCalendar(
   householdId: string,
   connectionId: string,
   userId: string,
-  calendarId: string,
+  calendar: { id: string; summary: string; accessRole: string },
 ) {
-  const { error } = await adminClient().from("household_calendar_settings").upsert(
-    {
-      household_id: householdId,
-      connection_id: connectionId,
-      default_calendar_id: calendarId,
-      configured_by: userId,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: "household_id" },
-  );
+  const { error } = await adminClient().rpc("set_household_default_calendar", {
+    target_household: householdId, target_connection: connectionId, target_user: userId,
+    target_calendar: calendar.id, calendar_summary: calendar.summary, calendar_role: calendar.accessRole,
+  });
   if (error) throw error;
 }
 
@@ -198,6 +159,21 @@ Deno.serve(async (request) => {
   try {
     const household = await userHousehold(user.id, body?.householdId);
 
+    const handled = await handleSourceRequest(request, body ?? {}, household, user.id, {
+      ownConnection: () => userConnection(user.id),
+      token: async (id) => {
+        const connection = await connectionById(id);
+        if (!connection) throw new Error("Connection unavailable");
+        const { data: member, error } = await adminClient().from("household_members")
+          .select("user_id").eq("household_id", household.id).eq("user_id", connection.user_id)
+          .in("role", ["owner", "adult"]).maybeSingle();
+        if (error || !member) throw new Error("The calendar owner is no longer in this household.");
+        return activeAccessToken(connection);
+      },
+      profiles: (values) => validProfileIds(household.id, values),
+    });
+    if (handled) return handled;
+
     if (body?.action === "connect") {
       const state = randomState();
       const { error } = await adminClient().from("google_oauth_states").insert({
@@ -211,46 +187,6 @@ Deno.serve(async (request) => {
       return json(request, { authorizationUrl: googleAuthorizationUrl(state) });
     }
 
-    if (body?.action === "disconnect") {
-      const admin = adminClient();
-      const { error: settingsError } = await admin
-        .from("household_calendar_settings")
-        .delete()
-        .eq("household_id", household.id);
-      if (settingsError) throw settingsError;
-
-      const { error: connectionError } = await admin
-        .from("google_calendar_connections")
-        .delete()
-        .eq("user_id", user.id);
-      if (connectionError) throw connectionError;
-
-      const { error: stateError } = await admin
-        .from("google_oauth_states")
-        .delete()
-        .eq("user_id", user.id);
-      if (stateError) throw stateError;
-
-      return json(request, { connected: false, calendars: [] });
-    }
-
-    if (body?.action === "list") {
-      const settings = await householdSettings(household.id);
-      const personalConnection = await userConnection(user.id);
-      const connection = personalConnection ?? (settings
-        ? await connectionById(settings.connection_id)
-        : null);
-      const context = await connectionContext(connection);
-      if (!context) return json(request, { connected: false, calendars: [] });
-      return json(request, {
-        connected: true,
-        canManageCalendars: Boolean(personalConnection),
-        email: context.connection.provider_email,
-        calendars: normalizedCalendars(context.calendars),
-        defaultCalendarId: settings?.default_calendar_id,
-      });
-    }
-
     if (body?.action === "setDefault") {
       if (!body.calendarId) return json(request, { error: "Calendar is required" }, 400);
       const context = await connectionContext(await userConnection(user.id));
@@ -259,7 +195,7 @@ Deno.serve(async (request) => {
       if (!selected || !["writer", "owner"].includes(selected.accessRole)) {
         return json(request, { error: "Calendar is not writable" }, 400);
       }
-      await saveDefaultCalendar(household.id, context.connection.id, user.id, selected.id);
+      await saveDefaultCalendar(household.id, context.connection.id, user.id, selected);
       return json(request, {
         connected: true,
         canManageCalendars: true,
@@ -277,7 +213,7 @@ Deno.serve(async (request) => {
       const context = await connectionContext(await userConnection(user.id));
       if (!context) return json(request, { error: "Calendar is not connected" }, 409);
       const created = await createGoogleCalendar(context.accessToken, summary, household.timezone);
-      await saveDefaultCalendar(household.id, context.connection.id, user.id, created.id);
+      await saveDefaultCalendar(household.id, context.connection.id, user.id, { ...created, accessRole: "owner" });
       const calendars = [
         ...context.calendars,
         { id: created.id, summary: created.summary, accessRole: "owner" as const, primary: false },
@@ -291,125 +227,9 @@ Deno.serve(async (request) => {
       });
     }
 
-    if (body?.action === "events") {
-      const timeMin = body.timeMin ? new Date(body.timeMin) : null;
-      const timeMax = body.timeMax ? new Date(body.timeMax) : null;
-      if (
-        !timeMin ||
-        !timeMax ||
-        Number.isNaN(timeMin.getTime()) ||
-        Number.isNaN(timeMax.getTime()) ||
-        timeMax <= timeMin ||
-        timeMax.getTime() - timeMin.getTime() > 93 * 24 * 60 * 60 * 1000
-      ) {
-        return json(request, { error: "A valid event range of 93 days or less is required" }, 400);
-      }
-      const context = await householdCalendarContext(user.id, household.id);
-      if (!context) return json(request, { error: "Household calendar is not configured" }, 409);
-      const events = await listGoogleCalendarEvents(
-        context.accessToken,
-        context.settings.default_calendar_id,
-        timeMin.toISOString(),
-        timeMax.toISOString(),
-        context.household.timezone,
-      );
-      let overrides: { event_id: string; colour: string }[] = [];
-      if (events.length) {
-        const result = await adminClient()
-          .from("event_colour_overrides")
-          .select("event_id, colour")
-          .eq("household_id", household.id)
-          .eq("calendar_id", context.settings.default_calendar_id)
-          .in("event_id", events.map((event) => event.id));
-        if (result.error) throw result.error;
-        overrides = result.data ?? [];
-      }
-      const colours = new Map(overrides.map((override) => [override.event_id, override.colour]));
-      return json(request, {
-        calendarId: context.settings.default_calendar_id,
-        timeZone: context.household.timezone,
-        events: events.map((event) => ({ ...event, localColour: colours.get(event.id) })),
-      });
-    }
-
-    if (body?.action === "createEvent") {
-      const summary = body.summary?.trim();
-      const location = body.location?.trim();
-      const start = body.start?.trim();
-      const end = body.end?.trim();
-      const profileIds = await validProfileIds(household.id, body.profileIds);
-      if (!summary || summary.length > 200 || !start || !end || profileIds === null) {
-        return json(request, { error: "Event details are invalid" }, 400);
-      }
-
-      const allDay = body.allDay === true;
-      const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-      if (
-        (allDay && (!datePattern.test(start) || !datePattern.test(end) || end <= start)) ||
-        (!allDay &&
-          (Number.isNaN(new Date(start).getTime()) ||
-            Number.isNaN(new Date(end).getTime()) ||
-            new Date(end) <= new Date(start)))
-      ) {
-        return json(request, { error: "Event dates are invalid" }, 400);
-      }
-
-      const context = await householdCalendarContext(user.id, household.id);
-      if (!context) return json(request, { error: "Household calendar is not configured" }, 409);
-      const event = await insertGoogleCalendarEvent(
-        context.accessToken,
-        context.settings.default_calendar_id,
-        {
-          summary,
-          ...(location ? { location } : {}),
-          start: allDay
-            ? { date: start }
-            : { dateTime: start, timeZone: context.household.timezone },
-          end: allDay
-            ? { date: end }
-            : { dateTime: end, timeZone: context.household.timezone },
-          extendedProperties: {
-            shared: { familyPlannerProfileIds: JSON.stringify(profileIds) },
-          },
-        },
-      );
-      return json(request, { event });
-    }
-
-    if (body?.action === "setEventColour") {
-      const eventId = body.eventId?.trim();
-      const colour = body.colour?.trim() || null;
-      if (!eventId || (colour && !/^#[0-9a-fA-F]{6}$/.test(colour))) {
-        return json(request, { error: "Event colour is invalid" }, 400);
-      }
-      const context = await householdCalendarContext(user.id, household.id);
-      if (!context) return json(request, { error: "Household calendar is not configured" }, 409);
-      const query = adminClient().from("event_colour_overrides");
-      if (colour) {
-        const { error } = await query.upsert(
-          {
-            household_id: household.id,
-            calendar_id: context.settings.default_calendar_id,
-            event_id: eventId,
-            colour,
-            updated_by: user.id,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "household_id,calendar_id,event_id" },
-        );
-        if (error) throw error;
-      } else {
-        const { error } = await query.delete()
-          .eq("household_id", household.id)
-          .eq("calendar_id", context.settings.default_calendar_id)
-          .eq("event_id", eventId);
-        if (error) throw error;
-      }
-      return json(request, { saved: true });
-    }
-
     return json(request, { error: "Unknown action" }, 400);
   } catch (error) {
+    if (error instanceof CalendarApiError) return json(request, { error: error.status === 412 ? "This event changed in Google Calendar. Reload it before saving." : "Google Calendar could not complete this request." }, error.status);
     console.error(error instanceof Error ? error.message : "Calendar function failed");
     return json(request, { error: "Calendar service unavailable" }, 502);
   }

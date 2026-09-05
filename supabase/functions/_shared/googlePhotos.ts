@@ -107,6 +107,10 @@ export async function googlePhotosAccountEmail(accessToken: string) {
   return profile.email;
 }
 
+export class AmbientApiError extends Error {
+  constructor(public status: number) { super(`Google Photos Ambient API failed (${status})`); }
+}
+
 async function ambientRequest<T>(accessToken: string, path: string, init?: RequestInit) {
   const response = await fetch(`https://photosambient.googleapis.com/v1${path}`, {
     ...init,
@@ -117,8 +121,7 @@ async function ambientRequest<T>(accessToken: string, path: string, init?: Reque
     },
   });
   if (!response.ok) {
-    const detail = await response.text().catch(() => "");
-    throw new Error(`Google Photos Ambient API failed (${response.status}): ${detail.slice(0, 300)}`);
+    throw new AmbientApiError(response.status);
   }
   return (await response.json()) as T;
 }
@@ -142,6 +145,17 @@ export function getAmbientDevice(accessToken: string, deviceId: string) {
   );
 }
 
+export async function recoverAmbientDevice(accessToken: string, requestId: string, displayName: string) {
+  try { return await createAmbientDevice(accessToken, requestId, displayName); }
+  catch (error) {
+    if (!(error instanceof AmbientApiError) || error.status !== 409) throw error;
+    // Google documents requestId deletion for an orphan whose create response was lost.
+    // This is only the unsaved device belonging to this authorization attempt.
+    await deleteAmbientDevice(accessToken, requestId);
+    return createAmbientDevice(accessToken, requestId, displayName);
+  }
+}
+
 export async function deleteAmbientDevice(accessToken: string, deviceId: string) {
   const response = await fetch(
     `https://photosambient.googleapis.com/v1/devices/${encodeURIComponent(deviceId)}`,
@@ -156,14 +170,16 @@ export function listAmbientMediaItems(
   accessToken: string,
   deviceId: string,
   mediaSourceId?: string,
+  pageToken?: string,
 ) {
   const url = new URL("https://photosambient.googleapis.com/v1/mediaItems");
   url.searchParams.set("deviceId", deviceId);
   url.searchParams.set("pageSize", "100");
   if (mediaSourceId) url.searchParams.set("mediaSourceId", mediaSourceId);
+  if (pageToken) url.searchParams.set("pageToken", pageToken);
   return ambientRequest<{ mediaItems?: AmbientMediaItem[]; nextPageToken?: string }>(
     accessToken,
-    `${url.pathname}${url.search}`,
+    `/mediaItems${url.search}`,
   );
 }
 

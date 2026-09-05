@@ -97,6 +97,9 @@ async function finishOutbox(
 }
 
 async function deliver(record: OutboxRecord) {
+  const { data: current, error: currentError } = await adminClient().rpc("push_message_is_current", { message_id: record.id });
+  if (currentError) throw currentError;
+  if (!current) { await finishOutbox(record, "discarded", "Task no longer needs this notification"); return { sent: 0, discarded: 1, retried: 0 }; }
   const column = pushPreferenceColumn(record.kind);
   const { data, error } = await adminClient().from("push_subscriptions")
     .select("id, endpoint, p256dh_key, auth_key, failure_count")
@@ -105,7 +108,11 @@ async function deliver(record: OutboxRecord) {
     .eq("enabled", true)
     .eq(column, true);
   if (error) throw error;
-  const subscriptions = (data ?? []) as SubscriptionRecord[];
+  const { data: receipts, error: receiptError } = await adminClient().from("push_delivery_receipts").select("subscription_id").eq("outbox_id", record.id);
+  if (receiptError) throw receiptError;
+  const delivered = new Set((receipts ?? []).map((r) => r.subscription_id));
+  const subscriptions = ((data ?? []) as SubscriptionRecord[]).filter((s) => !delivered.has(s.id));
+  if (!subscriptions.length && delivered.size) { await finishOutbox(record, "sent", null); return { sent: 0, discarded: 0, retried: 0 }; }
   if (!subscriptions.length) {
     await finishOutbox(record, "discarded", "No enabled recipient subscriptions");
     return { sent: 0, discarded: 1, retried: 0 };
@@ -128,6 +135,8 @@ async function deliver(record: OutboxRecord) {
         keys: { p256dh: subscription.p256dh_key, auth: subscription.auth_key },
       }, payload, { TTL: 24 * 60 * 60, urgency: "normal" });
       sent += 1;
+      const { error: receiptError } = await adminClient().from("push_delivery_receipts").upsert({ outbox_id: record.id, subscription_id: subscription.id });
+      if (receiptError) throw receiptError;
       await adminClient().from("push_subscriptions").update({
         failure_count: 0,
         last_success_at: new Date().toISOString(),
