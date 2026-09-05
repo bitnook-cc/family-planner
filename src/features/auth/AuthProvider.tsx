@@ -5,6 +5,7 @@ import { disablePushNotifications } from "../../integrations/pushNotifications";
 import { isSupabaseConfigured, supabase } from "../../integrations/supabase/client";
 import { AuthContext, useAuth } from "./AuthContext";
 import type { AuthContextValue, AuthStatus } from "./AuthContext";
+import { readLocal, writeLocal } from "../../lib/localCache";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>(
@@ -16,20 +17,42 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!supabase) return;
 
     let active = true;
+    if (!navigator.onLine) {
+      const cached = readLocal<User>("homebase:last-user");
+      if (cached) void Promise.resolve().then(() => { if (active) { setUser(cached); setStatus("signedIn"); } });
+    }
     void supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
+      if (!data.session && !navigator.onLine && readLocal<User>("homebase:last-user")) return;
       setUser(data.session?.user ?? null);
       setStatus(data.session ? "signedIn" : "signedOut");
+      if (data.session) writeLocal("homebase:last-user", data.session.user);
+    }).catch(() => {
+      if (!active) return;
+      const cached = readLocal<User>("homebase:last-user");
+      setUser(cached); setStatus(cached ? "signedIn" : "signedOut");
     });
 
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!session && !navigator.onLine && readLocal<User>("homebase:last-user")) return;
       setUser(session?.user ?? null);
       setStatus(session ? "signedIn" : "signedOut");
+      if (session) writeLocal("homebase:last-user", session.user);
     });
+    const validate = () => { void supabase!.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      setUser(data.session?.user ?? null); setStatus(data.session ? "signedIn" : "signedOut");
+      if (!data.session) localStorage.removeItem("homebase:last-user");
+    }).catch(() => {
+      // A connectivity event does not guarantee that the auth service is reachable.
+      // Keep the cached read-only experience until a session can be checked.
+    }); };
+    window.addEventListener("online", validate);
 
     return () => {
       active = false;
       data.subscription.unsubscribe();
+      window.removeEventListener("online", validate);
     };
   }, []);
 
@@ -48,10 +71,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       signOut: async () => {
         if (!supabase) return;
+        localStorage.removeItem("homebase:last-user");
+        localStorage.removeItem("homebase.picture-mode.v1");
         await disablePushNotifications().catch(() => {
           // Signing out must still succeed if the device is offline or push is unavailable.
         });
-        const { error } = await supabase.auth.signOut();
+        const { error } = await supabase.auth.signOut({ scope: "local" });
         if (error) throw error;
       },
     }),

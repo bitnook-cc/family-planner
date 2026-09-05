@@ -49,12 +49,20 @@ export function ShoppingProvider({ children }: { children: ReactNode }) {
   const demo = status === "unconfigured";
   const [state, setState] = useState<ShoppingState>(demo ? "ready" : "loading");
   const [items, setItems] = useState<ShoppingItem[]>(demo ? initialShopping : []);
-  const [history, setHistory] = useState(loadShoppingHistory);
+  const historyScope = household?.id ?? (demo ? "demo" : "signed-out");
+  const [history, setHistory] = useState(() => loadShoppingHistory(historyScope));
+  const [loadedHistoryScope, setLoadedHistoryScope] = useState(historyScope);
   const [error, setError] = useState<string | null>(null);
   const [online, setOnline] = useState(() => navigator.onLine);
   const loadingRef = useRef(false);
 
-  useEffect(() => saveShoppingHistory(history), [history]);
+  useEffect(() => {
+    if (loadedHistoryScope !== historyScope) {
+      void Promise.resolve().then(() => { setHistory(loadShoppingHistory(historyScope)); setLoadedHistoryScope(historyScope); });
+      return;
+    }
+    saveShoppingHistory(history, historyScope);
+  }, [history, historyScope, loadedHistoryScope]);
 
   const applyItems = useCallback((nextItems: ShoppingItem[]) => {
     setItems(nextItems);

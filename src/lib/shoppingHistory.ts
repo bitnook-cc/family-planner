@@ -42,9 +42,9 @@ function cleanItems(items: unknown[]): ShoppingHistoryItem[] {
     .slice(0, SHOPPING_HISTORY_LIMIT);
 }
 
-export function loadShoppingHistory(): ShoppingHistoryItem[] {
+export function loadShoppingHistory(scope = "demo"): ShoppingHistoryItem[] {
   try {
-    const stored = window.localStorage.getItem(SHOPPING_HISTORY_KEY);
+    const stored = window.localStorage.getItem(scope === "demo" ? SHOPPING_HISTORY_KEY : `${SHOPPING_HISTORY_KEY}:${scope}`);
     if (!stored) return [];
     const parsed: unknown = JSON.parse(stored);
     return Array.isArray(parsed) ? cleanItems(parsed) : [];
@@ -53,9 +53,9 @@ export function loadShoppingHistory(): ShoppingHistoryItem[] {
   }
 }
 
-export function saveShoppingHistory(items: ShoppingHistoryItem[]): void {
+export function saveShoppingHistory(items: ShoppingHistoryItem[], scope = "demo"): void {
   try {
-    window.localStorage.setItem(SHOPPING_HISTORY_KEY, JSON.stringify(cleanItems(items)));
+    window.localStorage.setItem(scope === "demo" ? SHOPPING_HISTORY_KEY : `${SHOPPING_HISTORY_KEY}:${scope}`, JSON.stringify(cleanItems(items)));
   } catch {
     // Shopping remains usable when private browsing or device policy blocks storage.
   }

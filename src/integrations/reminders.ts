@@ -18,6 +18,7 @@ export interface HouseholdReminder {
 }
 
 export interface ReminderInput {
+  operationId?: string;
   title: string;
   notes?: string;
   startsOn: string;
@@ -57,25 +58,6 @@ function requireClient() {
 
 function occurrenceDate(reminder: ReminderRow, today: string) {
   return reminder.recurrence === "none" ? reminder.starts_on : today;
-}
-
-async function replaceAssignments(householdId: string, reminderId: string, profileIds: string[]) {
-  const client = requireClient();
-  const { error: deleteError } = await client
-    .from("reminder_profile_assignments")
-    .delete()
-    .eq("household_id", householdId)
-    .eq("reminder_id", reminderId);
-  if (deleteError) throw deleteError;
-  if (!profileIds.length) return;
-  const { error } = await client.from("reminder_profile_assignments").insert(
-    profileIds.map((profileId) => ({
-      household_id: householdId,
-      reminder_id: reminderId,
-      profile_id: profileId,
-    })),
-  );
-  if (error) throw error;
 }
 
 export async function getReminderSnapshot(
@@ -127,39 +109,23 @@ export async function getReminderSnapshot(
   };
 }
 
-export async function createReminder(
-  householdId: string,
-  user: User,
-  input: ReminderInput,
-) {
-  const { data, error } = await requireClient().from("reminders").insert({
-    household_id: householdId,
-    title: input.title.trim(),
-    notes: input.notes?.trim() || null,
-    starts_on: input.startsOn,
-    reminder_time: input.reminderTime,
-    recurrence: input.recurrence,
-    created_by: user.id,
-  }).select("id").single();
-  if (error || !data) throw error ?? new Error("Reminder was not created");
-  await replaceAssignments(householdId, data.id as string, input.profileIds);
+async function saveReminder(householdId: string, reminderId: string | null, input: ReminderInput) {
+  if (!navigator.onLine) throw new Error("Reminder changes need an internet connection.");
+  const { error } = await requireClient().rpc("save_reminder_command", {
+    target_household_id: householdId, target_id: reminderId,
+    operation_id: input.operationId ?? crypto.randomUUID(),
+    reminder_title: input.title.trim(), reminder_notes: input.notes?.trim() || null,
+    reminder_date: input.startsOn, reminder_time: input.reminderTime,
+    reminder_recurrence: input.recurrence, assigned_profile_ids: input.profileIds,
+  });
+  if (error) throw error;
 }
 
-export async function updateReminder(
-  householdId: string,
-  reminderId: string,
-  input: ReminderInput,
-) {
-  const { error } = await requireClient().from("reminders").update({
-    title: input.title.trim(),
-    notes: input.notes?.trim() || null,
-    starts_on: input.startsOn,
-    reminder_time: input.reminderTime,
-    recurrence: input.recurrence,
-    updated_at: new Date().toISOString(),
-  }).eq("household_id", householdId).eq("id", reminderId);
-  if (error) throw error;
-  await replaceAssignments(householdId, reminderId, input.profileIds);
+export async function createReminder(householdId: string, _user: User, input: ReminderInput) {
+  await saveReminder(householdId, null, input);
+}
+export async function updateReminder(householdId: string, reminderId: string, input: ReminderInput) {
+  await saveReminder(householdId, reminderId, input);
 }
 
 export async function deleteReminder(householdId: string, reminderId: string) {

@@ -17,6 +17,8 @@ import type {
 import { profiles as demoProfiles } from "../../data/fixtures";
 import { useAuth } from "../auth/AuthContext";
 import { HouseholdContext } from "./HouseholdContext";
+import { readLocal, writeLocal } from "../../lib/localCache";
+import type { HouseholdSnapshot } from "../../integrations/household";
 import type { HouseholdContextValue, HouseholdState } from "./HouseholdContext";
 
 const demoHousehold: HouseholdRecord = {
@@ -55,7 +57,8 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
     setInvitations(snapshot.invitations);
     setError(null);
     setState("ready");
-  }, []);
+    if (user) writeLocal(`homebase:bootstrap:${user.id}`, snapshot);
+  }, [user]);
 
   const refresh = useCallback(async () => {
     if (!user || status !== "signedIn") return;
@@ -63,6 +66,8 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
     try {
       applySnapshot(await getHouseholdSnapshot(user));
     } catch {
+      const cached = readLocal<HouseholdSnapshot>(`homebase:bootstrap:${user.id}`);
+      if (cached) { applySnapshot(cached); setError("Offline: showing cached household settings."); return; }
       setError("Household information could not be loaded.");
       setState("error");
     }
@@ -71,12 +76,15 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user || status !== "signedIn") return;
     let active = true;
+    const cached = readLocal<HouseholdSnapshot>(`homebase:bootstrap:${user.id}`);
+    void Promise.resolve().then(() => { if (active && cached) applySnapshot(cached); });
     void getHouseholdSnapshot(user)
       .then((snapshot) => {
         if (active) applySnapshot(snapshot);
       })
       .catch(() => {
         if (!active) return;
+        if (cached) { setError("Offline: showing cached household settings."); return; }
         setError("Household information could not be loaded.");
         setState("error");
       });
@@ -84,6 +92,16 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
       active = false;
     };
   }, [applySnapshot, status, user]);
+
+  useEffect(() => {
+    const reload = () => void refresh();
+    window.addEventListener("online", reload);
+    return () => window.removeEventListener("online", reload);
+  }, [refresh]);
+
+  useEffect(() => {
+    if (user && household && state === "ready") writeLocal(`homebase:bootstrap:${user.id}`, { household, profiles, invitations });
+  }, [household, invitations, profiles, state, user]);
 
   const value = useMemo<HouseholdContextValue>(
     () => ({

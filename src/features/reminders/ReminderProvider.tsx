@@ -84,6 +84,7 @@ export function ReminderProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const loadingRef = useRef(false);
   const pendingRef = useRef<PendingAcknowledgement[]>([]);
+  const flushingRef = useRef(false);
 
   useEffect(() => {
     const interval = window.setInterval(() => setClock(new Date()), 30_000);
@@ -103,6 +104,7 @@ export function ReminderProvider({ children }: { children: ReactNode }) {
     loadingRef.current = true;
     if (showLoading) setState("loading");
     try {
+      if (!navigator.onLine) throw new Error("Offline");
       applySnapshot(await getReminderSnapshot(household.id, today));
     } catch {
       const cached = readJson<ReminderSnapshot | null>(`${cachePrefix}${household.id}`, null);
@@ -121,18 +123,17 @@ export function ReminderProvider({ children }: { children: ReactNode }) {
   }, [applySnapshot, household, status, today, user]);
 
   const flushPending = useCallback(async () => {
-    if (!household || !user || !pendingRef.current.length) return;
-    const remaining: PendingAcknowledgement[] = [];
-    for (const item of pendingRef.current) {
+    if (!household || !user || !navigator.onLine || !pendingRef.current.length || flushingRef.current) return;
+    flushingRef.current = true;
+    for (const item of [...pendingRef.current]) {
       try {
         await saveAcknowledgement(household.id, user, item.reminderId, item.occurrenceDate);
-      } catch {
-        remaining.push(item);
-      }
+        pendingRef.current = pendingRef.current.filter((pending) => acknowledgementKey(pending.reminderId, pending.occurrenceDate) !== acknowledgementKey(item.reminderId, item.occurrenceDate));
+      } catch { /* Keep failed and newly queued acknowledgements. */ }
     }
-    pendingRef.current = remaining;
-    writeJson(`${pendingPrefix}${household.id}`, remaining);
-    if (!remaining.length) await load(false);
+    writeJson(`${pendingPrefix}${household.id}`, pendingRef.current);
+    flushingRef.current = false;
+    if (!pendingRef.current.length) await load(false);
   }, [household, load, user]);
 
   useEffect(() => {
@@ -170,9 +171,11 @@ export function ReminderProvider({ children }: { children: ReactNode }) {
     }
     channel.subscribe();
     window.addEventListener("online", flushPending);
+    const retryTimer = window.setInterval(() => { void flushPending(); void load(false); }, 60_000);
     return () => {
       window.clearTimeout(timer);
       window.removeEventListener("online", flushPending);
+      window.clearInterval(retryTimer);
       void client.removeChannel(channel);
     };
   }, [flushPending, household, load, status]);
@@ -226,9 +229,12 @@ export function ReminderProvider({ children }: { children: ReactNode }) {
         setReminders((current) => current.filter((reminder) => reminder.id !== reminderId));
         return;
       }
-      if (!household) throw new Error("Household is unavailable");
-      await deleteReminderRecord(household.id, reminderId);
-      await load(false);
+      try {
+        if (!household) throw new Error("Household is unavailable");
+        if (!navigator.onLine) throw new Error("An internet connection is required.");
+        await deleteReminderRecord(household.id, reminderId);
+        await load(false);
+      } catch { setError("Reminder could not be deleted. Check your connection and try again."); }
     },
     acknowledgeReminder: async (reminderId) => {
       const reminder = reminders.find((candidate) => candidate.id === reminderId);

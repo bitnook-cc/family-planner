@@ -40,7 +40,8 @@ describe("task writes", () => {
   it("creates the task and assignments in one RPC before dispatching push", async () => {
     await createTask("household-1", { id: "user-1" } as User, input);
 
-    expect(integrationMocks.rpc).toHaveBeenCalledWith("create_task_with_assignments", {
+    expect(integrationMocks.rpc).toHaveBeenCalledWith("create_task_command", {
+      operation_id: expect.any(String),
       target_household_id: "household-1",
       task_title: "Put the bins out",
       task_notes: "Before dinner",

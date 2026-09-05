@@ -51,6 +51,7 @@ function ReminderEditor({
 }) {
   const { household } = useHousehold();
   const { createReminder, updateReminder } = useReminders();
+  const [operationId] = useState(() => crypto.randomUUID());
   const today = zonedDateTime(new Date(), household?.timezone ?? "Australia/Sydney").date;
   const [title, setTitle] = useState(reminder?.title ?? "");
   const [notes, setNotes] = useState(reminder?.notes ?? "");
@@ -69,6 +70,7 @@ function ReminderEditor({
     setSaving(true);
     setError(null);
     const input: ReminderInput = {
+      operationId,
       title: title.trim(),
       notes: notes.trim() || undefined,
       startsOn,

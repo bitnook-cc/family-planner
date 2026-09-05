@@ -46,6 +46,7 @@ import {
   usePlannerProfiles,
 } from "./features/household/profilePresentation";
 import { PictureMode } from "./features/photos/PictureMode";
+import { addDateDays, useNow, zonedInstant, zonedParts } from "./lib/time";
 
 interface NavItem {
   to: string;
@@ -132,6 +133,8 @@ function ProfileStrip() {
 }
 
 function AppHeader() {
+  const { household } = useHousehold();
+  const timeZone = household?.timezone ?? "Australia/Sydney";
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -140,15 +143,18 @@ function AppHeader() {
   }, []);
 
   const date = new Intl.DateTimeFormat("en-AU", {
+    timeZone,
     weekday: "long",
     day: "numeric",
     month: "long",
   }).format(now);
   const time = new Intl.DateTimeFormat("en-AU", {
+    timeZone,
     hour: "numeric",
     minute: "2-digit",
   }).format(now);
-  const greeting = now.getHours() < 12 ? "Good morning" : now.getHours() < 18 ? "Good afternoon" : "Good evening";
+  const hour = Number(zonedParts(now, timeZone).time.slice(0, 2));
+  const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   return (
     <header className="app-header">
@@ -368,20 +374,23 @@ function TodayPage({
   shoppingCanWrite: boolean;
 }) {
   const shoppingOpen = shopping.filter((item) => !item.completed).length;
-  const todayStart = new Date();
-  todayStart.setHours(0, 0, 0, 0);
-  const tomorrowStart = new Date(todayStart);
-  tomorrowStart.setDate(tomorrowStart.getDate() + 1);
+  const { household } = useHousehold();
+  const clock = useNow();
+  const timezone = household?.timezone ?? "Australia/Sydney";
+  const { error: taskError } = useResponsibilities();
+  const date = zonedParts(clock, timezone).date;
+  const todayStart = zonedInstant(date, "00:00", timezone);
+  const tomorrowStart = zonedInstant(addDateDays(date, 1), "00:00", timezone);
   const { events, state: calendarState, error: calendarError } = useGoogleCalendarEvents(
     todayStart,
     tomorrowStart,
   );
-  const [now] = useState(() => Date.now());
+  const now = clock.getTime();
   const nextEvent =
     events
       .filter((event) => event.allDay || !event.endDateTime || new Date(event.endDateTime).getTime() > now)
       .sort((left, right) => {
-        if (left.allDay !== right.allDay) return left.allDay ? -1 : 1;
+        if (left.allDay !== right.allDay) return left.allDay ? 1 : -1;
         return (left.startDateTime ?? "").localeCompare(right.startDateTime ?? "");
       })[0] ?? null;
 
@@ -459,7 +468,11 @@ function TodayPage({
             link={{ label: "All tasks", to: "/tasks" }}
           />
           <div className="task-preview-list">
-            {tasks.slice(0, 4).map((task) => task.subtasks.length ? (
+            {taskError ? <p role="status" className="settings-error">{taskError}</p> : null}
+            {[...tasks].filter((task) => !task.completed).sort((a, b) =>
+              (a.dueDate ?? date).localeCompare(b.dueDate ?? date) ||
+              (a.dueTime ?? "23:59").localeCompare(b.dueTime ?? "23:59")
+            ).slice(0, 4).map((task) => task.subtasks.length ? (
               <RoutinePreview key={task.id} onToggle={(id) => void toggleTask(id)} task={task} />
             ) : (
               <TaskRow key={task.id} onToggle={() => void toggleTask(task.id)} task={task} />
@@ -497,9 +510,8 @@ function TodayPage({
   );
 }
 
-function localDateKey() {
-  const now = new Date();
-  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+function localDateKey(timezone: string) {
+  return zonedParts(new Date(), timezone).date;
 }
 
 function ProfileAssignmentChoices({
@@ -542,7 +554,9 @@ interface SubtaskDraft extends SubtaskInput {
 }
 
 function TaskEditor({ task, onClose }: { task?: ResponsibilityTask; onClose: () => void }) {
+  const { household } = useHousehold();
   const { createTask, updateTask } = useResponsibilities();
+  const [operationId] = useState(() => crypto.randomUUID());
   const [title, setTitle] = useState(task?.title ?? "");
   const [notes, setNotes] = useState(task?.notes ?? "");
   const [dueDate, setDueDate] = useState(task?.dueDate ?? "");
@@ -565,6 +579,7 @@ function TaskEditor({ task, onClose }: { task?: ResponsibilityTask; onClose: () 
     setSaving(true);
     setError(null);
     const input: TaskInput = {
+      operationId,
       title: title.trim(),
       notes: notes.trim() || undefined,
       dueDate: dueDate || undefined,
@@ -605,7 +620,7 @@ function TaskEditor({ task, onClose }: { task?: ResponsibilityTask; onClose: () 
             <label><span>Repeats</span><select value={recurrence} onChange={(event) => {
               const next = event.target.value as TaskInput["recurrence"];
               setRecurrence(next);
-              if (next !== "none" && !dueDate) setDueDate(localDateKey());
+              if (next !== "none" && !dueDate) setDueDate(localDateKey(household?.timezone ?? "Australia/Sydney"));
             }}>
               <option value="none">Does not repeat</option>
               <option value="daily">Every day</option>

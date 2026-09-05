@@ -186,6 +186,7 @@ export function ResponsibilitiesProvider({ children }: { children: ReactNode }) 
   const [tasks, setTasks] = useState<ResponsibilityTask[]>(demo ? initial.tasks : []);
   const [error, setError] = useState<string | null>(null);
   const loadingRef = useRef(false);
+  const mutatingRef = useRef(new Set<string>());
 
   const applySnapshot = useCallback((snapshot: ResponsibilitiesSnapshot) => {
     setTasks(snapshot.tasks);
@@ -199,6 +200,7 @@ export function ResponsibilitiesProvider({ children }: { children: ReactNode }) 
     loadingRef.current = true;
     if (showLoading) setState("loading");
     try {
+      if (!navigator.onLine) throw new Error("Offline");
       applySnapshot(await getResponsibilitiesSnapshot(household.id, today));
     } catch {
       const cached = readCache(household.id);
@@ -221,12 +223,21 @@ export function ResponsibilitiesProvider({ children }: { children: ReactNode }) 
   }, [demo, load]);
 
   useEffect(() => {
+    void Promise.resolve().then(() => setToday(dateKey(timezone)));
     const timer = window.setInterval(() => {
       const next = dateKey(timezone);
       setToday((current) => current === next ? current : next);
     }, 60_000);
     return () => window.clearInterval(timer);
   }, [timezone]);
+
+  useEffect(() => {
+    const reload = () => void load(false);
+    window.addEventListener("online", reload);
+    window.addEventListener("focus", reload);
+    const timer = window.setInterval(reload, 60_000);
+    return () => { window.removeEventListener("online", reload); window.removeEventListener("focus", reload); window.clearInterval(timer); };
+  }, [load]);
 
   useEffect(() => {
     const client = supabase;
@@ -253,6 +264,7 @@ export function ResponsibilitiesProvider({ children }: { children: ReactNode }) 
 
   const requireScope = useCallback(() => {
     if (!household || !user) throw new Error("Household is unavailable");
+    if (!navigator.onLine) throw new Error("Task changes need an internet connection.");
     return { household, user };
   }, [household, user]);
 
@@ -286,28 +298,38 @@ export function ResponsibilitiesProvider({ children }: { children: ReactNode }) 
         setTasks((current) => current.filter((task) => task.id !== taskId));
         return;
       }
-      const scope = requireScope();
-      await deleteTaskRecord(scope.household.id, taskId);
-      await load(false);
+      try {
+        const scope = requireScope();
+        await deleteTaskRecord(scope.household.id, taskId);
+        await load(false);
+      } catch { setError("Task could not be deleted. Check your connection and try again."); }
     },
     toggleTask: async (taskId) => {
+      if (!demo && !navigator.onLine) { setError("Offline: task changes need an internet connection."); return; }
       const match = findTask(tasks, taskId);
       if (!match) return;
+      if (match.targets.some((target) => mutatingRef.current.has(target.id))) return;
       const completed = !match.targets.every((target) => target.completed);
       const targetIds = new Set(match.targets.map((target) => target.id));
       setTasks((current) => setTaskState(current, targetIds, completed));
       if (demo) return;
-      const scope = requireScope();
+      for (const id of targetIds) mutatingRef.current.add(id);
       try {
-        await Promise.all(match.targets.map((target) => setTaskCompleted(
+        const scope = requireScope();
+        await setTaskCompleted(
           scope.household.id,
           scope.user,
-          target.id,
-          "occurrenceDate" in target ? target.occurrenceDate : match.root.occurrenceDate,
+          [...targetIds],
+          match.root.occurrenceDate,
           completed,
-        )));
-      } finally {
+        );
         await load(false);
+      } catch {
+        setTasks((current) => match.targets.reduce((restored, target) =>
+          setTaskState(restored, new Set([target.id]), target.completed), current));
+        setError("Completion could not be saved. Please try again.");
+      } finally {
+        for (const id of targetIds) mutatingRef.current.delete(id);
       }
     },
   }), [demo, error, load, requireScope, state, tasks, today]);

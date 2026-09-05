@@ -1,10 +1,12 @@
 import { StrictMode } from "react";
+import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { Analytics } from "@vercel/analytics/react";
 import { registerSW } from "virtual:pwa-register";
 import { App } from "./App";
 import { AuthBoundary, AuthProvider } from "./features/auth/AuthProvider";
+import { useAuth } from "./features/auth/AuthContext";
 import { CalendarSetupBoundary } from "./features/calendar/CalendarSetupBoundary";
 import { CalendarReplicaProvider } from "./features/calendar/CalendarReplicaProvider";
 import { GoogleCalendarProvider } from "./features/calendar/GoogleCalendarProvider";
@@ -20,13 +22,18 @@ import "./styles.css";
 
 registerSW({ immediate: true });
 
+function AccountHousehold({ children }: { children: ReactNode }) {
+  const { user } = useAuth();
+  return <HouseholdProvider key={user?.id ?? "demo"}>{children}</HouseholdProvider>;
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>
       <PwaInstallProvider>
         <AuthProvider>
           <AuthBoundary>
-            <HouseholdProvider>
+            <AccountHousehold>
               <PushDispatchProvider>
                 <ResponsibilitiesProvider>
                   <ShoppingProvider>
@@ -46,7 +53,7 @@ createRoot(document.getElementById("root")!).render(
                   </ShoppingProvider>
                 </ResponsibilitiesProvider>
               </PushDispatchProvider>
-            </HouseholdProvider>
+            </AccountHousehold>
           </AuthBoundary>
         </AuthProvider>
         <Analytics />

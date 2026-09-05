@@ -44,6 +44,7 @@ export interface SubtaskInput {
 }
 
 export interface TaskInput {
+  operationId?: string;
   title: string;
   notes?: string;
   dueDate?: string;
@@ -195,7 +196,8 @@ export async function getResponsibilitiesSnapshot(
 }
 
 export async function createTask(householdId: string, _user: User, input: TaskInput) {
-  const { error } = await requireClient().rpc("create_task_with_assignments", {
+  const { error } = await requireClient().rpc("create_task_command", {
+    operation_id: input.operationId ?? crypto.randomUUID(),
     target_household_id: householdId,
     task_title: input.title.trim(),
     task_notes: input.notes?.trim() ?? "",
@@ -234,17 +236,23 @@ export async function deleteTask(householdId: string, taskId: string) {
 export async function setTaskCompleted(
   householdId: string,
   user: User,
-  taskId: string,
+  taskId: string | string[],
   occurrence: string,
   completed: boolean,
 ) {
   const client = requireClient();
   const query = client.from("task_completions");
+  const rows = (Array.isArray(taskId) ? taskId : [taskId]).map((id) => ({
+    household_id: householdId, task_id: id, occurrence_date: occurrence, completed_by: user.id,
+  }));
+  if (!rows.length) return;
   const { error } = completed
     ? await query.upsert(
-        { household_id: householdId, task_id: taskId, occurrence_date: occurrence, completed_by: user.id },
+        Array.isArray(taskId) ? rows : rows[0],
         { onConflict: "task_id,occurrence_date", ignoreDuplicates: true },
       )
-    : await query.delete().eq("household_id", householdId).eq("task_id", taskId).eq("occurrence_date", occurrence);
+    : Array.isArray(taskId)
+      ? await query.delete().eq("household_id", householdId).in("task_id", taskId).eq("occurrence_date", occurrence)
+      : await query.delete().eq("household_id", householdId).eq("task_id", taskId).eq("occurrence_date", occurrence);
   if (error) throw error;
 }
