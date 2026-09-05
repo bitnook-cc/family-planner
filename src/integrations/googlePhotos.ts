@@ -8,6 +8,7 @@ export interface GooglePhotosMediaSource {
 export interface GooglePhotosStatus {
   configured: boolean;
   connected: boolean;
+  pendingAuthorization?: GooglePhotosAuthorization;
   displayName?: string;
   providerEmail?: string;
   settingsUri?: string;
@@ -39,7 +40,14 @@ async function invokePhotos<T>(action: PhotosAction, input: Record<string, unkno
   const { data, error } = await supabase.functions.invoke<T>("google-photos", {
     body: { action, ...input },
   });
-  if (error) throw error;
+  if (error) {
+    const context = "context" in error ? error.context : null;
+    if (context instanceof Response) {
+      const body = await context.json().catch(() => null) as { error?: string } | null;
+      if (body?.error) throw new Error(body.error);
+    }
+    throw error;
+  }
   if (!data) throw new Error("The Google Photos service returned no data");
   return data;
 }
@@ -65,12 +73,16 @@ export function disconnectGooglePhotos(householdId: string) {
   return invokePhotos<GooglePhotosStatus>("disconnect", { householdId });
 }
 
-export async function listGooglePhotosMedia(householdId: string, mediaSourceId?: string) {
-  const result = await invokePhotos<{ mediaItems: GooglePhotosMediaItem[] }>("mediaItems", {
+export async function listGooglePhotosMediaPage(householdId: string, mediaSourceId?: string, pageToken?: string) {
+  return invokePhotos<{ mediaItems: GooglePhotosMediaItem[]; nextPageToken?: string }>("mediaItems", {
     householdId,
+    pageToken,
     ...(mediaSourceId ? { mediaSourceId } : {}),
   });
-  return result.mediaItems;
+}
+
+export async function listGooglePhotosMedia(householdId: string, mediaSourceId?: string) {
+  return (await listGooglePhotosMediaPage(householdId, mediaSourceId)).mediaItems;
 }
 
 export async function loadGooglePhotosImage(householdId: string, mediaToken: string) {

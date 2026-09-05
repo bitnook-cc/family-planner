@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Images, X } from "lucide-react";
 import {
-  listGooglePhotosMedia,
+  listGooglePhotosMediaPage,
   loadGooglePhotosImage,
 } from "../../integrations/googlePhotos";
 import type { GooglePhotosMediaItem } from "../../integrations/googlePhotos";
@@ -18,6 +18,7 @@ interface MediaCache {
   sourceId: string;
   loadedAt: number;
   items: GooglePhotosMediaItem[];
+  nextPageToken?: string;
 }
 
 function shuffled<T>(items: T[]) {
@@ -29,12 +30,13 @@ function shuffled<T>(items: T[]) {
   return result;
 }
 
-function formattedClock(now: Date) {
-  return new Intl.DateTimeFormat("en-AU", { hour: "numeric", minute: "2-digit" }).format(now);
+function formattedClock(now: Date, timeZone: string) {
+  return new Intl.DateTimeFormat("en-AU", { timeZone, hour: "numeric", minute: "2-digit" }).format(now);
 }
 
-function formattedDate(now: Date) {
+function formattedDate(now: Date, timeZone: string) {
   return new Intl.DateTimeFormat("en-AU", {
+    timeZone,
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -53,10 +55,14 @@ export function PictureMode() {
   const cache = useRef<MediaCache | null>(null);
   const queue = useRef<GooglePhotosMediaItem[]>([]);
   const queueIndex = useRef(0);
+  const pageToken = useRef<string | undefined>(undefined);
   const activeRef = useRef(false);
   const photoUrlRef = useRef<string | null>(null);
+  const generation = useRef(0);
+  const advancing = useRef(false);
 
   const close = useCallback(() => {
+    generation.current += 1;
     activeRef.current = false;
     setActive(false);
     setError(null);
@@ -66,34 +72,46 @@ export function PictureMode() {
   }, []);
 
   const loadNextPhoto = useCallback(async () => {
-    if (!household || queue.current.length === 0) return;
+    if (!household || queue.current.length === 0 || advancing.current || !activeRef.current) return;
+    const requestGeneration = generation.current;
+    advancing.current = true;
+    try {
+    if (queueIndex.current >= queue.current.length) {
+      const page = await listGooglePhotosMediaPage(household.id, settings.mediaSourceId === "all" ? undefined : settings.mediaSourceId, pageToken.current);
+      if (requestGeneration !== generation.current || !activeRef.current) return;
+      pageToken.current = page.nextPageToken;
+      if (page.mediaItems.length) { queue.current = shuffled(page.mediaItems); queueIndex.current = 0; }
+    }
     const item = queue.current[queueIndex.current % queue.current.length];
     queueIndex.current += 1;
     const blob = await loadGooglePhotosImage(household.id, item.mediaToken);
-    if (!activeRef.current) return;
+    if (!activeRef.current || requestGeneration !== generation.current) return;
     const nextUrl = URL.createObjectURL(blob);
     const previous = photoUrlRef.current;
     photoUrlRef.current = nextUrl;
     setPhotoUrl(nextUrl);
     setPhotoKey((value) => value + 1);
     if (previous) window.setTimeout(() => URL.revokeObjectURL(previous), 1_500);
-  }, [household]);
+    } finally { advancing.current = false; }
+  }, [household, settings.mediaSourceId]);
 
   const refreshQueue = useCallback(async (force = false) => {
     if (!household) return;
+    const requestGeneration = generation.current;
     const sourceId = settings.mediaSourceId;
     const cached = cache.current;
-    const items = !force && cached &&
+    const reusable = !force && cached &&
         cached.householdId === household.id &&
         cached.sourceId === sourceId &&
-        Date.now() - cached.loadedAt < 45 * 60_000
-      ? cached.items
-      : await listGooglePhotosMedia(
-          household.id,
-          sourceId === "all" ? undefined : sourceId,
-        );
+        Date.now() - cached.loadedAt < 45 * 60_000;
+    const page = reusable
+      ? { mediaItems: cached.items, nextPageToken: cached.nextPageToken }
+      : await listGooglePhotosMediaPage(household.id, sourceId === "all" ? undefined : sourceId);
+    const items = page.mediaItems;
+    if (requestGeneration !== generation.current) return;
+    pageToken.current = page.nextPageToken;
     if (!items.length) throw new Error("No pictures are available from the selected albums.");
-    cache.current = { householdId: household.id, sourceId, loadedAt: Date.now(), items };
+    cache.current = { householdId: household.id, sourceId, loadedAt: reusable ? cached.loadedAt : Date.now(), items, nextPageToken: page.nextPageToken };
     queue.current = shuffled(items);
     queueIndex.current = 0;
   }, [household, settings.mediaSourceId]);
@@ -188,6 +206,8 @@ export function PictureMode() {
   }, [active]);
 
   useEffect(() => () => {
+    activeRef.current = false;
+    generation.current += 1;
     if (photoUrlRef.current) URL.revokeObjectURL(photoUrlRef.current);
   }, []);
 
@@ -206,8 +226,8 @@ export function PictureMode() {
       ) : null}
       <div className="picture-mode-shade" />
       <div className="picture-mode-clock">
-        <time dateTime={now.toISOString()}>{formattedClock(now)}</time>
-        <span>{formattedDate(now)}</span>
+        <time dateTime={now.toISOString()}>{formattedClock(now, household?.timezone ?? "Australia/Sydney")}</time>
+        <span>{formattedDate(now, household?.timezone ?? "Australia/Sydney")}</span>
       </div>
       <button aria-label="Exit picture mode" className="picture-mode-close" onClick={close} type="button">
         <X size={22} aria-hidden="true" />

@@ -6,6 +6,7 @@ import {
   RefreshCw,
   Unplug,
 } from "lucide-react";
+import { QRCodeSVG } from "qrcode.react";
 import {
   beginGooglePhotosConnection,
   disconnectGooglePhotos,
@@ -56,6 +57,7 @@ export function GooglePhotosSettings() {
     try {
       const next = await getGooglePhotosStatus(household.id);
       setStatus(next);
+      setAuthorization(next.pendingAuthorization ?? null);
       if (
         settings.mediaSourceId !== "all" &&
         !next.mediaSources.some(({ id }) => id === settings.mediaSourceId)
@@ -79,7 +81,10 @@ export function GooglePhotosSettings() {
     let active = true;
     void getGooglePhotosStatus(household.id)
       .then((next) => {
-        if (active) setStatus(next);
+        if (active) {
+          setStatus(next);
+          setAuthorization(next.pendingAuthorization ?? null);
+        }
       })
       .catch(() => {
         if (active) setError("Google Photos status could not be loaded.");
@@ -98,6 +103,7 @@ export function GooglePhotosSettings() {
       try {
         const result = await pollGooglePhotosConnection(household.id, authorization.attemptId);
         if (stopped) return;
+        setError(null);
         if (result.state === "connected") {
           setAuthorization(null);
           setStatus(result);
@@ -112,8 +118,15 @@ export function GooglePhotosSettings() {
           return;
         }
         timer = window.setTimeout(poll, result.intervalSeconds * 1000);
-      } catch {
-        if (!stopped) setError("Google Photos authorization could not be checked.");
+      } catch (caught) {
+        if (stopped) return;
+        if (new Date(authorization.expiresAt).getTime() <= Date.now()) {
+          setAuthorization(null);
+          setError("The connection code expired. Start again for a new code.");
+          return;
+        }
+        setError(`${caught instanceof Error ? caught.message : "Google Photos authorization could not be checked."} Retrying…`);
+        timer = window.setTimeout(poll, authorization.intervalSeconds * 1000);
       }
     };
 
@@ -245,6 +258,32 @@ export function GooglePhotosSettings() {
               </button>
             </div>
           </div>
+
+          {status.settingsUri ? (
+            <div className="photos-settings-fallback">
+              <QRCodeSVG
+                aria-label="QR code for Google Photos album settings"
+                bgColor="#ffffff"
+                fgColor="#17362f"
+                level="M"
+                role="img"
+                size={156}
+                title="Scan to choose Google Photos albums"
+                value={status.settingsUri}
+              />
+              <div>
+                <strong>Choose albums on your phone</strong>
+                <span>
+                  Scan this code if Google Photos did not open automatically, or whenever you
+                  want to change the albums shown by Homebase.
+                </span>
+                <a href={status.settingsUri} rel="noreferrer" target="_blank">
+                  Open on this device
+                  <ExternalLink size={15} aria-hidden="true" />
+                </a>
+              </div>
+            </div>
+          ) : null}
 
           {ready ? (
             <div className="picture-mode-controls">
