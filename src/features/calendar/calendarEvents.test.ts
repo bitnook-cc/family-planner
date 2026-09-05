@@ -2,6 +2,22 @@ import { describe, expect, it } from "vitest";
 import { mapGoogleEvent } from "./calendarEvents";
 
 describe("Google Calendar event mapping", () => {
+  it("keeps source identities and Google version metadata distinct", () => {
+    const event = { id: "same-id", etag: '"version-2"', recurringEventId: "series", start: { dateTime: "2026-09-01T09:00:00+10:00" }, end: { dateTime: "2026-09-01T10:00:00+10:00" } };
+    const [first] = mapGoogleEvent({ ...event, calendarId: "family" }, "Australia/Sydney");
+    const [second] = mapGoogleEvent({ ...event, calendarId: "school" }, "Australia/Sydney");
+    expect(first.id).not.toBe(second.id);
+    expect(first.sourceId).toBe("same-id");
+    expect(first.sourceEvent).toMatchObject({ etag: '"version-2"', recurringEventId: "series", calendarId: "family" });
+  });
+
+  it("uses profile mappings only when no explicit Homebase assignment exists", () => {
+    const event = { id: "mapped", start: { date: "2026-09-01" }, end: { date: "2026-09-02" }, mappedProfileIds: ["anna", "deleted-profile"] };
+    const valid = new Set(["anna"]);
+    expect(mapGoogleEvent(event, "Australia/Sydney", valid)[0].profiles).toEqual(["anna"]);
+    expect(mapGoogleEvent({ ...event, extendedProperties: { shared: { familyPlannerProfileIds: "[]" } } }, "Australia/Sydney", valid)[0].profiles).toEqual([]);
+  });
+
   it("maps a timed event and its shared household profile assignments", () => {
     const events = mapGoogleEvent(
       {

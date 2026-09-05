@@ -680,8 +680,8 @@ select:focus-visible {
 
 .completion-button {
   display: grid;
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   padding: 0;
   place-items: center;
   border: 1.5px solid #b8c1bb;
@@ -2053,6 +2053,52 @@ select:focus-visible {
   min-height: 40px;
 }
 
+.photos-settings-fallback {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  padding: 16px;
+  border: 1px solid #b8d4ca;
+  border-radius: 18px;
+  background: #edf6f2;
+}
+
+.photos-settings-fallback > svg {
+  width: 156px;
+  max-width: 100%;
+  height: auto;
+  padding: 8px;
+  border-radius: 12px;
+  background: white;
+}
+
+.photos-settings-fallback > div {
+  display: grid;
+  justify-items: start;
+  gap: 7px;
+}
+
+.photos-settings-fallback span {
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.photos-settings-fallback a {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 13px;
+  border-radius: 11px;
+  background: var(--brand-dark);
+  color: white;
+  font-weight: 750;
+  text-decoration: none;
+}
+
 .picture-mode-controls {
   display: grid;
   gap: 14px;
@@ -2744,6 +2790,83 @@ select:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.event-dialog-actions {
+  flex-wrap: wrap;
+}
+
+.event-description {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.calendar-sources,
+.calendar-sources form,
+.calendar-sources fieldset,
+.household-preferences form {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+
+.calendar-sources fieldset {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.calendar-sources legend {
+  overflow-wrap: anywhere;
+  font-weight: 700;
+}
+
+.source-profile-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.source-profile-choices label {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 7px;
+}
+
+.calendar-sources form label,
+.household-preferences label {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+}
+
+.calendar-sources select,
+.household-preferences input,
+.household-preferences select,
+.event-dialog textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+}
+
+.calendar-sources form button,
+.household-preferences button {
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 11px;
+  background: var(--brand-dark);
+  color: white;
+  font: inherit;
+  cursor: pointer;
 }
 
 .event-dialog-heading h3 {
@@ -4019,6 +4142,16 @@ select:focus-visible {
 }
 
 @media (max-width: 700px) {
+  .photos-settings-fallback {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .photos-settings-fallback > div {
+    justify-items: center;
+  }
+
   .photos-connection-card {
     align-items: stretch;
     flex-direction: column;

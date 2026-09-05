@@ -18,13 +18,14 @@ export function CalendarConnectionPanel({
   const {
     connection,
     state,
-    error: connectionError,
+    error: providerError,
     connect,
     createCalendar,
     disconnect,
     refresh,
     selectDefault,
   } = useGoogleCalendar();
+  const connectionError = providerError ?? connection?.connectionError;
   const { status: authStatus } = useAuth();
   const [saving, setSaving] = useState(false);
   const [newCalendarName, setNewCalendarName] = useState("");
@@ -74,7 +75,7 @@ export function CalendarConnectionPanel({
           <>
             <strong>
               <CircleCheck size={17} aria-hidden="true" />
-              Connected as {connection.email}
+              {connection.email ? `Connected as ${connection.email}` : "Using household calendar connections"}
             </strong>
             <span>
               {connection.calendars.length} visible calendars · {writableCalendars.length} writable
@@ -155,10 +156,10 @@ export function CalendarConnectionPanel({
         ) : null}
         {confirmingRemoval ? (
           <div className="calendar-removal-confirmation" role="alert">
-            <strong>Remove this calendar from Homebase?</strong>
+            <strong>Disconnect your Google account?</strong>
             <span>
-              This removes the household link, stored credentials owned by this account, and
-              cached events from this device. It does not delete the calendar in Google.
+              This removes your stored credentials and calendars supplied by your connection.
+              Other adults’ connections remain available. No Google calendars are deleted.
             </span>
             <div>
               <button

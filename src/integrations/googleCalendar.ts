@@ -9,6 +9,9 @@ export interface ConnectedCalendar {
 }
 
 export interface GoogleCalendarStatus {
+  replicaKey?: string;
+  connectionError?: string;
+  sources?: (ConnectedCalendar & { profileIds: string[]; ownedConnection: boolean })[];
   connected: boolean;
   canManageCalendars?: boolean;
   email?: string;
@@ -17,6 +20,17 @@ export interface GoogleCalendarStatus {
 }
 
 export interface GoogleCalendarEvent {
+  calendarId?: string;
+  calendarSummary?: string;
+  accessRole?: string;
+  mappedProfileIds?: string[];
+  description?: string;
+  etag?: string;
+  recurrence?: string[];
+  recurringEventId?: string;
+  originalStartTime?: { date?: string; dateTime?: string; timeZone?: string };
+  attendees?: { email?: string; displayName?: string; responseStatus?: string }[];
+  hangoutLink?: string;
   id: string;
   summary?: string;
   location?: string;
@@ -34,6 +48,10 @@ export interface GoogleCalendarEventsResult {
 }
 
 export interface CreateGoogleCalendarEventInput {
+  calendarId?: string;
+  description?: string;
+  recurrence?: string[];
+  operationId?: string;
   summary: string;
   location?: string;
   profileIds: string[];
@@ -52,12 +70,19 @@ type CalendarAction =
   | "createEvent"
   | "setEventColour";
 
-async function invokeCalendar<T>(action: CalendarAction, input: Record<string, unknown>): Promise<T> {
+export async function invokeCalendar<T>(action: CalendarAction | "setSource" | "getEvent" | "updateEvent" | "deleteEvent", input: Record<string, unknown>): Promise<T> {
   if (!supabase) throw new Error("Supabase is not configured");
   const { data, error } = await supabase.functions.invoke<T>("google-calendar", {
     body: { action, ...input },
   });
-  if (error) throw error;
+  if (error) {
+    const context = "context" in error ? error.context : null;
+    if (context instanceof Response) {
+      const result = await context.json().catch(() => null) as { error?: string } | null;
+      if (result?.error) throw new Error(result.error);
+    }
+    throw error;
+  }
   if (!data) throw new Error("The Calendar service returned no data");
   return data;
 }
@@ -98,6 +123,7 @@ export function setGoogleCalendarEventColour(
   householdId: string,
   eventId: string,
   colour: string | null,
+  calendarId?: string,
 ) {
-  return invokeCalendar<{ saved: boolean }>("setEventColour", { householdId, eventId, colour });
+  return invokeCalendar<{ saved: boolean }>("setEventColour", { householdId, eventId, colour, calendarId });
 }

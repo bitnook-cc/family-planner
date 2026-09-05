@@ -9,6 +9,9 @@ import { WeatherSettings } from "../weather/WeatherSettings";
 import { PwaInstallSettings } from "./PwaInstallSettings";
 import { PushNotificationSettings } from "./PushNotificationSettings";
 import { GooglePhotosSettings } from "../photos/GooglePhotosSettings";
+import { CalendarSourcesPanel } from "../calendar/CalendarSourcesPanel";
+import { HouseholdPreferences } from "../household/HouseholdPreferences";
+import { DeviceCacheSettings } from "./DeviceCacheSettings";
 import {
   hasSettingsPin,
   removeSettingsPin,
@@ -156,9 +159,12 @@ function SettingsContent({
           </div>
         </div>
         <CalendarConnectionPanel variant="settings" />
+        <CalendarSourcesPanel />
       </section>
 
       <HouseholdProfilesPanel />
+      <HouseholdPreferences />
+      <DeviceCacheSettings />
 
       <WeatherSettings />
 

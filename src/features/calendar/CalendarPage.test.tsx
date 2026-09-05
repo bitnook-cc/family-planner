@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "../auth/AuthContext";
 import { HouseholdContext } from "../household/HouseholdContext";
 import { CalendarPage } from "./CalendarPage";
+import { zonedParts } from "../../lib/time";
 
 const { calendarEvents, createEvent, refreshEvents } = vi.hoisted(() => ({
   calendarEvents: [] as Array<Record<string, unknown>>,
@@ -90,9 +91,7 @@ describe("CalendarPage", () => {
   it("pins multi-day events to the top of each day and shows their progress", async () => {
     const user = userEvent.setup();
     const today = new Date();
-    const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(
-      today.getDate(),
-    ).padStart(2, "0")}`;
+    const date = zonedParts(today, "Australia/Sydney").date;
     calendarEvents.push(
       {
         id: "ordinary-event",
@@ -123,6 +122,7 @@ describe("CalendarPage", () => {
 
     await user.click(screen.getByRole("button", { name: "Month" }));
     const todayLabel = new Intl.DateTimeFormat("en-AU", {
+      timeZone: "Australia/Sydney",
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -138,9 +138,7 @@ describe("CalendarPage", () => {
   it("renders Household first and can combine every event into that column", async () => {
     const user = userEvent.setup();
     const today = new Date();
-    const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(
-      today.getDate(),
-    ).padStart(2, "0")}`;
+    const date = zonedParts(today, "Australia/Sydney").date;
     calendarEvents.push(
       {
         id: "household-breakfast",
@@ -188,9 +186,7 @@ describe("CalendarPage", () => {
 
   it("omits the Household day column when every event is assigned", () => {
     const today = new Date();
-    const date = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(
-      today.getDate(),
-    ).padStart(2, "0")}`;
+    const date = zonedParts(today, "Australia/Sydney").date;
     calendarEvents.push({
       id: "sam-training",
       sourceId: "sam-training",

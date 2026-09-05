@@ -45,8 +45,8 @@ function currentReplica(
 export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
   const { status } = useAuth();
   const { household } = useHousehold();
-  const { connection } = useGoogleCalendar();
-  const calendarId = connection?.defaultCalendarId ?? null;
+  const { connection, refresh: refreshConnection } = useGoogleCalendar();
+  const calendarId = connection?.defaultCalendarId ? connection.replicaKey ?? connection.defaultCalendarId : null;
   const scopeKey = status === "signedIn" && household && calendarId
     ? `${household.id}:${calendarId}`
     : null;
@@ -96,6 +96,8 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
         );
         if (scopeKeyRef.current !== requestScope) return;
 
+        if (result.calendarId !== calendarId) { await refreshConnection(); return; }
+
         const syncedAt = new Date().toISOString();
         const latest = currentReplica(snapshotRef.current, household.id, calendarId);
         const next: CalendarReplicaSnapshot = {
@@ -137,7 +139,7 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
     } finally {
       inFlightRef.current.delete(requestKey);
     }
-  }, [calendarId, household, remember, scopeKey]);
+  }, [calendarId, household, refreshConnection, remember, scopeKey]);
 
   const ensureRange = useCallback(async (timeMin: string, timeMax: string) => {
     activeRangeRef.current = { timeMin, timeMax };
@@ -220,7 +222,7 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
     const scopedSnapshot = household && calendarId
       ? currentReplica(snapshot, household.id, calendarId)
       : null;
-    const visibleState = scopeKey && !scopedSnapshot && (state === "ready" || state === "offline")
+    const visibleState = scopeKey && !scopedSnapshot && state === "ready"
       ? "loading"
       : state;
     return {

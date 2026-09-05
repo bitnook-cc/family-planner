@@ -29,7 +29,7 @@ function zonedTime(value: string, timeZone: string) {
 
 function eventProfiles(event: GoogleCalendarEvent, validProfileIds?: ReadonlySet<string>): ProfileId[] {
   const encoded = event.extendedProperties?.shared?.familyPlannerProfileIds;
-  if (!encoded) return [];
+  if (!encoded) return (event.mappedProfileIds ?? []).filter((id) => !validProfileIds || validProfileIds.has(id));
 
   try {
     const values = JSON.parse(encoded) as unknown;
@@ -72,6 +72,7 @@ export function mapGoogleEvent(
 ): PlannerEvent[] {
   const title = event.summary?.trim() || "Untitled event";
   const common = {
+    sourceEvent: event,
     title,
     location: event.location,
     profiles: eventProfiles(event, validProfileIds),
@@ -83,7 +84,7 @@ export function mapGoogleEvent(
     const dates = dateRange(event.start.date, event.end.date);
     return dates.map((date, index) => ({
       ...common,
-      id: `${event.id}:${date}`,
+      id: `${event.calendarId ? `${event.calendarId}:` : ""}${event.id}:${date}`,
       sourceId: event.id,
       date,
       start: "All day",
@@ -103,7 +104,7 @@ export function mapGoogleEvent(
   const segments = dates.length ? dates : [startDate];
   return segments.map((date, index) => ({
     ...common,
-    id: segments.length > 1 ? `${event.id}:${date}` : event.id,
+    id: `${event.calendarId ? `${event.calendarId}:` : ""}${segments.length > 1 ? `${event.id}:${date}` : event.id}`,
     sourceId: event.id,
     date,
     start: index === 0 ? zonedTime(startDateTime, timeZone) : "12:00 am",

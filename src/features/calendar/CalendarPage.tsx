@@ -2,12 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import type { PlannerEvent, ProfileId } from "../../data/fixtures";
-import { createGoogleCalendarEvent, setGoogleCalendarEventColour } from "../../integrations/googleCalendar";
+import { invokeCalendar, setGoogleCalendarEventColour } from "../../integrations/googleCalendar";
+import type { GoogleCalendarEvent } from "../../integrations/googleCalendar";
+import { EventEditor } from "./EventEditor";
 import { useAuth } from "../auth/AuthContext";
 import { useHousehold } from "../household/HouseholdContext";
 import { profileOrHousehold, tintForColour, usePlannerProfiles } from "../household/profilePresentation";
-import { GooglePlaceTypeahead } from "../places/GooglePlaceTypeahead";
 import { useGoogleCalendarEvents } from "./calendarEvents";
+import { eventLanes } from "./eventLanes";
+import { useNow, zonedInstant, zonedParts } from "../../lib/time";
 
 type CalendarView = "day" | "week" | "month";
 
@@ -38,16 +41,16 @@ function addDays(date: Date, days: number) {
   return result;
 }
 
-function startOfWeek(date: Date) {
+function startOfWeek(date: Date, weekStart = 1) {
   const result = new Date(date);
   result.setHours(0, 0, 0, 0);
-  const daysSinceMonday = (result.getDay() + 6) % 7;
+  const daysSinceMonday = (result.getDay() - weekStart + 7) % 7;
   result.setDate(result.getDate() - daysSinceMonday);
   return result;
 }
 
-function weekFor(date: Date) {
-  const monday = startOfWeek(date);
+function weekFor(date: Date, weekStart = 1) {
+  const monday = startOfWeek(date, weekStart);
   return Array.from({ length: 7 }, (_, index) => {
     const day = addDays(monday, index);
     return {
@@ -64,9 +67,9 @@ function weekFor(date: Date) {
   });
 }
 
-function monthGridFor(date: Date) {
+function monthGridFor(date: Date, weekStart = 1) {
   const first = new Date(date.getFullYear(), date.getMonth(), 1);
-  const gridStart = startOfWeek(first);
+  const gridStart = startOfWeek(first, weekStart);
   return Array.from({ length: 42 }, (_, index) => {
     const day = addDays(gridStart, index);
     return {
@@ -113,7 +116,7 @@ function multiDayText(event: PlannerEvent) {
 function calendarEventOrder(left: PlannerEvent, right: PlannerEvent) {
   if (isMultiDayEvent(left) !== isMultiDayEvent(right)) return isMultiDayEvent(left) ? -1 : 1;
   if (Boolean(left.allDay) !== Boolean(right.allDay)) return left.allDay ? -1 : 1;
-  return left.start.localeCompare(right.start) || left.title.localeCompare(right.title);
+  return timeToMinutes(left.start) - timeToMinutes(right.start) || left.title.localeCompare(right.title);
 }
 
 function eventPosition(event: PlannerEvent): CSSProperties {
@@ -142,7 +145,7 @@ function ProfileAvatar({ id, small = false }: { id: ProfileId; small?: boolean }
   );
 }
 
-function CalendarEventBlock({ event, accentId, onSelect }: { event: PlannerEvent; accentId?: ProfileId; onSelect?: (event: PlannerEvent) => void }) {
+function CalendarEventBlock({ event, accentId, onSelect, lane }: { event: PlannerEvent; accentId?: ProfileId; onSelect?: (event: PlannerEvent) => void; lane?: { lane: number; count: number } }) {
   const { byId } = usePlannerProfiles();
   const accent = profileOrHousehold(
     byId,
@@ -159,6 +162,7 @@ function CalendarEventBlock({ event, accentId, onSelect }: { event: PlannerEvent
       onClick={() => onSelect?.(event)}
       style={{
         ...position,
+        ...(lane ? { left: `calc(${lane.lane * 100 / lane.count}% + 3px)`, right: `calc(${100 - (lane.lane + 1) * 100 / lane.count}% + 3px)` } : {}),
         backgroundColor: event.colour ? tintForColour(event.colour) : accent.tint,
         borderLeftColor: colour,
         color: colour,
@@ -193,8 +197,10 @@ function AllDayEvent({ event, onSelect }: { event: PlannerEvent; onSelect?: (eve
 }
 
 function TimeAxis({ showCurrentTime = false }: { showCurrentTime?: boolean }) {
-  const now = new Date();
-  const currentTimeTop = ((now.getHours() * 60 + now.getMinutes()) / 60) * HOUR_HEIGHT;
+  const { household } = useHousehold();
+  const now = useNow();
+  const [hour, minute] = zonedParts(now, household?.timezone ?? "Australia/Sydney").time.split(":").map(Number);
+  const currentTimeTop = ((hour * 60 + minute) / 60) * HOUR_HEIGHT;
 
   return (
     <div className="calendar-time-axis" style={{ height: TIMELINE_HEIGHT }}>
@@ -251,6 +257,8 @@ function DayView({ selectedDate, week, events, householdView, onHouseholdViewCha
   onSelectEvent?: (event: PlannerEvent) => void;
 }) {
   const { members, byId } = usePlannerProfiles();
+  const { household } = useHousehold();
+  const today = zonedParts(useNow(), household?.timezone ?? "Australia/Sydney").date;
   const memberIds = members.map((profile) => profile.id);
   const day = week.find((candidate) => candidate.date === selectedDate) ?? week[0];
   const dayEvents = events.filter((event) => event.date === selectedDate);
@@ -265,7 +273,7 @@ function DayView({ selectedDate, week, events, householdView, onHouseholdViewCha
   const topEvents = dayEvents
     .filter((event) => event.allDay || isMultiDayEvent(event))
     .sort(calendarEventOrder);
-  const isToday = selectedDate === dateKey(new Date());
+  const isToday = selectedDate === today;
 
   return (
     <section aria-label="Daily calendar" className={`calendar-view-panel${householdView ? " household-view" : ""}`}>
@@ -332,6 +340,7 @@ function DayView({ selectedDate, week, events, householdView, onHouseholdViewCha
                     <CalendarEventBlock
                       accentId={householdView ? event.profiles[0] : id}
                       event={event}
+                      lane={eventLanes(dayEvents.filter((item) => !item.allDay && !isMultiDayEvent(item) && eventBelongsInDayColumn(item, id, householdView))).get(event.id)}
                       key={`${id}-${event.id}`}
                       onSelect={onSelectEvent}
                     />
@@ -346,17 +355,19 @@ function DayView({ selectedDate, week, events, householdView, onHouseholdViewCha
 }
 
 function WeekView({ week, events, onSelectEvent }: { week: ReturnType<typeof weekFor>; events: PlannerEvent[]; onSelectEvent?: (event: PlannerEvent) => void }) {
+  const { household } = useHousehold();
+  const today = zonedParts(useNow(), household?.timezone ?? "Australia/Sydney").date;
   const weekEvents = events.filter((event) => week.some((day) => day.date === event.date));
   const topEvents = weekEvents
     .filter((event) => event.allDay || isMultiDayEvent(event))
     .sort(calendarEventOrder);
-  const eventCount = new Set(weekEvents.map((event) => event.sourceId ?? event.id)).size;
+  const eventCount = new Set(weekEvents.map((event) => `${event.sourceEvent?.calendarId ?? ""}:${event.sourceId ?? event.id}`)).size;
   const weekLabel = `${week[0].number}–${new Intl.DateTimeFormat("en-AU", {
     day: "numeric",
     month: "long",
     year: "numeric",
   }).format(dateFromKey(week[6].date))}`;
-  const includesToday = week.some((day) => day.date === dateKey(new Date()));
+  const includesToday = week.some((day) => day.date === today);
 
   return (
     <section aria-label="Weekly calendar" className="calendar-view-panel">
@@ -402,7 +413,7 @@ function WeekView({ week, events, onSelectEvent }: { week: ReturnType<typeof wee
               <TimeColumn key={day.date}>
                 {weekEvents
                   .filter((event) => !event.allDay && !isMultiDayEvent(event) && event.date === day.date)
-                  .map((event) => <CalendarEventBlock event={event} key={event.id} onSelect={onSelectEvent} />)}
+                  .map((event) => <CalendarEventBlock event={event} lane={eventLanes(weekEvents.filter((item) => !item.allDay && !isMultiDayEvent(item) && item.date === day.date)).get(event.id)} key={event.id} onSelect={onSelectEvent} />)}
               </TimeColumn>
             ))}
           </div>
@@ -419,7 +430,8 @@ function MonthView({ cursorDate, monthDays, events, onSelectDate }: {
   onSelectDate: (date: string) => void;
 }) {
   const { byId } = usePlannerProfiles();
-  const today = dateKey(new Date());
+  const { household } = useHousehold();
+  const today = zonedParts(useNow(), household?.timezone ?? "Australia/Sydney").date;
   const monthLabel = new Intl.DateTimeFormat("en-AU", { month: "long", year: "numeric" }).format(
     cursorDate,
   );
@@ -436,7 +448,7 @@ function MonthView({ cursorDate, monthDays, events, onSelectDate }: {
           </div>
           <div className="calendar-header-scroll">
             <div className="month-calendar month-calendar-header" role="row">
-              {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day) => (
+              {monthDays.slice(0, 7).map((item) => new Intl.DateTimeFormat("en-AU", { weekday: "short" }).format(dateFromKey(item.date))).map((day) => (
                 <div className="month-weekday" key={day} role="columnheader">{day}</div>
               ))}
             </div>
@@ -495,6 +507,7 @@ function EventColourDialog({ event, onClose, onSaved }: {
   onSaved: () => void;
 }) {
   const { household, profiles } = useHousehold();
+  const [editing, setEditing] = useState<GoogleCalendarEvent | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const colours = [...new Set([...profiles.map((profile) => profile.colour), "#8a6929", "#a44735"])]
@@ -504,7 +517,7 @@ function EventColourDialog({ event, onClose, onSaved }: {
     if (!household) return;
     setSaving(true);
     setError(null);
-    void setGoogleCalendarEventColour(household.id, event.sourceId ?? event.id, colour)
+    void setGoogleCalendarEventColour(household.id, event.sourceId ?? event.id, colour, event.sourceEvent?.calendarId)
       .then(() => {
         onSaved();
         onClose();
@@ -513,14 +526,45 @@ function EventColourDialog({ event, onClose, onSaved }: {
       .finally(() => setSaving(false));
   };
 
+  async function edit(scope: "instance" | "series") {
+    if (!household || !event.sourceEvent) return;
+    setSaving(true); setError(null);
+    try {
+      const result = await invokeCalendar<{ event: GoogleCalendarEvent }>("getEvent", { householdId: household.id, calendarId: event.sourceEvent.calendarId, eventId: event.sourceId, scope });
+      setEditing({ ...event.sourceEvent, ...result.event, recurringEventId: result.event.recurringEventId, recurrence: result.event.recurrence });
+    } catch (caught) { setError(caught instanceof Error ? caught.message : "Event could not be loaded."); }
+    finally { setSaving(false); }
+  }
+  async function remove(scope: "instance" | "series") {
+    if (!household || !event.sourceEvent || !window.confirm(scope === "series" ? "Delete the entire series in Google Calendar? Existing guests will be notified." : "Delete this event in Google Calendar? Existing guests will be notified.")) return;
+    setSaving(true); setError(null);
+    try {
+      const result = await invokeCalendar<{ event: GoogleCalendarEvent }>("getEvent", { householdId: household.id, calendarId: event.sourceEvent.calendarId, eventId: event.sourceId, scope });
+      await invokeCalendar("deleteEvent", { householdId: household.id, calendarId: event.sourceEvent.calendarId, eventId: result.event.id, etag: result.event.etag });
+      onSaved(); onClose();
+    } catch (caught) { setError(caught instanceof Error ? caught.message : "Event could not be deleted."); }
+    finally { setSaving(false); }
+  }
+  if (editing) return <EventEditor selectedDate={event.date} event={editing} onClose={onClose} onSaved={onSaved} />;
+  const writable = ["writer", "owner"].includes(event.sourceEvent?.accessRole ?? "");
   return (
     <div className="event-dialog-backdrop" role="presentation">
       <section aria-label="Event display options" aria-modal="true" className="event-dialog event-colour-dialog" role="dialog">
         <div className="event-dialog-heading">
-          <div><p className="section-eyebrow">Homebase colour</p><h3>{event.title}</h3></div>
+          <div><p className="section-eyebrow">Calendar event</p><h3>{event.title}</h3></div>
           <button aria-label="Close event options" onClick={onClose} type="button"><X size={19} aria-hidden="true" /></button>
         </div>
         <p>Choose a colour used only in Homebase. The Google Calendar event itself is unchanged.</p>
+        <p>{event.sourceEvent?.calendarSummary} · {event.date} · {event.start} {event.end ? `– ${event.end}` : ""}</p>
+        {event.location ? <p>{event.location}</p> : null}
+        {event.sourceEvent?.description ? <p className="event-description">{event.sourceEvent.description}</p> : null}
+        {event.sourceEvent?.attendees?.map((guest) => <p key={guest.email}>{guest.displayName ?? guest.email} · {guest.responseStatus}</p>)}
+        {event.sourceEvent?.hangoutLink ? <a href={event.sourceEvent.hangoutLink} target="_blank" rel="noreferrer">Join meeting</a> : null}
+        {writable ? <div className="event-dialog-actions">
+          <button disabled={saving || !navigator.onLine} onClick={() => void edit("instance")} type="button">{event.sourceEvent?.recurringEventId ? "Edit this occurrence" : "Edit event"}</button>
+          <button className="danger-button" disabled={saving || !navigator.onLine} onClick={() => void remove("instance")} type="button">Delete event</button>
+          {event.sourceEvent?.recurringEventId ? <><button disabled={saving} onClick={() => void edit("series")} type="button">Edit entire series</button><button className="danger-button" disabled={saving} onClick={() => void remove("series")} type="button">Delete entire series</button></> : null}
+        </div> : <p>This calendar is read-only. Display colours can still be changed.</p>}
         <div className="event-colour-options">
           {colours.map((colour) => (
             <button
@@ -543,106 +587,24 @@ function EventColourDialog({ event, onClose, onSaved }: {
   );
 }
 
-function CreateEventDialog({
-  selectedDate,
-  onClose,
-  onCreated,
-}: {
-  selectedDate: string;
-  onClose: () => void;
-  onCreated: () => void;
-}) {
-  const { household, profiles } = useHousehold();
-  const [title, setTitle] = useState("");
-  const [date, setDate] = useState(selectedDate);
-  const [startTime, setStartTime] = useState("09:00");
-  const [endTime, setEndTime] = useState("10:00");
-  const [location, setLocation] = useState("");
-  const [allDay, setAllDay] = useState(false);
-  const [profileIds, setProfileIds] = useState<string[]>([]);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  return (
-    <div className="event-dialog-backdrop" role="presentation">
-      <section aria-label="Create calendar event" aria-modal="true" className="event-dialog" role="dialog">
-        <div className="event-dialog-heading">
-          <div><p className="section-eyebrow">Google Calendar</p><h3>Add event</h3></div>
-          <button aria-label="Close event form" onClick={onClose} type="button"><X size={19} aria-hidden="true" /></button>
-        </div>
-        <form onSubmit={(event) => {
-          event.preventDefault();
-          if (!household) return;
-          setSaving(true);
-          setError(null);
-          const start = allDay ? date : new Date(`${date}T${startTime}`).toISOString();
-          const end = allDay
-            ? dateKey(addDays(dateFromKey(date), 1))
-            : new Date(`${date}T${endTime}`).toISOString();
-          void createGoogleCalendarEvent(household.id, {
-            summary: title.trim(),
-            location: location.trim() || undefined,
-            profileIds,
-            allDay,
-            start,
-            end,
-          }).then(() => {
-            onCreated();
-            onClose();
-          }).catch(() => setError("The event could not be added to Google Calendar.")).finally(() => setSaving(false));
-        }}>
-          <label><span>Title</span><input autoFocus maxLength={200} required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
-          <label><span>Date</span><input required type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label>
-          <label className="event-all-day"><input checked={allDay} onChange={(event) => setAllDay(event.target.checked)} type="checkbox" /><span>All day</span></label>
-          {!allDay ? <div className="event-time-fields">
-            <label><span>Starts</span><input required type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} /></label>
-            <label><span>Ends</span><input required type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} /></label>
-          </div> : null}
-          <GooglePlaceTypeahead
-            householdId={household?.id ?? ""}
-            id="event-location"
-            label="Location (optional)"
-            onChange={setLocation}
-            placeholder="Start typing an address or place"
-            value={location}
-          />
-          <fieldset className="event-profile-options">
-            <legend>Assign to profiles</legend>
-            <p>Leave everyone unselected for a household-wide event.</p>
-            <div>{profiles.map((profile) => (
-              <label key={profile.id} style={{ borderColor: profileIds.includes(profile.id) ? profile.colour : undefined }}>
-                <input
-                  checked={profileIds.includes(profile.id)}
-                  onChange={(event) => setProfileIds((current) => event.target.checked ? [...current, profile.id] : current.filter((id) => id !== profile.id))}
-                  type="checkbox"
-                />
-                <span style={{ backgroundColor: profile.colour }} />{profile.name}
-              </label>
-            ))}</div>
-          </fieldset>
-          {error ? <p className="settings-error" role="alert">{error}</p> : null}
-          <div className="event-dialog-actions"><button className="secondary-button" onClick={onClose} type="button">Cancel</button><button disabled={saving || !title.trim()} type="submit">{saving ? "Adding…" : "Add to calendar"}</button></div>
-        </form>
-      </section>
-    </div>
-  );
-}
 
 export function CalendarPage() {
   const { status: authStatus } = useAuth();
+  const { household } = useHousehold();
+  const timezone = household?.timezone ?? "Australia/Sydney";
   const hasPositionedTimeline = useRef(false);
   const [view, setView] = useState<CalendarView>("day");
   const [householdView, setHouseholdView] = useState(false);
   const [cursorDate, setCursorDate] = useState(() => {
-    const today = new Date();
+    const today = dateFromKey(zonedParts(new Date(), timezone).date);
     today.setHours(0, 0, 0, 0);
     return today;
   });
   const [creatingEvent, setCreatingEvent] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<PlannerEvent | null>(null);
   const selectedDate = dateKey(cursorDate);
-  const week = useMemo(() => weekFor(cursorDate), [cursorDate]);
-  const monthDays = useMemo(() => monthGridFor(cursorDate), [cursorDate]);
+  const week = useMemo(() => weekFor(cursorDate, household?.weekStart ?? 1), [cursorDate, household?.weekStart]);
+  const monthDays = useMemo(() => monthGridFor(cursorDate, household?.weekStart ?? 1), [cursorDate, household?.weekStart]);
   const range = useMemo(() => {
     if (view === "month") {
       return {
@@ -652,7 +614,10 @@ export function CalendarPage() {
     }
     return { min: dateFromKey(week[0].date), max: addDays(dateFromKey(week[6].date), 1) };
   }, [monthDays, view, week]);
-  const { events, state, error, refresh } = useGoogleCalendarEvents(range.min, range.max);
+  const { events, state, error, refresh } = useGoogleCalendarEvents(
+    zonedInstant(dateKey(range.min), "00:00", timezone),
+    zonedInstant(dateKey(range.max), "00:00", timezone),
+  );
 
   useEffect(() => {
     if (hasPositionedTimeline.current || (view !== "day" && view !== "week")) return;
@@ -675,7 +640,7 @@ export function CalendarPage() {
   };
 
   const goToToday = () => {
-    const today = new Date();
+    const today = dateFromKey(zonedParts(new Date(), timezone).date);
     today.setHours(0, 0, 0, 0);
     setCursorDate(today);
   };
@@ -758,7 +723,7 @@ export function CalendarPage() {
           }}
         />
       ) : null}
-      {creatingEvent ? <CreateEventDialog selectedDate={selectedDate} onClose={() => setCreatingEvent(false)} onCreated={refresh} /> : null}
+      {creatingEvent ? <EventEditor selectedDate={selectedDate} onClose={() => setCreatingEvent(false)} onSaved={refresh} /> : null}
       {selectedEvent ? <EventColourDialog event={selectedEvent} onClose={() => setSelectedEvent(null)} onSaved={refresh} /> : null}
     </div>
   );

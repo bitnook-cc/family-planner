@@ -116,6 +116,15 @@ afterEach(() => {
 });
 
 describe("CalendarReplicaProvider", () => {
+  it("shows an offline result instead of an endless startup spinner without a cache", async () => {
+    Object.defineProperty(window.navigator, "onLine", { configurable: true, value: false });
+    mocks.readReplica.mockResolvedValue(null);
+    render(<Providers><ReplicaConsumer timeMin={new Date("2026-09-01T00:00:00Z")} timeMax={new Date("2026-09-02T00:00:00Z")} /></Providers>);
+    await waitFor(() => expect(screen.getByTestId("replica-state")).toHaveTextContent("offline"));
+    expect(screen.getByText(/no synced Google Calendar events/i)).toBeInTheDocument();
+    expect(mocks.getEvents).not.toHaveBeenCalled();
+  });
+
   it("starts syncing immediately after login without mounting a calendar view", async () => {
     mocks.readReplica.mockResolvedValue(null);
     mocks.getEvents.mockResolvedValue({

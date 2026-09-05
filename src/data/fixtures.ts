@@ -1,4 +1,5 @@
 import type { ShoppingItem } from "../integrations/shopping";
+import type { GoogleCalendarEvent } from "../integrations/googleCalendar";
 
 export type ProfileId = string;
 
@@ -11,6 +12,7 @@ export interface Profile {
 }
 
 export interface PlannerEvent {
+  sourceEvent?: GoogleCalendarEvent;
   id: string;
   sourceId?: string;
   title: string;
