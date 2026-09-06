@@ -12,6 +12,9 @@ verify_jwt = true
 [functions.google-places]
 verify_jwt = true
 
+[functions.google-routes]
+verify_jwt = true
+
 [functions.google-photos]
 verify_jwt = true
 

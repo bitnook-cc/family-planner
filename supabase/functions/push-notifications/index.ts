@@ -12,6 +12,7 @@ import {
   validPushKey,
 } from "../_shared/push.ts";
 import type { PushKind } from "../_shared/push.ts";
+import { syncTravel } from "../_shared/travel.ts";
 
 interface PushRequest {
   action?: "register" | "status" | "unregister" | "dispatch";
@@ -24,6 +25,7 @@ interface PushRequest {
     taskAssignments?: boolean;
     taskDue?: boolean;
     householdTasks?: boolean;
+    leaveTime?: boolean;
   };
 }
 
@@ -31,7 +33,7 @@ interface OutboxRecord {
   id: number;
   household_id: string;
   recipient_user_id: string;
-  task_id: string;
+  task_id: string | null;
   kind: PushKind;
   title: string;
   body: string;
@@ -97,9 +99,9 @@ async function finishOutbox(
 }
 
 async function deliver(record: OutboxRecord) {
-  const { data: current, error: currentError } = await adminClient().rpc("push_message_is_current", { message_id: record.id });
+  const { data: current, error: currentError } = await adminClient().rpc(record.kind === "leave_time" ? "leave_message_is_current" : "push_message_is_current", { message_id: record.id });
   if (currentError) throw currentError;
-  if (!current) { await finishOutbox(record, "discarded", "Task no longer needs this notification"); return { sent: 0, discarded: 1, retried: 0 }; }
+  if (!current) { await finishOutbox(record, "discarded", "Notification is no longer current"); return { sent: 0, discarded: 1, retried: 0 }; }
   const column = pushPreferenceColumn(record.kind);
   const { data, error } = await adminClient().from("push_subscriptions")
     .select("id, endpoint, p256dh_key, auth_key, failure_count")
@@ -182,6 +184,14 @@ async function dispatch(householdId: string | null) {
     target_household_id: householdId,
   });
   if (enqueueError) throw enqueueError;
+  const { data: travelHouseholds, error: travelError } = await admin.rpc("travel_households_to_refresh", { target_household: householdId });
+  if (!travelError) {
+    for (const item of travelHouseholds ?? []) {
+      await syncTravel(item.household_id).catch(() => undefined);
+    }
+    const { error } = await admin.rpc("enqueue_leave_notifications", { target_household: householdId });
+    if (error) console.warn("Leave-time notifications could not be queued");
+  }
   const { data, error } = await admin.rpc("claim_push_notifications", {
     batch_size: 50,
     target_household_id: householdId,
@@ -234,6 +244,7 @@ Deno.serve(async (request) => {
         task_assignments: preferences.taskAssignments !== false,
         task_due: preferences.taskDue !== false,
         household_tasks: preferences.householdTasks === true,
+        leave_time: preferences.leaveTime === true,
         enabled: true,
         failure_count: 0,
         updated_at: new Date().toISOString(),
@@ -245,7 +256,7 @@ Deno.serve(async (request) => {
     if (body?.action === "status" && user) {
       if (!validPushEndpoint(body.endpoint)) return json(request, { registered: false });
       const { data, error } = await adminClient().from("push_subscriptions")
-        .select("task_assignments, task_due, household_tasks")
+        .select("task_assignments, task_due, household_tasks, leave_time")
         .eq("endpoint", body.endpoint)
         .eq("user_id", user.id)
         .eq("enabled", true)
@@ -258,6 +269,7 @@ Deno.serve(async (request) => {
               taskAssignments: data.task_assignments,
               taskDue: data.task_due,
               householdTasks: data.household_tasks,
+              leaveTime: data.leave_time,
             }
           : null,
       });

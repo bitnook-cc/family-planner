@@ -5,6 +5,8 @@ export type HouseholdRole = "owner" | "adult";
 export type HouseholdProfileKind = "adult" | "child";
 
 export interface HouseholdRecord {
+  travelEnabled?: boolean;
+  travelBufferMinutes?: number;
   weekStart?: number;
   id: string;
   name: string;
@@ -49,6 +51,8 @@ interface MembershipRow {
 }
 
 interface HouseholdRow {
+  travel_enabled: boolean;
+  travel_buffer_minutes: number;
   week_start: number;
   id: string;
   name: string;
@@ -119,7 +123,7 @@ export async function getHouseholdSnapshot(user: User): Promise<HouseholdSnapsho
     client
       .from("households")
       .select(
-        "id, name, timezone, week_start, weather_location_name, weather_latitude, weather_longitude",
+        "id, name, timezone, week_start, weather_location_name, weather_latitude, weather_longitude, travel_enabled, travel_buffer_minutes",
       )
       .eq("id", membership.household_id)
       .single(),
@@ -148,6 +152,8 @@ export async function getHouseholdSnapshot(user: User): Promise<HouseholdSnapsho
       name: household.name,
       timezone: household.timezone,
       weekStart: household.week_start,
+      travelEnabled: household.travel_enabled,
+      travelBufferMinutes: household.travel_buffer_minutes,
       role: membership.role,
       weatherLocation:
         household.weather_location_name !== null &&

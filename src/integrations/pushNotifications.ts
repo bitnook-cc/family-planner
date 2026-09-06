@@ -4,6 +4,7 @@ export interface PushPreferences {
   taskAssignments: boolean;
   taskDue: boolean;
   householdTasks: boolean;
+  leaveTime?: boolean;
 }
 
 export interface PushRegistrationStatus {
@@ -18,6 +19,7 @@ const defaultPreferences: PushPreferences = {
   taskAssignments: true,
   taskDue: true,
   householdTasks: false,
+  leaveTime: false,
 };
 
 function configuredPublicKey() {
