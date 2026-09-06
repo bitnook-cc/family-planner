@@ -40,6 +40,7 @@ export function WeatherSettings() {
           ? `Currently showing weather for ${household.weatherLocation.name}.`
           : "Choose a city, suburb, postcode, or address. Homebase stores only the selected location and coordinates."}
       </p>
+      <p>This location is also the departure point for opt-in driving estimates. For useful leave-by times, choose the actual starting address rather than a city centre.</p>
       <GooglePlaceTypeahead
         disabled={saving}
         householdId={household?.id ?? ""}

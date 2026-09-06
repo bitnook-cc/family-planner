@@ -11,6 +11,9 @@ import { profileOrHousehold, tintForColour, usePlannerProfiles } from "../househ
 import { useGoogleCalendarEvents } from "./calendarEvents";
 import { eventLanes } from "./eventLanes";
 import { useNow, zonedInstant, zonedParts } from "../../lib/time";
+import { useLocation } from "react-router-dom";
+import { ModalBackdrop } from "../dashboard/ModalBackdrop";
+import { useDialog } from "../../lib/useDialog";
 
 type CalendarView = "day" | "week" | "month";
 
@@ -509,6 +512,7 @@ function EventColourDialog({ event, onClose, onSaved }: {
   const { household, profiles } = useHousehold();
   const [editing, setEditing] = useState<GoogleCalendarEvent | null>(null);
   const [saving, setSaving] = useState(false);
+  const dialogRef = useDialog(onClose, saving, !editing);
   const [error, setError] = useState<string | null>(null);
   const colours = [...new Set([...profiles.map((profile) => profile.colour), "#8a6929", "#a44735"])]
     .slice(0, 8);
@@ -548,8 +552,8 @@ function EventColourDialog({ event, onClose, onSaved }: {
   if (editing) return <EventEditor selectedDate={event.date} event={editing} onClose={onClose} onSaved={onSaved} />;
   const writable = ["writer", "owner"].includes(event.sourceEvent?.accessRole ?? "");
   return (
-    <div className="event-dialog-backdrop" role="presentation">
-      <section aria-label="Event display options" aria-modal="true" className="event-dialog event-colour-dialog" role="dialog">
+    <ModalBackdrop>
+      <section ref={dialogRef} aria-label="Event display options" aria-modal="true" className="event-dialog event-colour-dialog" role="dialog">
         <div className="event-dialog-heading">
           <div><p className="section-eyebrow">Calendar event</p><h3>{event.title}</h3></div>
           <button aria-label="Close event options" onClick={onClose} type="button"><X size={19} aria-hidden="true" /></button>
@@ -583,12 +587,13 @@ function EventColourDialog({ event, onClose, onSaved }: {
           {event.htmlLink ? <a href={event.htmlLink} rel="noreferrer" target="_blank">Open in Google Calendar</a> : null}
         </div>
       </section>
-    </div>
+    </ModalBackdrop>
   );
 }
 
 
 export function CalendarPage() {
+  const location = useLocation();
   const { status: authStatus } = useAuth();
   const { household } = useHousehold();
   const timezone = household?.timezone ?? "Australia/Sydney";
@@ -596,7 +601,9 @@ export function CalendarPage() {
   const [view, setView] = useState<CalendarView>("day");
   const [householdView, setHouseholdView] = useState(false);
   const [cursorDate, setCursorDate] = useState(() => {
-    const today = dateFromKey(zonedParts(new Date(), timezone).date);
+    const requested = new URLSearchParams(location.search).get("date");
+    const valid = requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) && Number.isFinite(Date.parse(`${requested}T00:00:00Z`));
+    const today = dateFromKey(valid ? requested : zonedParts(new Date(), timezone).date);
     today.setHours(0, 0, 0, 0);
     return today;
   });

@@ -428,6 +428,48 @@ select:focus-visible {
   gap: 18px;
 }
 
+.dashboard-emphasis {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 18px 22px;
+  border-left: 4px solid var(--brand);
+  border-radius: 16px;
+  background: #e5eee9;
+}
+.dashboard-emphasis h2 { margin: 4px 0; font-size: clamp(1.2rem, 3vw, 1.6rem); }
+.dashboard-emphasis p { margin: 4px 0; }
+.emphasis-evening .tomorrow-preview { border-color: var(--brand); box-shadow: inset 4px 0 var(--brand); }
+.emphasis-morning .next-up-card { border-color: var(--brand); }
+.emphasis-daytime .travel-panel { border-color: var(--brand); }
+.tomorrow-preview h2, .travel-panel h2 { margin: 0; font-size: 1.3rem; }
+.tomorrow-preview p, .travel-panel p { line-height: 1.5; }
+.travel-plan { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 15px 0; border-top: 1px solid var(--line); }
+.travel-plan > div { min-width: 0; overflow-wrap: anywhere; }
+.travel-plan a, .tomorrow-preview a, .dashboard-emphasis a { color: var(--brand-dark); padding-block: 12px; font-weight: 700; }
+.task-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.task-filters label { display: grid; flex: 1 1 160px; min-width: 0; gap: 6px; font-weight: 650; }
+.task-filters input, .task-filters select { width: 100%; min-width: 0; min-height: 44px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; }
+.global-capture { position: fixed; z-index: 24; right: max(18px, env(safe-area-inset-right)); bottom: var(--bottom-nav-clearance); display: flex; gap: 8px; align-items: center; min-height: 48px; padding: 12px 18px; border: 0; border-radius: 24px; background: var(--brand-dark); color: white; box-shadow: 0 4px 16px #18342830; font: inherit; font-weight: 700; cursor: pointer; }
+.app-scroll-track::after { content: ""; display: block; min-height: 72px; flex-shrink: 0; }
+.capture-options { display: grid; gap: 12px; }
+.wall-display-status { display: flex; width: min(100%, 1120px); margin-inline: auto; flex-wrap: wrap; align-items: center; gap: 12px; padding: 0 24px 18px; font-size: .85rem; }
+.wall-display-status button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.wall-mode .page-content { font-size: 1.05rem; }
+.wall-mode button:not(.calendar-event):not(.month-day), .wall-mode .nav-link { min-height: 48px; }
+.wall-mode .managed-row-actions button, .wall-mode .routine-task-heading-actions button { min-width: 48px; }
+.household-preferences label.inline-checkbox { display: flex; align-items: center; gap: 12px; }
+.household-preferences .inline-checkbox input { width: 22px; height: 22px; min-height: 22px; flex-shrink: 0; }
+:focus-visible { outline: 3px solid var(--brand-dark); outline-offset: 3px; }
+@media (max-width: 600px) {
+  .task-filters label:first-child { flex-basis: 100%; }
+  .dashboard-emphasis { padding: 16px; }
+  .global-capture { padding: 12px 16px; }
+}
+
 .dashboard-primary,
 .dashboard-secondary {
   display: grid;
@@ -2772,6 +2814,8 @@ select:focus-visible {
   padding: 20px;
   background: rgba(28, 37, 34, 0.42);
 }
+body:has(.event-dialog-backdrop) .app-main { overflow: hidden; }
+.event-dialog-backdrop .event-dialog { max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; }
 
 .event-dialog {
   display: grid;
@@ -3626,7 +3670,7 @@ select:focus-visible {
 
 .alert-overlay {
   position: fixed;
-  z-index: 100;
+  z-index: 200;
   inset: 0;
   display: grid;
   padding: 22px;

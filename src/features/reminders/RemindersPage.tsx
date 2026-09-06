@@ -1,3 +1,4 @@
+import { ModalBackdrop } from "../dashboard/ModalBackdrop";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { BellRing, Check, Pencil, Plus, Trash2, X } from "lucide-react";
@@ -7,6 +8,7 @@ import { profileOrHousehold, usePlannerProfiles } from "../household/profilePres
 import { recurrenceLabel } from "../responsibilities/recurrence";
 import { useReminders } from "./ReminderContext";
 import { reminderIsDue, reminderTiming, zonedDateTime } from "./reminderSchedule";
+import { useDialog } from "../../lib/useDialog";
 
 function ReminderProfileChoices({
   selected,
@@ -42,7 +44,7 @@ function ReminderProfileChoices({
   );
 }
 
-function ReminderEditor({
+export function ReminderEditor({
   reminder,
   onClose,
 }: {
@@ -62,6 +64,7 @@ function ReminderEditor({
   );
   const [profileIds, setProfileIds] = useState(reminder?.profileIds ?? []);
   const [saving, setSaving] = useState(false);
+  const dialogRef = useDialog(onClose, saving);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -90,19 +93,20 @@ function ReminderEditor({
   };
 
   return (
-    <div className="event-dialog-backdrop" role="presentation">
+    <ModalBackdrop>
       <section
         aria-label={reminder ? "Edit reminder" : "Create reminder"}
         aria-modal="true"
+        ref={dialogRef}
         className="event-dialog responsibility-editor"
         role="dialog"
       >
         <div className="event-dialog-heading">
           <div><p className="section-eyebrow">Audible household alert</p><h3>{reminder ? "Edit reminder" : "Add reminder"}</h3></div>
-          <button aria-label="Close reminder editor" onClick={onClose} type="button"><X size={19} /></button>
+          <button aria-label="Close reminder editor" disabled={saving} onClick={onClose} type="button"><X size={19} /></button>
         </div>
         <form onSubmit={(event) => void submit(event)}>
-          <label><span>Title</span><input autoFocus maxLength={160} required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
+          <label><span>Title</span><input maxLength={160} required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
           <label><span>Notes (optional)</span><textarea maxLength={2000} rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
           <div className="responsibility-form-grid">
             <label><span>Starts</span><input required type="date" value={startsOn} onChange={(event) => setStartsOn(event.target.value)} /></label>
@@ -111,10 +115,10 @@ function ReminderEditor({
           </div>
           <ReminderProfileChoices selected={profileIds} onChange={setProfileIds} />
           {error ? <p className="settings-error" role="alert">{error}</p> : null}
-          <div className="event-dialog-actions"><button className="secondary-button" onClick={onClose} type="button">Cancel</button><button disabled={saving || !title.trim()} type="submit">{saving ? "Saving…" : "Save reminder"}</button></div>
+          <div className="event-dialog-actions"><button className="secondary-button" disabled={saving} onClick={onClose} type="button">Cancel</button><button disabled={saving || !title.trim()} type="submit">{saving ? "Saving…" : "Save reminder"}</button></div>
         </form>
       </section>
-    </div>
+    </ModalBackdrop>
   );
 }
 

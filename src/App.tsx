@@ -1,3 +1,4 @@
+import { ModalBackdrop } from "./features/dashboard/ModalBackdrop";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import {
@@ -47,6 +48,16 @@ import {
 } from "./features/household/profilePresentation";
 import { PictureMode } from "./features/photos/PictureMode";
 import { addDateDays, useNow, zonedInstant, zonedParts } from "./lib/time";
+import { dayEmphasis, taskMatches, taskOverdue } from "./features/dashboard/planning";
+import type { TaskFilter } from "./features/dashboard/planning";
+import { TomorrowPreview } from "./features/dashboard/TomorrowPreview";
+import { WallDisplay } from "./features/display/WallDisplay";
+import { TravelPanel } from "./features/travel/TravelPanel";
+import { QuickCapture } from "./features/dashboard/QuickCapture";
+import { EventEditor } from "./features/calendar/EventEditor";
+import { ReminderEditor } from "./features/reminders/RemindersPage";
+import { useCalendarReplica } from "./features/calendar/CalendarReplicaContext";
+import { useDialog } from "./lib/useDialog";
 
 interface NavItem {
   to: string;
@@ -386,6 +397,8 @@ function TodayPage({
     tomorrowStart,
   );
   const now = clock.getTime();
+  const emphasis = dayEmphasis(Number(zonedParts(clock, timezone).time.slice(0, 2)));
+  const overdue = tasks.filter((task) => taskOverdue(task, date, zonedParts(clock, timezone).time)).length;
   const nextEvent =
     events
       .filter((event) => event.allDay || !event.endDateTime || new Date(event.endDateTime).getTime() > now)
@@ -408,7 +421,8 @@ function TodayPage({
   })();
 
   return (
-    <div className="dashboard-grid">
+    <div className={`dashboard-grid emphasis-${emphasis.phase}`}>
+      <section className="dashboard-emphasis" aria-label="Today’s focus"><div><p className="section-eyebrow">{emphasis.phase === "daytime" ? "Afternoon" : emphasis.phase}</p><h2>{emphasis.title}</h2><p>{emphasis.detail}</p></div><NavLink to="/tasks?filter=overdue">{overdue ? `${overdue} overdue · Review tasks` : "No overdue tasks"}</NavLink></section>
       <div className="dashboard-primary">
         <section className="next-up-card" aria-labelledby="next-up-title">
           <div className="next-up-topline">
@@ -442,6 +456,7 @@ function TodayPage({
           ) : null}
         </section>
 
+        <TravelPanel />
         <section className="panel schedule-panel">
           <SectionHeader title="Today" eyebrow="Schedule" link={{ label: "Full calendar", to: "/calendar" }} />
           <div className="event-list">
@@ -456,6 +471,7 @@ function TodayPage({
             ))}
           </div>
         </section>
+        <TomorrowPreview />
       </div>
 
       <aside className="dashboard-secondary">
@@ -571,6 +587,7 @@ function TaskEditor({ task, onClose }: { task?: ResponsibilityTask; onClose: () 
     profileIds: subtask.profileIds,
   })) ?? []);
   const [saving, setSaving] = useState(false);
+  const dialogRef = useDialog(onClose, saving);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -605,14 +622,14 @@ function TaskEditor({ task, onClose }: { task?: ResponsibilityTask; onClose: () 
   };
 
   return (
-    <div className="event-dialog-backdrop" role="presentation">
-      <section aria-label={task ? "Edit task" : "Create task"} aria-modal="true" className="event-dialog responsibility-editor" role="dialog">
+    <ModalBackdrop>
+      <section ref={dialogRef} aria-label={task ? "Edit task" : "Create task"} aria-modal="true" className="event-dialog responsibility-editor" role="dialog">
         <div className="event-dialog-heading">
           <div><p className="section-eyebrow">Household responsibility</p><h3>{task ? "Edit task" : "Add task"}</h3></div>
-          <button aria-label="Close task editor" onClick={onClose} type="button"><X size={19} aria-hidden="true" /></button>
+          <button aria-label="Close task editor" disabled={saving} onClick={onClose} type="button"><X size={19} aria-hidden="true" /></button>
         </div>
         <form onSubmit={(event) => void submit(event)}>
-          <label><span>Title</span><input autoFocus maxLength={160} required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
+          <label><span>Title</span><input maxLength={160} required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
           <label><span>Notes (optional)</span><textarea maxLength={2000} rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} /></label>
           <div className="responsibility-form-grid">
             <label><span>Due or start date</span><input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} /></label>
@@ -715,10 +732,10 @@ function TaskEditor({ task, onClose }: { task?: ResponsibilityTask; onClose: () 
             ><Plus size={17} />Add subtask</button>
           </fieldset>
           {error ? <p className="settings-error" role="alert">{error}</p> : null}
-          <div className="event-dialog-actions"><button className="secondary-button" onClick={onClose} type="button">Cancel</button><button disabled={saving || !title.trim() || subtasks.some((subtask) => !subtask.title.trim() || (subtask.assignmentMode === "explicit" && subtask.profileIds.length === 0))} type="submit">{saving ? "Saving…" : "Save task"}</button></div>
+          <div className="event-dialog-actions"><button className="secondary-button" disabled={saving} onClick={onClose} type="button">Cancel</button><button disabled={saving || !title.trim() || subtasks.some((subtask) => !subtask.title.trim() || (subtask.assignmentMode === "explicit" && subtask.profileIds.length === 0))} type="submit">{saving ? "Saving…" : "Save task"}</button></div>
         </form>
       </section>
-    </div>
+    </ModalBackdrop>
   );
 }
 
@@ -729,10 +746,17 @@ function taskContainsId(task: ResponsibilityTask, taskId: string | null) {
 function TasksPage() {
   const { state, tasks, error, toggleTask, deleteTask } = useResponsibilities();
   const location = useLocation();
+  const { household, profiles } = useHousehold();
+  const clock = zonedParts(useNow(), household?.timezone ?? "Australia/Sydney");
+  const requestedFilter = new URLSearchParams(location.search).get("filter");
+  const [filter, setFilter] = useState<TaskFilter>(["today", "overdue", "upcoming", "completed", "all"].includes(requestedFilter ?? "") ? requestedFilter as TaskFilter : "open");
+  const [profileFilter, setProfileFilter] = useState("all");
+  const [query, setQuery] = useState("");
   const [editorTask, setEditorTask] = useState<ResponsibilityTask | null | undefined>();
   const focusedTaskId = new URLSearchParams(location.search).get("task");
   const remaining = tasks.filter((task) => task.scheduledToday && !task.completed).length;
   const hasFocusedTask = Boolean(focusedTaskId && tasks.some((task) => taskContainsId(task, focusedTaskId)));
+  const filtered = tasks.filter((task) => taskContainsId(task, focusedTaskId) || taskMatches(task, filter, profileFilter, query, clock.date, clock.time));
 
   useEffect(() => {
     if (!focusedTaskId || !hasFocusedTask) return;
@@ -751,8 +775,17 @@ function TasksPage() {
       {error ? <p className="responsibilities-status" role="status">{error}</p> : null}
       {state === "loading" ? <section className="panel focused-panel"><p className="calendar-data-message">Loading tasks…</p></section> : null}
       {state !== "loading" && tasks.length === 0 ? <section className="panel focused-panel"><p className="empty-state">No tasks yet. Add a task, or add subtasks to create a routine.</p></section> : null}
+      <div className="task-filters" role="search" aria-label="Filter tasks">
+        <label>Search tasks<input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Task, routine, or subtask" /></label>
+        <label>Status<select value={filter} onChange={(e) => setFilter(e.target.value as TaskFilter)}>{["open", "today", "overdue", "upcoming", "completed", "all"].map((value) => <option key={value} value={value}>{value[0].toUpperCase() + value.slice(1)}</option>)}</select></label>
+        <label>Assigned to<select value={profileFilter} onChange={(e) => setProfileFilter(e.target.value)}><option value="all">Everyone</option><option value="household">Household / unassigned</option>{profiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+        <button className="secondary-button" onClick={() => { setFilter("all"); setProfileFilter("all"); setQuery(""); }} type="button">Clear filters</button>
+      </div>
+      {filter === "upcoming" ? <p>Recurring progress is for today; tomorrow’s occurrence starts fresh.</p> : null}
+      {profileFilter !== "all" ? <p>Matching routines include all their subtasks so the household can see the full context.</p> : null}
+      {state !== "loading" && tasks.length > 0 && !filtered.length ? <p role="status">No tasks match these filters. Try clearing them.</p> : null}
       <div className="task-card-list">
-        {tasks.map((task) => task.subtasks.length ? (
+        {filtered.map((task) => task.subtasks.length ? (
           <section
             className={`panel focused-panel routine-task-card${taskContainsId(task, focusedTaskId) ? " push-target" : ""}`}
             id={`task-${task.id}`}
@@ -814,6 +847,7 @@ function ShoppingItemEditor({ item, onClose }: { item?: ShoppingItem; onClose: (
   const [category, setCategory] = useState(item?.category ?? "Uncategorised");
   const [note, setNote] = useState(item?.note ?? "");
   const [saving, setSaving] = useState(false);
+  const dialogRef = useDialog(onClose, saving);
   const [error, setError] = useState<string | null>(null);
   const categories = shoppingCategories.includes(category as typeof shoppingCategories[number])
     ? shoppingCategories
@@ -843,14 +877,14 @@ function ShoppingItemEditor({ item, onClose }: { item?: ShoppingItem; onClose: (
   };
 
   return (
-    <div className="event-dialog-backdrop" role="presentation">
-      <section aria-label={item ? "Edit shopping item" : "Create shopping item"} aria-modal="true" className="event-dialog responsibility-editor" role="dialog">
+    <ModalBackdrop>
+      <section ref={dialogRef} aria-label={item ? "Edit shopping item" : "Create shopping item"} aria-modal="true" className="event-dialog responsibility-editor" role="dialog">
         <div className="event-dialog-heading">
           <div><p className="section-eyebrow">Shared shopping list</p><h3>{item ? "Edit item" : "Add item"}</h3></div>
-          <button aria-label="Close shopping item editor" onClick={onClose} type="button"><X size={19} aria-hidden="true" /></button>
+          <button aria-label="Close shopping item editor" disabled={saving} onClick={onClose} type="button"><X size={19} aria-hidden="true" /></button>
         </div>
         <form onSubmit={(event) => void submit(event)}>
-          <label><span>Item</span><input autoFocus maxLength={160} required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
+          <label><span>Item</span><input maxLength={160} required value={title} onChange={(event) => setTitle(event.target.value)} /></label>
           <div className="shopping-form-grid">
             <label><span>Quantity (optional)</span><input min="0.001" step="any" type="number" value={quantity} onChange={(event) => setQuantity(event.target.value)} /></label>
             <label><span>Unit (optional)</span><input list="shopping-units" maxLength={40} value={unit} onChange={(event) => setUnit(event.target.value)} /></label>
@@ -859,10 +893,10 @@ function ShoppingItemEditor({ item, onClose }: { item?: ShoppingItem; onClose: (
           <datalist id="shopping-units"><option value="g" /><option value="kg" /><option value="ml" /><option value="litres" /><option value="pack" /><option value="bottles" /></datalist>
           <label><span>Note (optional)</span><textarea maxLength={2000} rows={3} value={note} onChange={(event) => setNote(event.target.value)} /></label>
           {error ? <p className="settings-error" role="alert">{error}</p> : null}
-          <div className="event-dialog-actions"><button className="secondary-button" onClick={onClose} type="button">Cancel</button><button disabled={saving || !title.trim()} type="submit">{saving ? "Saving…" : "Save item"}</button></div>
+          <div className="event-dialog-actions"><button className="secondary-button" disabled={saving} onClick={onClose} type="button">Cancel</button><button disabled={saving || !title.trim()} type="submit">{saving ? "Saving…" : "Save item"}</button></div>
         </form>
       </section>
-    </div>
+    </ModalBackdrop>
   );
 }
 
@@ -1061,17 +1095,23 @@ function ShoppingPage() {
 }
 
 export function App() {
+  const location = useLocation();
   const { tasks, toggleTask } = useResponsibilities();
   const { canWrite: shoppingCanWrite, items: shopping, toggleItem: toggleShopping } = useShopping();
+  const { household } = useHousehold();
+  const { refresh: refreshCalendar } = useCalendarReplica();
+  const [capture, setCapture] = useState<string | null>(null);
 
   const todayTasks = tasks.filter((task) => task.scheduledToday);
 
   return (
     <div className="app-shell">
       <PrimaryNavigation />
+      <QuickCapture onSelect={setCapture} />
       <main className="app-main">
         <div className="app-scroll-track">
           <AppHeader />
+          <WallDisplay />
           <div className="page-content">
             <Routes>
               <Route
@@ -1086,9 +1126,9 @@ export function App() {
                   />
                 }
               />
-              <Route path="/calendar" element={<CalendarPage />} />
+              <Route path="/calendar" element={<CalendarPage key={location.search} />} />
               <Route path="/settings" element={<SettingsPage />} />
-              <Route path="/tasks" element={<TasksPage />} />
+              <Route path="/tasks" element={<TasksPage key={location.search} />} />
               <Route path="/reminders" element={<RemindersPage />} />
               <Route
                 path="/shopping"
@@ -1100,6 +1140,10 @@ export function App() {
         </div>
       </main>
       <PictureMode />
+      {capture === "task" ? <TaskEditor onClose={() => setCapture(null)} /> : null}
+      {capture === "shopping" ? <ShoppingItemEditor onClose={() => setCapture(null)} /> : null}
+      {capture === "reminder" ? <ReminderEditor onClose={() => setCapture(null)} /> : null}
+      {capture === "event" ? <EventEditor selectedDate={zonedParts(new Date(), household?.timezone ?? "Australia/Sydney").date} onClose={() => setCapture(null)} onSaved={() => { void refreshCalendar(); }} /> : null}
     </div>
   );
 }

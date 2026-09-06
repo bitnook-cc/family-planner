@@ -118,6 +118,7 @@ export function PictureMode() {
 
   const start = useCallback(async () => {
     if (!household || activeRef.current) return;
+    if (document.visibilityState !== "visible" || document.querySelector('[aria-modal="true"]')) return;
     activeRef.current = true;
     setActive(true);
     setLoading(true);

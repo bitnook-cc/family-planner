@@ -12,6 +12,8 @@ import { GooglePhotosSettings } from "../photos/GooglePhotosSettings";
 import { CalendarSourcesPanel } from "../calendar/CalendarSourcesPanel";
 import { HouseholdPreferences } from "../household/HouseholdPreferences";
 import { DeviceCacheSettings } from "./DeviceCacheSettings";
+import { WallDisplaySettings } from "../display/WallDisplay";
+import { TravelSettings } from "../travel/TravelSettings";
 import {
   hasSettingsPin,
   removeSettingsPin,
@@ -167,6 +169,8 @@ function SettingsContent({
       <DeviceCacheSettings />
 
       <WeatherSettings />
+      <TravelSettings />
+      <WallDisplaySettings />
 
       <GooglePhotosSettings />
 

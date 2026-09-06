@@ -24,6 +24,7 @@ export interface ResponsibilityTask {
   dueDate: string | null;
   dueTime: string | null;
   recurrence: Recurrence;
+  scheduleStartsOn?: string;
   profileIds: string[];
   completed: boolean;
   occurrenceDate: string;
@@ -179,6 +180,7 @@ export async function getResponsibilitiesSnapshot(
       dueDate: root.due_date,
       dueTime: root.due_time?.slice(0, 5) ?? null,
       recurrence: root.recurrence,
+      scheduleStartsOn: startDate(root.due_date, root.created_at),
       profileIds: rootProfileIds,
       completed: subtasks.length > 0
         ? subtasks.every((subtask) => subtask.completed)

@@ -1,3 +1,4 @@
+import { ModalBackdrop } from "../dashboard/ModalBackdrop";
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { createGoogleCalendarEvent, invokeCalendar } from "../../integrations/googleCalendar";
@@ -6,6 +7,7 @@ import { addDateDays, zonedInstant, zonedParts } from "../../lib/time";
 import { useHousehold } from "../household/HouseholdContext";
 import { GooglePlaceTypeahead } from "../places/GooglePlaceTypeahead";
 import { useGoogleCalendar } from "./GoogleCalendarContext";
+import { useDialog } from "../../lib/useDialog";
 
 const rules = ["", "RRULE:FREQ=DAILY", "RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", "RRULE:FREQ=WEEKLY", "RRULE:FREQ=MONTHLY"];
 const labels = ["Does not repeat", "Every day", "Weekdays", "Weekly", "Monthly"];
@@ -34,6 +36,7 @@ export function EventEditor({ selectedDate, event, onClose, onSaved }: { selecte
     } catch { return []; }
   });
   const [saving, setSaving] = useState(false);
+  const dialogRef = useDialog(onClose, saving);
   const [error, setError] = useState<string | null>(null);
   const complexRule = (event?.recurrence?.length ?? 0) > 1 || !rules.includes(recurrence);
   useEffect(() => {
@@ -58,8 +61,8 @@ export function EventEditor({ selectedDate, event, onClose, onSaved }: { selecte
     } catch (caught) { setError(caught instanceof Error ? caught.message : "The event could not be saved."); }
     finally { setSaving(false); }
   }
-  return <div className="event-dialog-backdrop" role="presentation">
-    <section aria-label={event ? "Edit calendar event" : "Create calendar event"} aria-modal="true" className="event-dialog" role="dialog">
+  return <ModalBackdrop>
+    <section ref={dialogRef} aria-label={event ? "Edit calendar event" : "Create calendar event"} aria-modal="true" className="event-dialog" role="dialog">
       <div className="event-dialog-heading"><h3>{event ? event.recurrence ? "Edit entire series" : "Edit event" : "Add event"}</h3><button aria-label="Close event form" disabled={saving} onClick={onClose} type="button"><X size={19} /></button></div>
       <form onSubmit={(e) => { e.preventDefault(); void save(); }}>
         <p>Times are in {timezone}. {event?.attendees?.length ? "Changes notify existing Google Calendar guests." : "Profile assignments do not invite guests."}</p>
@@ -67,7 +70,7 @@ export function EventEditor({ selectedDate, event, onClose, onSaved }: { selecte
           {(connection?.sources ?? []).filter((c) => ["writer", "owner"].includes(c.accessRole)).map((c) => <option key={c.id} value={c.id}>{c.summary}</option>)}
           {!connection?.sources?.length ? <option value={calendarId}>Household calendar</option> : null}
         </select></label>
-        <label><span>Title</span><input autoFocus required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
+        <label><span>Title</span><input required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
         <label><span>Date</span><input type="date" required value={date} onChange={(e) => { setDate(e.target.value); if (endDate < e.target.value) setEndDate(e.target.value); }} /></label>
         <label><span>End date (inclusive for all-day events)</span><input type="date" required value={endDate} min={date} onChange={(e) => setEndDate(e.target.value)} /></label>
         <label className="event-all-day"><input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /><span>All day</span></label>
@@ -80,5 +83,5 @@ export function EventEditor({ selectedDate, event, onClose, onSaved }: { selecte
         <div className="event-dialog-actions"><button className="secondary-button" disabled={saving} onClick={onClose} type="button">Cancel</button><button disabled={saving || !title.trim() || !navigator.onLine} type="submit">{saving ? "Saving…" : event ? "Save changes" : "Add to calendar"}</button></div>
       </form>
     </section>
-  </div>;
+  </ModalBackdrop>;
 }

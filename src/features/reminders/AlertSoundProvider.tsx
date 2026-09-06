@@ -7,6 +7,8 @@ import { AlertSoundContext } from "./AlertSoundContext";
 import type { AlertSoundContextValue } from "./AlertSoundContext";
 import { useReminders } from "./ReminderContext";
 import { reminderIsDue, reminderTiming } from "./reminderSchedule";
+import { useDialog } from "../../lib/useDialog";
+import { ModalBackdrop } from "../dashboard/ModalBackdrop";
 
 const soundPreferenceKey = "homebase:audible-alerts:v1";
 const repeatIntervalMs = 4_000;
@@ -66,6 +68,7 @@ function AlertOverlay({
   const reminder = activeIds.length
     ? reminders.find((candidate) => candidate.id === activeIds[0])
     : null;
+  const dialogRef = useDialog(() => undefined, true, Boolean(reminder));
   if (!reminder) return null;
 
   const owners = reminder.profileIds.length
@@ -73,8 +76,9 @@ function AlertOverlay({
     : "Household";
 
   return (
-    <div className="alert-overlay" role="presentation">
+    <ModalBackdrop alert>
       <section
+        ref={dialogRef}
         aria-label={`Reminder: ${reminder.title}`}
         aria-live="assertive"
         aria-modal="true"
@@ -101,7 +105,7 @@ function AlertOverlay({
           Acknowledge
         </button>
       </section>
-    </div>
+    </ModalBackdrop>
   );
 }
 
