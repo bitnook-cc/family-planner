@@ -42,6 +42,8 @@ Autocomplete results include the required Google Maps attribution. Before a publ
 
 ## References
 
+Optional driving estimates also require Routes API and its API-key restriction. See [milestone 3 setup and limits](milestone-3.md#enable-travel-after-validation) for the server request budget, migration, consent and leave-time notification setup. The Places-only setup above does not enable driving estimates.
+
 - [Places Autocomplete (New)](https://developers.google.com/maps/documentation/places/web-service/place-autocomplete)
 - [Place Details (New)](https://developers.google.com/maps/documentation/places/web-service/place-details)
 - [Places session tokens](https://developers.google.com/maps/documentation/places/web-service/using-session-tokens)
