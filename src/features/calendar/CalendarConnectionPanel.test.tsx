@@ -101,7 +101,7 @@ describe("CalendarConnectionPanel", () => {
     expect(calendarActions.refresh).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByRole("button", { name: "Remove calendar" }));
-    expect(screen.getByRole("alert")).toHaveTextContent("does not delete the calendar in Google");
+    expect(screen.getByRole("alert")).toHaveTextContent("No Google calendars are deleted");
     await user.click(screen.getByRole("button", { name: "Remove from Homebase" }));
 
     await waitFor(() => expect(calendarActions.disconnect).toHaveBeenCalledTimes(1));

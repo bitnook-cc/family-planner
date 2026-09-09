@@ -106,7 +106,9 @@ describe("Homebase", () => {
     expect(screen.getByRole("heading", { name: "Tasks" })).toBeInTheDocument();
     const checkbox = screen.getByRole("checkbox", { name: "Complete: Take bins out" });
     await user.click(checkbox);
-    expect(checkbox).toHaveAttribute("aria-checked", "true");
+    expect(checkbox).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Status" }), "completed");
+    expect(screen.getByRole("checkbox", { name: "Mark incomplete: Take bins out" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("creates an assigned recurring task", async () => {
@@ -137,7 +139,9 @@ describe("Homebase", () => {
     expect(screen.getByRole("heading", { name: "Bedtime" })).toBeInTheDocument();
     const checkbox = screen.getByRole("checkbox", { name: "Complete: Brush teeth" });
     await user.click(checkbox);
-    expect(checkbox).toHaveAttribute("aria-checked", "true");
+    expect(checkbox).not.toBeInTheDocument();
+    await user.selectOptions(screen.getByRole("combobox", { name: "Status" }), "completed");
+    expect(screen.getByRole("checkbox", { name: "Mark incomplete: Brush teeth" })).toHaveAttribute("aria-checked", "true");
   });
 
   it("creates a recurring audible reminder", async () => {

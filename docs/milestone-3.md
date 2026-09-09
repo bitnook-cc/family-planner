@@ -1,5 +1,7 @@
 # Milestone 3 — adaptive wall experience
 
+Update: local build, unit/browser/SQL checks and UX follow-up have now run. See [9 September validation](validation-2026-09-09.md) for results and the remaining live-provider/device gates. The original handoff follows.
+
 Implemented locally; not deployed. Docker validation remains deferred. The dependency-free Routes adapter smoke check passed using the existing Node 24 runtime, with mocked fetch and no provider calls. Unit, build, lint, browser, SQL, real-device, and real-provider checks have not run in this session.
 
 ## Included

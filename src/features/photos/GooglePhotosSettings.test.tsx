@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { GooglePhotosSettings } from "./GooglePhotosSettings";
 
 const photosMocks = vi.hoisted(() => ({
+  household: { id: "household-1" },
   beginGooglePhotosConnection: vi.fn(),
   disconnectGooglePhotos: vi.fn(),
   getGooglePhotosStatus: vi.fn(),
@@ -14,7 +15,7 @@ vi.mock("../../integrations/supabase/client", () => ({
   isSupabaseConfigured: true,
 }));
 vi.mock("../household/HouseholdContext", () => ({
-  useHousehold: () => ({ household: { id: "household-1" } }),
+  useHousehold: () => ({ household: photosMocks.household }),
 }));
 
 describe("GooglePhotosSettings", () => {

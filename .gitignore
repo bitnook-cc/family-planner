@@ -17,6 +17,8 @@ pnpm-debug.log*
 .supabase/
 supabase/.branches/
 supabase/.temp/
+tests/disposable/supabase/.temp/
+tests/disposable/supabase/.branches/
 
 # Editors and operating systems
 .idea/

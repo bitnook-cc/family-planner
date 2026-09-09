@@ -1,0 +1,5 @@
+FROM node:24-bookworm
+RUN npm install --global pnpm@10.34.5 \
+    && pnpm dlx playwright@1.58.2 install --with-deps chromium
+WORKDIR /workspace
+CMD ["pnpm", "test:e2e"]

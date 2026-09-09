@@ -1,0 +1,5 @@
+# Isolated local validation only. Never link this project to a hosted database.
+project_id = "homebase-validation"
+[db]
+port = 54482
+major_version = 17

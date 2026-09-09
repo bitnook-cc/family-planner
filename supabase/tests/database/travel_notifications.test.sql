@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(6);
+select plan(11);
 insert into auth.users (id,email,raw_user_meta_data) values ('40000000-0000-4000-8000-000000000001','travel@homebase.test','{"full_name":"Travel test"}');
 select set_config('test.travel_household', (select household_id::text from public.household_members where user_id='40000000-0000-4000-8000-000000000001'),true);
 insert into public.google_calendar_connections (id,user_id,provider_email,access_token_ciphertext,access_token_iv,refresh_token_ciphertext,refresh_token_iv,access_token_expires_at)
@@ -20,6 +20,20 @@ select is((select count(*)::integer from public.push_notification_outbox where k
 select ok(public.leave_message_is_current((select id from public.push_notification_outbox where kind='leave_time')),'Fresh due estimate is deliverable');
 update public.travel_plans set verified_at=now()-interval '4 minutes';
 select ok(not public.leave_message_is_current((select id from public.push_notification_outbox where kind='leave_time')),'Unverified estimates cannot notify');
+update public.travel_plans set verified_at=now();
+update public.households set travel_enabled=false where id=current_setting('test.travel_household')::uuid;
+select ok(not public.leave_message_is_current((select id from public.push_notification_outbox where kind='leave_time')),'Disabling household travel invalidates queued notifications');
+update public.households set travel_enabled=true where id=current_setting('test.travel_household')::uuid;
+delete from public.household_members where user_id='40000000-0000-4000-8000-000000000001';
+select ok(not public.leave_message_is_current((select id from public.push_notification_outbox where kind='leave_time')),'Removed household members cannot receive queued notifications');
+insert into public.household_members (household_id,user_id,role) values (current_setting('test.travel_household')::uuid,'40000000-0000-4000-8000-000000000001','owner');
+update public.travel_plans set starts_at=starts_at+interval '1 hour';
+select ok(not public.leave_message_is_current((select id from public.push_notification_outbox where kind='leave_time')),'Changed event starts invalidate old notification identities');
+set local role authenticated;
+select throws_ok('select * from public.travel_plans', '42501', 'permission denied for table travel_plans', 'Browser roles cannot read service-only travel records');
+reset role;
+delete from public.travel_plans;
+select is((select count(*)::integer from public.push_notification_outbox where kind='leave_time'),0,'Removing an event plan cancels its queued notification');
 delete from public.routes_daily_usage where day=(now() at time zone 'UTC')::date;
 select ok(public.claim_routes_budget(1),'First route can claim the budget');
 select ok(not public.claim_routes_budget(1),'Second route is blocked when budget is exhausted');

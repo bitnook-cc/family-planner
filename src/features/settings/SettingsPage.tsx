@@ -152,6 +152,24 @@ function SettingsContent({
         ) : null}
       </div>
 
+      <nav className="settings-section-nav" aria-label="Settings sections">
+        <a href="#household-settings">Household</a>
+        <a href="#connection-settings">Connections</a>
+        <a href="#device-settings">This device</a>
+      </nav>
+
+      <section className="settings-group" id="household-settings" aria-label="Household settings">
+        <h3>Household</h3>
+        <p>Shared profiles, calendar preferences, location and travel.</p>
+        <HouseholdProfilesPanel />
+        <HouseholdPreferences />
+        <WeatherSettings />
+        <TravelSettings />
+      </section>
+
+      <section className="settings-group" id="connection-settings" aria-label="Connection settings">
+        <h3>Connections and account</h3>
+        <p>Manage Google services and your signed-in account.</p>
       <section className="panel settings-section">
         <div className="settings-section-heading">
           <span><ShieldCheck size={21} aria-hidden="true" /></span>
@@ -164,16 +182,32 @@ function SettingsContent({
         <CalendarSourcesPanel />
       </section>
 
-      <HouseholdProfilesPanel />
-      <HouseholdPreferences />
-      <DeviceCacheSettings />
-
-      <WeatherSettings />
-      <TravelSettings />
-      <WallDisplaySettings />
-
       <GooglePhotosSettings />
+      <section className="panel settings-section settings-account-section">
+        <div>
+          <p className="section-eyebrow">Adult account</p>
+          <h3>{user?.email ?? "Demo mode"}</h3>
+        </div>
+        <button
+          className="danger-button"
+          onClick={() => {
+            setAccountError(null);
+            void signOut().catch(() => setAccountError("Sign out failed. Please try again."));
+          }}
+          type="button"
+        >
+          <LogOut size={17} aria-hidden="true" />
+          Sign out
+        </button>
+        {accountError ? <p className="settings-error" role="alert">{accountError}</p> : null}
+      </section>
+      </section>
 
+      <section className="settings-group" id="device-settings" aria-label="Device settings">
+        <h3>This device</h3>
+        <p>Display, installation, alerts, local PIN and cached data.</p>
+      <WallDisplaySettings />
+      <DeviceCacheSettings />
       <PwaInstallSettings />
 
       <PushNotificationSettings />
@@ -262,23 +296,7 @@ function SettingsContent({
         {pinMessage ? <p className="settings-message" role="status">{pinMessage}</p> : null}
       </section>
 
-      <section className="panel settings-section settings-account-section">
-        <div>
-          <p className="section-eyebrow">Adult account</p>
-          <h3>{user?.email}</h3>
-        </div>
-        <button
-          className="danger-button"
-          onClick={() => {
-            setAccountError(null);
-            void signOut().catch(() => setAccountError("Sign out failed. Please try again."));
-          }}
-          type="button"
-        >
-          <LogOut size={17} aria-hidden="true" />
-          Sign out
-        </button>
-        {accountError ? <p className="settings-error" role="alert">{accountError}</p> : null}
+
       </section>
     </div>
   );

@@ -13,7 +13,8 @@ jobs:
       - run: docker compose run --rm web pnpm test
       - run: docker compose run --rm web pnpm build
       # Playwright requires glibc, whereas the application development image uses Alpine.
-      - run: docker run --rm -e CI=true -v "$PWD:/workspace" -v /workspace/node_modules -w /workspace node:24-bookworm sh -c 'npm install -g pnpm@10.34.5 && pnpm install --frozen-lockfile && pnpm exec playwright install --with-deps chromium && pnpm test:e2e'
+      - run: docker build -f docker/Dockerfile.browser -t homebase-browser-tests:local .
+      - run: docker run --rm -e CI=true -v "$PWD:/workspace" -v /workspace/node_modules -w /workspace homebase-browser-tests:local sh -c 'pnpm install --frozen-lockfile && pnpm test:e2e'
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
@@ -29,6 +30,6 @@ jobs:
       - run: supabase start
       - run: supabase db reset --local
       - run: supabase test db
-      - run: docker run --rm -v "$PWD:/workspace" -w /workspace denoland/deno:2.5.6 deno check supabase/functions/google-calendar/index.ts supabase/functions/google-photos/index.ts supabase/functions/push-notifications/index.ts supabase/functions/google-routes/index.ts
+      - run: docker run --rm -v "$PWD/supabase/functions:/functions:ro" -w /functions denoland/deno:2.5.6 deno check google-calendar/index.ts google-photos/index.ts push-notifications/index.ts google-routes/index.ts
       - if: always()
         run: supabase stop --no-backup

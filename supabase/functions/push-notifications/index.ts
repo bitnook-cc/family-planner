@@ -1,3 +1,4 @@
+// @deno-types="npm:@types/web-push@3.6.4"
 import webpush from "npm:web-push@3.6.7";
 import { corsHeaders, isAllowedRequestOrigin, json } from "../_shared/http.ts";
 import {

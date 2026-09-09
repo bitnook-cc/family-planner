@@ -365,7 +365,7 @@ select:focus-visible {
   flex: 1 1 auto;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 0 var(--page-inline-padding) 34px;
+  padding: 0 var(--page-inline-padding) 106px;
 }
 
 .primary-navigation {
@@ -454,8 +454,11 @@ select:focus-visible {
 .task-filters label { display: grid; flex: 1 1 160px; min-width: 0; gap: 6px; font-weight: 650; }
 .task-filters input, .task-filters select { width: 100%; min-width: 0; min-height: 44px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--ink); font: inherit; }
 .global-capture { position: fixed; z-index: 24; right: max(18px, env(safe-area-inset-right)); bottom: var(--bottom-nav-clearance); display: flex; gap: 8px; align-items: center; min-height: 48px; padding: 12px 18px; border: 0; border-radius: 24px; background: var(--brand-dark); color: white; box-shadow: 0 4px 16px #18342830; font: inherit; font-weight: 700; cursor: pointer; }
-.app-scroll-track::after { content: ""; display: block; min-height: 72px; flex-shrink: 0; }
 .capture-options { display: grid; gap: 12px; }
+.settings-section-nav { position: sticky; top: 0; z-index: 4; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 8px 0; background: var(--canvas); }
+.settings-section-nav a { display: grid; min-width: 0; min-height: 48px; padding: 10px 4px; place-items: center; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); color: var(--brand-dark); text-decoration: none; font-weight: 700; font-size: clamp(.72rem, 3vw, .85rem); white-space: nowrap; }
+.settings-group { display: grid; min-width: 0; gap: 18px; scroll-margin-top: 80px; }
+.settings-group > h3, .settings-group > p { margin: 0; }
 .wall-display-status { display: flex; width: min(100%, 1120px); margin-inline: auto; flex-wrap: wrap; align-items: center; gap: 12px; padding: 0 24px 18px; font-size: .85rem; }
 .wall-display-status button { min-height: 44px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); cursor: pointer; }
 .wall-mode .page-content { font-size: 1.05rem; }
@@ -2814,7 +2817,8 @@ select:focus-visible {
   padding: 20px;
   background: rgba(28, 37, 34, 0.42);
 }
-body:has(.event-dialog-backdrop) .app-main { overflow: hidden; }
+body:has(.event-dialog-backdrop) .app-main,
+body:has(.event-dialog-backdrop) .page-content { overflow: hidden; }
 .event-dialog-backdrop .event-dialog { max-height: calc(100dvh - 40px); overflow-y: auto; overscroll-behavior: contain; }
 
 .event-dialog {
@@ -3773,8 +3777,8 @@ body:has(.event-dialog-backdrop) .app-main { overflow: hidden; }
   .app-scroll-track::after {
     display: block;
     width: 1px;
-    min-height: var(--bottom-nav-clearance);
-    flex: 0 0 var(--bottom-nav-clearance);
+    min-height: calc(var(--bottom-nav-clearance) + 72px);
+    flex: 0 0 calc(var(--bottom-nav-clearance) + 72px);
     content: "";
     pointer-events: none;
   }

@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "../auth/AuthContext";
 import { HouseholdContext } from "../household/HouseholdContext";
@@ -37,7 +38,7 @@ function renderPage() {
         error: null,
         createProfile: vi.fn(), updateProfile: vi.fn(), deleteProfile: vi.fn(), inviteAdult: vi.fn(), revokeInvitation: vi.fn(), updateWeatherLocation: vi.fn(), refresh: vi.fn(),
       }}>
-        <CalendarPage />
+        <MemoryRouter><CalendarPage /></MemoryRouter>
       </HouseholdContext.Provider>
     </AuthContext.Provider>,
   );

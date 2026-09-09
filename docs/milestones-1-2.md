@@ -1,5 +1,7 @@
 # Milestones 1 and 2 — implementation handoff
 
+Update: [9 September validation](validation-2026-09-09.md) records completed local checks across milestones 1–3 and the remaining live acceptance gates. The deferred status below describes the original handoff.
+
 This document describes the milestones 1–2 implementation. Runtime, browser, and disposable-database validation were deferred at the user's request; none of the tests below should be treated as passed. Nothing has been deployed by this work.
 
 ## Reliability changes
