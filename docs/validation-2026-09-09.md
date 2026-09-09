@@ -1,5 +1,7 @@
 # Validation and UX follow-up — 9 September 2026
 
+> Historical snapshot: picture mode and Google Photos were removed on 9 September 2026. Photos findings below describe the earlier implementation, not current functionality. See [removal and deployment notes](photos-removal.md).
+
 Milestones 1–3 now have local runtime evidence. This pass used Docker containers, an isolated Supabase database and a demo-mode production PWA. No host dependencies were installed, no production migrations or functions were deployed, and no live Google records or notification subscriptions were changed.
 
 ## Results
@@ -41,7 +43,7 @@ docker compose run --rm web pnpm test
 docker compose run --rm web pnpm build
 docker build -f docker/Dockerfile.browser -t homebase-browser-tests:local .
 docker run --rm -e CI=true -v "${PWD}:/workspace" -v homebase_validation_modules:/workspace/node_modules -w /workspace homebase-browser-tests:local sh -c 'pnpm install --frozen-lockfile && pnpm test:e2e'
-docker run --rm -v "${PWD}/supabase/functions:/functions:ro" -w /functions denoland/deno:2.5.6 deno check google-calendar/index.ts google-photos/index.ts push-notifications/index.ts google-routes/index.ts
+docker run --rm -v "${PWD}/supabase/functions:/functions:ro" -w /functions denoland/deno:2.5.6 deno check google-calendar/index.ts push-notifications/index.ts google-routes/index.ts
 ```
 
 The regular build uses the configured environment; Playwright explicitly blanks the Supabase configuration for its own build. Do not use the demo browser suite as proof of production login or provider integration. Keep CI's disposable `supabase db reset --local` workflow separate from any linked/hosted database; never substitute a production database URL for test execution.
@@ -50,9 +52,9 @@ The regular build uses the configured environment; Playwright explicitly blanks 
 
 1. **Authenticated offline reload:** sign in to a staging household, sync real calendar/tasks/shopping, go offline, close/reopen the installed app, then reconnect. The browser test in this pass proves service-worker shell reload in demo mode, while account bootstrap is covered by component mocks only.
 2. **Calendar interoperability:** exercise multiple writable/read-only calendars and densely overlapping events on the target device; verify create/edit/delete and recurring-instance/series behavior against Google, including a conflicting external edit.
-3. **Google Photos:** complete real consent and album selection, interrupt/resume authorization, traverse more than 100 photos and run through media-token refresh. Adapter/component tests are not evidence that Google's approval screen accepts the deployed client.
+3. **Google Photos:** removed from scope after this validation pass; see [removal notes](photos-removal.md).
 4. **Phone/watch delivery:** verify VAPID configuration and Cron while all clients are closed; test assigned adult versus child fallback, preference revocation and stale/deleted/rescheduled events. Delivery receipts/SQL eligibility do not prove push-service acceptance or watch mirroring.
-5. **Overnight wall trial:** powered target display, portrait/landscape, sleep/wake, network loss, midnight/DST changes, photos plus audible reminders, viewing-distance contrast and touch accuracy. Short simulated wake-lock tests cannot certify this.
+5. **Overnight wall trial:** powered target display, portrait/landscape, sleep/wake, network loss, midnight/DST changes, audible reminders, viewing-distance contrast and touch accuracy. Short simulated wake-lock tests cannot certify this.
 
 Non-blocking engineering follow-ups: route-level bundle splitting (main JavaScript is approximately 662 kB before gzip), the PWA build dependency's deprecated `inlineDynamicImports` warning, and Windows dev-server cold-start/watch behavior. Avoid hiding these warnings by merely raising thresholds.
 

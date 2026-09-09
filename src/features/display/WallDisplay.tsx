@@ -48,6 +48,6 @@ export function WallDisplaySettings() {
       if (!document.documentElement.requestFullscreen) { setMessage("Fullscreen is unavailable. Use the installed app or browser fullscreen control."); return; }
       void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => setMessage("Fullscreen is unavailable. Use the installed app or browser fullscreen control."));
     }}>Toggle fullscreen</button>
-    <p role="status">{message}</p><p>Picture mode still follows its inactivity setting. Keep the display powered and check ventilation and battery health during extended use.</p>
+    <p role="status">{message}</p><p>Keep the display powered and check ventilation and battery health during extended use.</p>
   </section>;
 }

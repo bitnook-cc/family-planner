@@ -62,7 +62,15 @@ test("dashboard tomorrow link and task filters are usable", async ({ page }) => 
 });
 
 test("settings sections are easy to reach without horizontal scrolling", async ({ page }) => {
+  // Previously enabled picture mode must not bring the retired UI back.
+  await page.addInitScript(() => localStorage.setItem("homebase.picture-mode.v1", JSON.stringify({
+    enabled: true, inactivityMinutes: 1, slideSeconds: 10, mediaSourceId: "all",
+  })));
   await page.goto("/settings");
+  await expect(page.getByRole("heading", { name: "Picture mode" })).toHaveCount(0);
+  await expect(page.getByText(/Connect Google Photos/i)).toHaveCount(0);
+  await page.evaluate(() => window.dispatchEvent(new Event("homebase:start-picture-mode")));
+  await expect(page.locator(".picture-mode")).toHaveCount(0);
   const navigation = page.getByRole("navigation", { name: "Settings sections" });
   await navigation.getByRole("link", { name: "This device", exact: true }).click();
   await expect(page.getByRole("heading", { name: "This device", exact: true })).toBeInViewport();

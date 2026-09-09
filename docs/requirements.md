@@ -170,17 +170,13 @@ It is not intended to reproduce every feature of Google Calendar or a general-pu
 - Provide a one-shot **Test notification** control beside the audible-alert setting without changing the saved sound preference.
 - Audible in-app alerts do not imply background delivery after Homebase is closed or suspended; that requires the separate Web Push milestone.
 
-### 10. Kiosk and ambient behaviour
+### 10. Kiosk behaviour
 
 - Installable PWA with a standalone display mode, compliant 192px and 512px icons, and an installation shortcut in Settings.
 - Dedicated wall route with no browser-oriented navigation chrome.
 - Prevent accidental session logout from the normal wall UI.
 - When enabled, require the device-local settings PIN before opening account or integration settings.
-- Optional Google Photos picture mode after configurable inactivity, with an immediate return to the dashboard on touch or app resume.
-- Let adults select albums or photo collections in Google Photos and optionally filter this device's rotation to one selected source.
-- Keep picture-mode enablement, idle delay, album filter, and slide timing as device-local preferences.
-- Show a calm, full-screen photo treatment with a prominent clock and date, while allowing due reminder alerts to appear above it.
-- Restore the dashboard immediately on touch or app resume.
+- Picture mode and Google Photos integration are out of scope for now (removed September 2026).
 - Display a visible stale/offline indicator without replacing cached information with an error screen.
 
 ### 11. Push notifications

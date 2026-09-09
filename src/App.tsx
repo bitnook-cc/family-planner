@@ -46,7 +46,6 @@ import {
   profileOrHousehold,
   usePlannerProfiles,
 } from "./features/household/profilePresentation";
-import { PictureMode } from "./features/photos/PictureMode";
 import { addDateDays, useNow, zonedInstant, zonedParts } from "./lib/time";
 import { dayEmphasis, taskMatches, taskOverdue } from "./features/dashboard/planning";
 import type { TaskFilter } from "./features/dashboard/planning";
@@ -1139,7 +1138,6 @@ export function App() {
           </div>
         </div>
       </main>
-      <PictureMode />
       {capture === "task" ? <TaskEditor onClose={() => setCapture(null)} /> : null}
       {capture === "shopping" ? <ShoppingItemEditor onClose={() => setCapture(null)} /> : null}
       {capture === "reminder" ? <ReminderEditor onClose={() => setCapture(null)} /> : null}

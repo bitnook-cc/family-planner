@@ -1,5 +1,7 @@
 # Milestones 1 and 2 — implementation handoff
 
+> Historical snapshot: picture mode and Google Photos were removed on 9 September 2026. Photos findings below describe the earlier implementation, not current functionality. See [removal and deployment notes](photos-removal.md).
+
 Update: [9 September validation](validation-2026-09-09.md) records completed local checks across milestones 1–3 and the remaining live acceptance gates. The deferred status below describes the original handoff.
 
 This document describes the milestones 1–2 implementation. Runtime, browser, and disposable-database validation were deferred at the user's request; none of the tests below should be treated as passed. Nothing has been deployed by this work.
@@ -30,7 +32,7 @@ This document describes the milestones 1–2 implementation. Runtime, browser, a
    - `20260906090000_reliability_calendar_sources.sql`
    - `20260906100000_task_notification_routing.sql`
    - `20260906110000_task_assignment_changes.sql`
-3. Deploy `google-calendar`, `google-photos`, and `push-notifications`, then deploy the matching frontend. The new frontend depends on the new RPCs and source table. No new provider secrets are introduced.
+3. Deploy `google-calendar` and `push-notifications`, then deploy the matching frontend. The new frontend depends on the new RPCs and source table. No new provider secrets are introduced.
 4. Use two unrelated households and two adults in one household to verify authentication, private caches, source connections, and notification recipients. Keep production data intact; database tests run inside rollback transactions in the disposable database only.
 
 ## Required live acceptance checks
@@ -39,6 +41,6 @@ This document describes the milestones 1–2 implementation. Runtime, browser, a
 - Combine writable and read-only calendars, map profiles, disconnect only one adult, and confirm external edits/deletions reconcile. Create/edit/delete a multi-day event and a single recurring occurrence; edit a series; provoke an etag conflict.
 - Verify household midnight, Sunday/Monday weeks, a DST gap/repeated hour, and selectable overlapping events on phone and portrait/landscape wall viewports.
 - Assign a root and an explicitly assigned subtask; complete before delivery; disable one device; simulate one successful and one failed push delivery. Confirm notifications on a real installed phone PWA. Watch delivery depends on the phone platform's notification mirroring.
-- Complete Photos approval, retry after an interrupted save, select albums, rotate beyond 100 pictures, and run long enough to refresh media tokens. Provider permissions/device eligibility and Google's approval screen are outside unit-test coverage.
+- Photos was subsequently removed from scope; see [removal notes](photos-removal.md).
 
 The new automated suites cover timezone conversion, overlap layout, cache isolation, Google request shapes/retry recovery, event identity/assignment precedence, basic browser navigation/layout, RLS isolation, reminder transaction rollback, idempotent creation, and leaf notification routing. They are authored, not executed in this session. Broader invitation/account lifecycle, adaptive dashboard behavior, and release operations remain later milestones.

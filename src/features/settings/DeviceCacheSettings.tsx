@@ -4,10 +4,11 @@ export function DeviceCacheSettings() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   async function clear() {
-    if (!window.confirm("Clear cached household data, shopping suggestions and picture preferences on this browser? Google login and your settings PIN stay in place. Unsynced reminder acknowledgements are retained.")) return;
+    if (!window.confirm("Clear cached household data and shopping suggestions on this browser? Google login and your settings PIN stay in place. Unsynced reminder acknowledgements are retained.")) return;
     setBusy(true);
     try {
       for (const key of Object.keys(localStorage)) {
+        // Also clear the inert preference left by the retired picture mode.
         if (key.startsWith("homebase:bootstrap:") || key.startsWith("homebase:calendar-setup:") || key.startsWith("homebase:responsibilities:") || key.startsWith("homebase:reminders:") || key.startsWith("family-planner.shopping-history.") || key === "homebase.picture-mode.v1") localStorage.removeItem(key);
       }
       for (const name of ["family-planner", "family-planner-shopping"]) {

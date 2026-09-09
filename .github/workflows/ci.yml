@@ -30,6 +30,6 @@ jobs:
       - run: supabase start
       - run: supabase db reset --local
       - run: supabase test db
-      - run: docker run --rm -v "$PWD/supabase/functions:/functions:ro" -w /functions denoland/deno:2.5.6 deno check google-calendar/index.ts google-photos/index.ts push-notifications/index.ts google-routes/index.ts
+      - run: docker run --rm -v "$PWD/supabase/functions:/functions:ro" -w /functions denoland/deno:2.5.6 deno check google-calendar/index.ts push-notifications/index.ts google-routes/index.ts
       - if: always()
         run: supabase stop --no-backup

@@ -8,7 +8,6 @@ import { useAlertSound } from "../reminders/AlertSoundContext";
 import { WeatherSettings } from "../weather/WeatherSettings";
 import { PwaInstallSettings } from "./PwaInstallSettings";
 import { PushNotificationSettings } from "./PushNotificationSettings";
-import { GooglePhotosSettings } from "../photos/GooglePhotosSettings";
 import { CalendarSourcesPanel } from "../calendar/CalendarSourcesPanel";
 import { HouseholdPreferences } from "../household/HouseholdPreferences";
 import { DeviceCacheSettings } from "./DeviceCacheSettings";
@@ -169,7 +168,7 @@ function SettingsContent({
 
       <section className="settings-group" id="connection-settings" aria-label="Connection settings">
         <h3>Connections and account</h3>
-        <p>Manage Google services and your signed-in account.</p>
+        <p>Manage Google Calendar and your signed-in account.</p>
       <section className="panel settings-section">
         <div className="settings-section-heading">
           <span><ShieldCheck size={21} aria-hidden="true" /></span>
@@ -182,7 +181,6 @@ function SettingsContent({
         <CalendarSourcesPanel />
       </section>
 
-      <GooglePhotosSettings />
       <section className="panel settings-section settings-account-section">
         <div>
           <p className="section-eyebrow">Adult account</p>

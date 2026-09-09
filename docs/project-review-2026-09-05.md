@@ -1,5 +1,7 @@
 # Homebase project review — 5 September 2026
 
+> Historical snapshot: picture mode and Google Photos were removed on 9 September 2026. Photos findings below describe the earlier implementation, not current functionality. See [removal and deployment notes](photos-removal.md).
+
 ## Assessment and scope
 
 Homebase has a substantial working application behind it: authenticated households, a live Google Calendar, unified tasks/routines, shopping, weather, reminders, Web Push infrastructure, and an installable PWA. The next milestone should be a reliable household beta, followed by the remaining calendar and dashboard capabilities. A stack rewrite is not warranted by this review.

@@ -15,8 +15,5 @@ verify_jwt = true
 [functions.google-routes]
 verify_jwt = true
 
-[functions.google-photos]
-verify_jwt = true
-
 [functions.push-notifications]
 verify_jwt = false
