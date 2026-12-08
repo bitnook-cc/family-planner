@@ -1,3 +1,4 @@
+import { demoDataEnabled, demoWeather } from "../../data/demoData";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { getWeatherForecast } from "../../integrations/weather";
@@ -106,12 +107,10 @@ export function WeatherProvider({ children }: { children: ReactNode }) {
     };
   }, [refresh, scopeKey]);
 
-  const value = useMemo<WeatherContextValue>(() => ({
-    state,
-    weather,
-    error,
-    refresh,
-  }), [error, refresh, state, weather]);
+  const demo = status === "unconfigured" && demoDataEnabled && household;
+  const value = useMemo<WeatherContextValue>(() => demo
+    ? { state: "ready", weather: demoWeather(demo.timezone), error: null, refresh }
+    : { state, weather, error, refresh }, [demo, error, refresh, state, weather]);
 
   return <WeatherContext.Provider value={value}>{children}</WeatherContext.Provider>;
 }

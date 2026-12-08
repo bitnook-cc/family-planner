@@ -18,7 +18,7 @@ import { ReminderProvider } from "./features/reminders/ReminderProvider";
 import { ResponsibilitiesProvider } from "./features/responsibilities/ResponsibilitiesProvider";
 import { ShoppingProvider } from "./features/shopping/ShoppingProvider";
 import { WeatherProvider } from "./features/weather/WeatherProvider";
-import "./styles.css";
+import "./styles/index.css";
 
 registerSW({ immediate: true });
 

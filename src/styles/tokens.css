@@ -1,0 +1,144 @@
+/*
+ * Homebase design tokens.
+ *
+ * One neutral canvas, white surfaces, a single calm accent and per-person colours.
+ * Every component reads these variables, so light and dark themes stay in step.
+ * Theme follows the OS unless a device preference sets html[data-theme].
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Neutrals */
+  --bg: #f4f4f1;
+  --surface: #ffffff;
+  --surface-2: #f1f1ed;
+  --surface-3: #e6e6e1;
+  --surface-raised: #ffffff;
+  --text: #1b2220;
+  --text-2: #59625e;
+  --text-3: #7d8581;
+  --border: rgba(27, 38, 33, 0.09);
+  --border-strong: rgba(27, 38, 33, 0.16);
+
+  /* Accent (brand green) */
+  --accent: #2a6a5b;
+  --accent-strong: #1f5246;
+  --accent-soft: #e2eeea;
+  --accent-ink: #1f5246;
+  --on-accent: #ffffff;
+
+  /* Status */
+  --danger: #b3412f;
+  --danger-soft: #f8e6e2;
+  --warning: #9a5d07;
+  --warning-soft: #fbefd8;
+  --info-soft: #e7eef8;
+
+  /* Shape */
+  --r-xs: 8px;
+  --r-sm: 12px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-xl: 28px;
+  --r-pill: 999px;
+
+  /* Elevation */
+  --shadow-1: 0 1px 2px rgba(20, 28, 24, 0.05), 0 0 0 1px rgba(20, 28, 24, 0.04);
+  --shadow-2: 0 6px 20px rgba(20, 28, 24, 0.07), 0 0 0 1px rgba(20, 28, 24, 0.04);
+  --shadow-3: 0 24px 64px rgba(20, 28, 24, 0.18), 0 0 0 1px rgba(20, 28, 24, 0.05);
+  --scrim: rgba(18, 24, 21, 0.36);
+
+  /* Type */
+  --font: "Inter", "Inter Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --fs-xs: 0.75rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.125rem;
+  --fs-xl: 1.375rem;
+  --fs-2xl: 1.75rem;
+  --fs-3xl: 2.25rem;
+
+  /* Layout */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --page-pad: clamp(16px, 3vw, 32px);
+  --rail-width: 92px;
+  --tabbar-height: 68px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --touch: 48px;
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f1312;
+    --surface: #181d1b;
+    --surface-2: #1f2522;
+    --surface-3: #2a312e;
+    --surface-raised: #1d2320;
+    --text: #edf1ef;
+    --text-2: #a6b0ab;
+    --text-3: #7f8984;
+    --border: rgba(237, 241, 239, 0.08);
+    --border-strong: rgba(237, 241, 239, 0.16);
+    --accent: #6cc4ab;
+    --accent-strong: #8ad3be;
+    --accent-soft: rgba(108, 196, 171, 0.14);
+    --accent-ink: #8ad3be;
+    --on-accent: #0b1f19;
+    --danger: #f08d7c;
+    --danger-soft: rgba(240, 141, 124, 0.14);
+    --warning: #f0b860;
+    --warning-soft: rgba(240, 184, 96, 0.14);
+    --info-soft: rgba(140, 170, 220, 0.14);
+    --shadow-1: 0 0 0 1px rgba(255, 255, 255, 0.05);
+    --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.07);
+    --scrim: rgba(0, 0, 0, 0.55);
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1312;
+  --surface: #181d1b;
+  --surface-2: #1f2522;
+  --surface-3: #2a312e;
+  --surface-raised: #1d2320;
+  --text: #edf1ef;
+  --text-2: #a6b0ab;
+  --text-3: #7f8984;
+  --border: rgba(237, 241, 239, 0.08);
+  --border-strong: rgba(237, 241, 239, 0.16);
+  --accent: #6cc4ab;
+  --accent-strong: #8ad3be;
+  --accent-soft: rgba(108, 196, 171, 0.14);
+  --accent-ink: #8ad3be;
+  --on-accent: #0b1f19;
+  --danger: #f08d7c;
+  --danger-soft: rgba(240, 141, 124, 0.14);
+  --warning: #f0b860;
+  --warning-soft: rgba(240, 184, 96, 0.14);
+  --info-soft: rgba(140, 170, 220, 0.14);
+  --shadow-1: 0 0 0 1px rgba(255, 255, 255, 0.05);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --scrim: rgba(0, 0, 0, 0.55);
+}
+
+/*
+ * Person colours. Components set --p to a profile's colour; these derive a tint
+ * and a readable ink colour for the current theme.
+ */
+:where(*) {
+  --p-tint: color-mix(in srgb, var(--p, var(--accent)) 16%, var(--surface));
+  --p-ink: color-mix(in srgb, var(--p, var(--accent)) 78%, var(--text));
+}

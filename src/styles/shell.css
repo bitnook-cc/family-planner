@@ -1,0 +1,413 @@
+/* ---------------------------------------------------------------------------
+ * App shell
+ * Portrait tablets and phones: bottom tab bar + floating add button.
+ * Landscape tablets and desktops: slim left rail with the add button on top.
+ * ------------------------------------------------------------------------- */
+
+.app-shell {
+  min-height: 100dvh;
+}
+
+.app-main {
+  min-width: 0;
+  padding-bottom: calc(var(--tabbar-height) + var(--safe-bottom) + 88px);
+  --toast-offset: calc(var(--tabbar-height) + 20px);
+}
+
+.app-nav {
+  position: fixed;
+  z-index: 50;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 0 8px var(--safe-bottom);
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  backdrop-filter: blur(18px) saturate(1.4);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+}
+
+.nav-brand {
+  display: none;
+}
+
+.nav-items {
+  display: flex;
+  max-width: 720px;
+  height: var(--tabbar-height);
+  align-items: stretch;
+  justify-content: space-around;
+  margin: 0 auto;
+}
+
+.nav-link {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--text-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.nav-icon {
+  display: grid;
+  width: 56px;
+  height: 32px;
+  place-items: center;
+  border-radius: var(--r-pill);
+  transition: background-color 0.2s var(--ease), color 0.2s var(--ease);
+}
+
+.nav-link:hover {
+  color: var(--text);
+}
+
+.nav-link.active {
+  color: var(--text);
+}
+
+.nav-link.active .nav-icon {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.quick-add {
+  position: fixed;
+  z-index: 51;
+  right: max(20px, env(safe-area-inset-right));
+  bottom: calc(var(--tabbar-height) + var(--safe-bottom) + 16px);
+  display: inline-grid;
+  width: 60px;
+  height: 60px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: var(--accent);
+  color: var(--on-accent);
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 38%, transparent), 0 2px 6px rgba(0, 0, 0, 0.12);
+  transition: transform 0.15s var(--ease), background-color 0.15s var(--ease);
+}
+
+.quick-add:hover {
+  background: var(--accent-strong);
+}
+
+.quick-add:active {
+  transform: scale(0.95);
+}
+
+.quick-add-label {
+  display: none;
+}
+
+@media (orientation: landscape) and (min-width: 900px), (min-width: 1280px) {
+  .app-main {
+    padding-bottom: 32px;
+    margin-left: var(--rail-width);
+    --toast-offset: 24px;
+  }
+
+  .app-nav {
+    top: 0;
+    right: auto;
+    width: var(--rail-width);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    padding: 18px 0 max(18px, var(--safe-bottom));
+    border-top: 0;
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+    backdrop-filter: none;
+  }
+
+  .nav-brand {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    place-items: center;
+  }
+
+  .nav-brand img {
+    width: 40px;
+    height: 40px;
+  }
+
+  .quick-add {
+    position: static;
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+
+  .nav-items {
+    width: 100%;
+    height: auto;
+    flex: 1;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 6px;
+    margin: 10px 0 0;
+  }
+
+  .nav-link {
+    flex: 0 0 auto;
+    padding: 6px 0;
+    gap: 4px;
+  }
+
+  .nav-settings {
+    margin-top: auto;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Pages and headers
+ * ------------------------------------------------------------------------- */
+
+.page {
+  display: grid;
+  width: 100%;
+  max-width: 1480px;
+  align-content: start;
+  gap: 20px;
+  margin: 0 auto;
+  padding: var(--page-pad);
+}
+
+.page-header {
+  display: flex;
+  min-height: 56px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.page-title {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.page-title h1 {
+  font-size: var(--fs-2xl);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.page-subtitle {
+  margin-bottom: 2px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.page-header.large .page-title h1 {
+  font-size: clamp(1.75rem, 3.6vw, 2.75rem);
+}
+
+.page-header.large .page-subtitle {
+  font-size: var(--fs-md);
+}
+
+.status-cluster {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-left: auto;
+}
+
+.status-clock {
+  color: var(--text);
+  font-size: var(--fs-xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+.status-clock small {
+  margin-left: 3px;
+  color: var(--text-2);
+  font-size: 0.55em;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.status-weather {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+  font-weight: 650;
+}
+
+.status-weather svg {
+  color: var(--warning);
+}
+
+.status-weather.stale {
+  opacity: 0.6;
+}
+
+.status-range {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 550;
+}
+
+.status-offline {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+
+.status-cluster.large .status-clock {
+  font-size: clamp(2rem, 4.4vw, 3.25rem);
+  font-weight: 750;
+  letter-spacing: -0.035em;
+}
+
+.status-cluster.large .status-weather {
+  min-height: 48px;
+  padding: 0 16px;
+  font-size: var(--fs-lg);
+}
+
+@media (max-width: 599px) {
+  .status-cluster:not(.large) {
+    display: none;
+  }
+
+  .status-cluster.large .status-weather .status-range {
+    display: none;
+  }
+
+  .page-actions {
+    order: 3;
+    width: 100%;
+  }
+}
+
+.wall-display-status {
+  display: flex;
+  max-width: 1480px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px auto 0;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--r-md);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+/* Wall mode: slightly larger type and touch targets for viewing from across the room. */
+.wall-mode {
+  font-size: 17px;
+}
+
+.wall-mode .row {
+  min-height: 68px;
+}
+
+.wall-mode .check,
+.wall-mode .completion-button {
+  width: 34px;
+  height: 34px;
+}
+
+/* ---------------------------------------------------------------------------
+ * Quick add menu
+ * ------------------------------------------------------------------------- */
+
+.capture-dialog {
+  width: min(100%, 520px);
+}
+
+.capture-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  padding: 8px 24px calc(24px + var(--safe-bottom));
+}
+
+.capture-option {
+  display: grid;
+  min-height: 128px;
+  align-content: start;
+  justify-items: start;
+  gap: 4px;
+  padding: 16px;
+  border: 0;
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  color: var(--text);
+  text-align: left;
+  transition: background-color 0.15s var(--ease), transform 0.1s var(--ease);
+}
+
+.capture-option:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
+.capture-option:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.capture-option:disabled {
+  opacity: 0.5;
+}
+
+.capture-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  margin-bottom: 8px;
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--accent-ink);
+}
+
+.capture-event .capture-icon { color: #3b6fd1; }
+.capture-shopping .capture-icon { color: #c06a2b; }
+.capture-reminder .capture-icon { color: #8a55c7; }
+
+.capture-label {
+  font-size: var(--fs-md);
+  font-weight: 700;
+}
+
+.capture-hint {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}

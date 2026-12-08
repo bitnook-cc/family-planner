@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { NavLink } from "react-router-dom";
 import { supabase } from "../../integrations/supabase/client";
 import { useHousehold } from "../household/HouseholdContext";
 import { useNow } from "../../lib/time";
@@ -30,10 +29,11 @@ export function TravelPanel() {
     window.addEventListener("online", reload); document.addEventListener("visibilitychange", reload);
     return () => { active = false; window.clearInterval(timer); window.removeEventListener("online", reload); document.removeEventListener("visibilitychange", reload); };
   }, [household, retry]);
-  if (!household?.travelEnabled) return <section className="panel travel-panel"><h2>When to leave</h2><p>Optional driving estimates from your household location.</p><NavLink to="/settings">Set up travel estimates</NavLink></section>;
+  // Travel is opt-in. The setup entry point lives in Settings, not on the dashboard.
+  if (!household?.travelEnabled) return null;
   const upcoming = plans.filter((p) => Date.parse(p.starts_at) > now.getTime() && Date.parse(p.valid_until) > now.getTime());
   const format = (date: string) => new Intl.DateTimeFormat("en-AU", { timeZone: household.timezone, hour: "numeric", minute: "2-digit" }).format(new Date(date));
-  return <section className="panel travel-panel" aria-label="When to leave"><h2>When to leave</h2>
+  return <section className="card travel-panel" aria-label="When to leave"><h2 className="card-title">When to leave</h2>
     <p>From {household.weatherLocation?.name} · {household.travelBufferMinutes ?? 10} min arrival buffer</p>
     {message ? <p role="status">{message}</p> : null}
     {upcoming.slice(0, 3).map((plan) => {

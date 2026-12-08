@@ -37,7 +37,9 @@ export function WallDisplay() {
     document.addEventListener("visibilitychange", acquire);
     return () => { active = false; document.documentElement.classList.remove("wall-mode"); document.removeEventListener("visibilitychange", acquire); void lock?.release(); };
   }, [enabled, retry]);
-  return enabled ? <div className="wall-display-status"><span role="status">Wall mode · {message}</span><button type="button" onClick={() => setRetry((n) => n + 1)}>Retry keep-awake</button></div> : null;
+  // Stay out of the way while everything works; only surface keep-awake problems.
+  if (!enabled || !message || message === "Screen staying awake") return null;
+  return <div className="wall-display-status"><span role="status">{message}</span><button className="btn btn-secondary" type="button" onClick={() => setRetry((n) => n + 1)}>Retry</button></div>;
 }
 export function WallDisplaySettings() {
   const enabled = useWallMode();

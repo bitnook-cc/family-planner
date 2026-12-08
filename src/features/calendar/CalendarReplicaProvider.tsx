@@ -1,3 +1,4 @@
+import { demoCalendarSnapshot, demoDataEnabled } from "../../data/demoData";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { getGoogleCalendarEvents } from "../../integrations/googleCalendar";
@@ -218,7 +219,17 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
     };
   }, [backgroundSync, scopeKey]);
 
+  const demoSnapshot = useMemo(
+    () => status === "unconfigured" && demoDataEnabled && household
+      ? demoCalendarSnapshot(household.id, household.timezone)
+      : null,
+    [household, status],
+  );
+
   const value = useMemo<CalendarReplicaContextValue>(() => {
+    if (demoSnapshot) {
+      return { state: "ready", snapshot: demoSnapshot, hasReplica: true, error: null, ensureRange, refresh };
+    }
     const scopedSnapshot = household && calendarId
       ? currentReplica(snapshot, household.id, calendarId)
       : null;
@@ -233,7 +244,7 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
       ensureRange,
       refresh,
     };
-  }, [calendarId, ensureRange, error, household, refresh, scopeKey, snapshot, state]);
+  }, [calendarId, demoSnapshot, ensureRange, error, household, refresh, scopeKey, snapshot, state]);
 
   return (
     <CalendarReplicaContext.Provider value={value}>
