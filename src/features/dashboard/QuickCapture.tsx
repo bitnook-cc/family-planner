@@ -1,18 +1,17 @@
 import { ModalBackdrop } from "./ModalBackdrop";
 import { useState } from "react";
 import type { LucideIcon } from "lucide-react";
-import { BellRing, CalendarPlus, CircleCheckBig, Plus, ShoppingBasket, X } from "lucide-react";
+import { CalendarPlus, CircleCheckBig, Plus, ShoppingBasket, X } from "lucide-react";
 import { useGoogleCalendar } from "../calendar/GoogleCalendarContext";
 import { useAuth } from "../auth/AuthContext";
 import { useDialog } from "../../lib/useDialog";
 
-export type CaptureKind = "event" | "task" | "shopping" | "reminder";
+export type CaptureKind = "event" | "task" | "shopping";
 
 const options: Array<{ kind: CaptureKind; label: string; hint: string; icon: LucideIcon }> = [
   { kind: "event", label: "Calendar event", hint: "Saved to Google Calendar", icon: CalendarPlus },
-  { kind: "task", label: "Task or routine", hint: "One-off, repeating or a checklist", icon: CircleCheckBig },
+  { kind: "task", label: "Task or routine", hint: "One-off, repeating, a checklist or an alert", icon: CircleCheckBig },
   { kind: "shopping", label: "Shopping item", hint: "Add to the shared list", icon: ShoppingBasket },
-  { kind: "reminder", label: "Reminder", hint: "Sounds an alarm at a set time", icon: BellRing },
 ];
 
 function CaptureMenu({ onSelect, onClose }: { onSelect: (kind: CaptureKind) => void; onClose: () => void }) {

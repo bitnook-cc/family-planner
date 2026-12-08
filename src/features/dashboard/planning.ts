@@ -1,3 +1,4 @@
+import { taskRule } from "../../integrations/responsibilities";
 import type { ResponsibilityTask } from "../../integrations/responsibilities";
 import { isScheduledOn } from "../responsibilities/recurrence";
 import { addDateDays } from "../../lib/time";
@@ -24,5 +25,8 @@ export function taskMatches(task: ResponsibilityTask, filter: TaskFilter, profil
 }
 export function scheduledTomorrow(task: ResponsibilityTask, tomorrow: string) {
   if (task.recurrence === "none") return !task.completed && task.dueDate === tomorrow;
-  return isScheduledOn(task.recurrence, task.dueDate ?? task.scheduleStartsOn ?? task.occurrenceDate, tomorrow);
+  const rule = taskRule(task);
+  // A completed after-completion task comes round again N days after today's completion.
+  if (task.recurrence === "after_completion" && task.completed) rule.lastCompletedOn = task.occurrenceDate;
+  return isScheduledOn(rule, task.scheduleStartsOn ?? task.dueDate ?? task.occurrenceDate, tomorrow);
 }

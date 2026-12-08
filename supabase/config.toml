@@ -17,3 +17,9 @@ verify_jwt = true
 
 [functions.push-notifications]
 verify_jwt = false
+
+[functions.push-action]
+verify_jwt = false
+
+[functions.google-calendar-webhook]
+verify_jwt = false

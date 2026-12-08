@@ -16,6 +16,7 @@ import { WallDisplaySettings } from "../display/WallDisplay";
 import { TravelSettings } from "../travel/TravelSettings";
 import { AppearanceSettings } from "../shell/appearance";
 import { ConfirmButton, SettingsCard, SettingsStatus } from "./SettingsCard";
+import { SetupChecklist } from "./SetupChecklist";
 import {
   hasSettingsPin,
   removeSettingsPin,
@@ -132,7 +133,7 @@ function AlertSoundSettings() {
 
   return (
     <SettingsCard
-      description="Due reminders repeat a chime until someone acknowledges them."
+      description="Alerted tasks chime on the wall until someone marks them done."
       icon={<BellRing size={20} />}
       title="Reminder sound" tone="reminders"
       titleId="alert-sound-title"
@@ -293,6 +294,8 @@ function SettingsContent({
         ) : null}
         title="Settings"
       />
+
+      <SetupChecklist />
 
       <nav className="settings-section-nav segmented" aria-label="Settings sections">
         {sections.map((section) => (

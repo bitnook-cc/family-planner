@@ -50,6 +50,7 @@ function renderBoundary({
           disconnect: vi.fn(async () => undefined),
           refresh: vi.fn(async () => undefined),
           selectDefault: vi.fn(async () => undefined),
+          setOptions: vi.fn(async () => undefined),
         }}
       >
         <CalendarReplicaContext.Provider value={{

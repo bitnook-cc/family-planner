@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { initialRoutineSubtasks, initialTasks } from "../../data/fixtures";
+import { initialRecurringTasks, initialRoutineSubtasks, initialTasks } from "../../data/fixtures";
 import {
   createTask as createTaskRecord,
   deleteTask as deleteTaskRecord,
   getResponsibilitiesSnapshot,
   setTaskCompleted,
+  taskRule,
+  taskScheduledToday,
   updateTask as updateTaskRecord,
 } from "../../integrations/responsibilities";
 import type {
@@ -19,7 +21,8 @@ import { useAuth } from "../auth/AuthContext";
 import { useHousehold } from "../household/HouseholdContext";
 import { ResponsibilitiesContext } from "./ResponsibilitiesContext";
 import type { ResponsibilitiesContextValue, ResponsibilitiesState } from "./ResponsibilitiesContext";
-import { isScheduledOn } from "./recurrence";
+import { isScheduledOn, rotationAssignees } from "./recurrence";
+import { addDateDays } from "../../lib/time";
 
 const cachePrefix = "homebase:responsibilities:v2:";
 
@@ -52,26 +55,37 @@ function saveCache(householdId: string, snapshot: ResponsibilitiesSnapshot) {
   }
 }
 
+/** Re-derives the occurrence-dependent fields (schedule, rotation) for `today`. */
+function withOccurrence(task: ResponsibilityTask, today: string): ResponsibilityTask {
+  const start = task.scheduleStartsOn ?? task.dueDate ?? today;
+  const pool = task.assignedProfileIds ?? task.profileIds;
+  const lastCompletedOn = task.recurrence === "after_completion"
+    ? [task.lastCompletedOn, task.completed ? task.occurrenceDate : null]
+        .filter((date): date is string => Boolean(date)).sort().at(-1) ?? null
+    : null;
+  const rule = { ...taskRule(task), lastCompletedOn };
+  const profileIds = rotationAssignees(pool, Boolean(task.rotateAssignees), rule, start, task.occurrenceDate);
+  const subtasks = task.subtasks.map((subtask) => subtask.assignmentMode === "inherit"
+    ? { ...subtask, effectiveProfileIds: profileIds }
+    : subtask);
+  const next = { ...task, scheduleStartsOn: start, assignedProfileIds: pool, profileIds, subtasks, lastCompletedOn };
+  return { ...next, scheduledToday: taskScheduledToday(next, today) };
+}
+
 function rebaseCachedSnapshot(snapshot: ResponsibilitiesSnapshot, today: string): ResponsibilitiesSnapshot {
   return {
     tasks: snapshot.tasks.map((task) => {
       const occurrenceChanged = task.recurrence !== "none" && task.occurrenceDate !== today;
-      const subtasks = task.subtasks.map((subtask) => ({
-        ...subtask,
-        occurrenceDate: occurrenceChanged ? today : subtask.occurrenceDate,
-        completed: occurrenceChanged ? false : subtask.completed,
-      }));
-      return {
+      if (!occurrenceChanged) return withOccurrence(task, today);
+      const completedBefore = task.recurrence === "after_completion" && task.completed;
+      return withOccurrence({
         ...task,
-        occurrenceDate: occurrenceChanged ? today : task.occurrenceDate,
-        completed: occurrenceChanged
-          ? false
-          : subtasks.length > 0 ? subtasks.every((subtask) => subtask.completed) : task.completed,
-        scheduledToday: task.recurrence === "none"
-          ? (!task.dueDate || task.dueDate <= today)
-          : isScheduledOn(task.recurrence, task.dueDate ?? task.occurrenceDate, today),
-        subtasks,
-      };
+        occurrenceDate: today,
+        completed: false,
+        lastCompletedOn: completedBefore ? task.occurrenceDate : task.lastCompletedOn,
+        completionCount: (task.completionCount ?? 0) + (completedBefore ? 1 : 0),
+        subtasks: task.subtasks.map((subtask) => ({ ...subtask, occurrenceDate: today, completed: false })),
+      }, today);
     }),
   };
 }
@@ -115,43 +129,68 @@ function demoSnapshot(today: string): ResponsibilitiesSnapshot {
     timing: "Weekdays · Any time",
     subtasks: schoolMorningSubtasks,
   });
+  for (const fixture of initialRecurringTasks) {
+    const dueDate = addDateDays(today, fixture.startOffsetDays);
+    tasks.push(createDemoTask({
+      title: fixture.title,
+      dueDate,
+      dueTime: fixture.dueTime,
+      recurrence: fixture.recurrence,
+      recurrenceWeekdays: fixture.weekdays ?? null,
+      recurrenceMonthly: fixture.monthly ?? "date",
+      recurrenceIntervalDays: fixture.intervalDays ?? null,
+      alert: fixture.alert ?? false,
+      rotateAssignees: fixture.rotate ?? false,
+      profileIds: fixture.profiles,
+      subtasks: [],
+    }, today, undefined, fixture.id));
+  }
   return { tasks };
 }
 
-function createDemoTask(input: TaskInput, today: string, existing?: ResponsibilityTask): ResponsibilityTask {
+function createDemoTask(input: TaskInput, today: string, existing?: ResponsibilityTask, id?: string): ResponsibilityTask {
   const occurrence = input.recurrence === "none" ? input.dueDate || today : today;
-  const rootProfileIds = input.profileIds;
   const existingSubtasks = new Map(existing?.subtasks.map((subtask) => [subtask.id, subtask]) ?? []);
   const subtasks = input.subtasks.map((subtask, position): ResponsibilitySubtask => {
-    const id = subtask.id ?? crypto.randomUUID();
-    const previous = existingSubtasks.get(id);
+    const subtaskId = subtask.id ?? crypto.randomUUID();
+    const previous = existingSubtasks.get(subtaskId);
     return {
-      id,
+      id: subtaskId,
       title: subtask.title,
       position,
       assignmentMode: subtask.assignmentMode,
       profileIds: subtask.assignmentMode === "explicit" ? subtask.profileIds : [],
-      effectiveProfileIds: subtask.assignmentMode === "inherit" ? rootProfileIds : subtask.profileIds,
+      effectiveProfileIds: subtask.assignmentMode === "inherit" ? input.profileIds : subtask.profileIds,
       completed: previous?.completed ?? false,
       occurrenceDate: occurrence,
     };
   });
-  return {
-    id: existing?.id ?? crypto.randomUUID(),
+  const recurring = input.recurrence !== "none";
+  return withOccurrence({
+    id: existing?.id ?? id ?? crypto.randomUUID(),
     title: input.title,
     notes: input.notes ?? null,
     dueDate: input.dueDate ?? null,
     dueTime: input.dueTime ?? null,
     recurrence: input.recurrence,
-    profileIds: rootProfileIds,
+    recurrenceWeekdays: input.recurrence === "weekly" || input.recurrence === "fortnightly"
+      ? input.recurrenceWeekdays?.length ? input.recurrenceWeekdays : null
+      : null,
+    recurrenceMonthly: input.recurrenceMonthly ?? "date",
+    recurrenceIntervalDays: input.recurrence === "after_completion" ? input.recurrenceIntervalDays ?? 1 : null,
+    lastCompletedOn: existing?.lastCompletedOn ?? null,
+    completionCount: existing?.completionCount ?? 0,
+    alert: Boolean(input.alert && input.dueTime),
+    rotateAssignees: Boolean(input.rotateAssignees && recurring && input.profileIds.length >= 2),
+    scheduleStartsOn: input.dueDate || existing?.scheduleStartsOn || today,
+    profileIds: input.profileIds,
+    assignedProfileIds: input.profileIds,
     completed: subtasks.length > 0 ? subtasks.every((subtask) => subtask.completed) : existing?.completed ?? false,
     occurrenceDate: occurrence,
-    scheduledToday: input.recurrence === "none"
-      ? (!input.dueDate || input.dueDate <= today)
-      : isScheduledOn(input.recurrence, input.dueDate ?? today, today),
+    scheduledToday: false,
     timing: input.dueTime || "Any time",
     subtasks,
-  };
+  }, today);
 }
 
 function findTask(tasks: ResponsibilityTask[], taskId: string) {

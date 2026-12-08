@@ -28,6 +28,18 @@ Apply the push tables, task transaction functions, outbox functions, and Edge Fu
 
 The Edge Function has gateway JWT verification disabled because it accepts both browser user sessions and scheduled service calls. It verifies the user or Supabase secret key itself before doing any work. Subscription endpoint key material is inaccessible to browser database clients.
 
+The deploy also includes the `push-action` Edge Function, which handles notification buttons (see [Notification actions](#notification-actions)). Both functions are listed in `supabase/config.toml` with gateway JWT verification turned off:
+
+```toml
+[functions.push-notifications]
+verify_jwt = false
+
+[functions.push-action]
+verify_jwt = false
+```
+
+If you deploy functions by hand rather than with the script, deploy `push-action` with `--no-verify-jwt` too, or the gateway rejects every button press from the service worker.
+
 ## 3. Schedule background delivery
 
 Foreground Homebase clients request an outbox dispatch at startup, once per minute, and after focus or connectivity returns. For reliable delivery while every Homebase client is closed, schedule the Edge Function once per minute with Supabase Cron.
@@ -87,11 +99,45 @@ Use `select * from cron.job;` to confirm that exactly one `homebase-push-dispatc
 5. Close Homebase on the receiving phone and confirm the notification arrives and opens `/tasks`.
 6. Give a task a due date and time a few minutes ahead and confirm the scheduled notification.
 
-On iPhone and iPad, install Homebase to the Home Screen and open that installed app before enabling notifications. A paired Apple Watch can mirror the phone notification according to Apple's notification routing. Wear OS similarly bridges phone notifications unless its system settings disable that app. Homebase does not need or create a separate watch subscription.
+On iPhone and iPad (iOS 16.4 or later), install Homebase to the Home Screen and open that installed app before enabling notifications. In a Safari tab, Settings shows these steps in place of the enable button. A paired Apple Watch can mirror the phone notification according to Apple's notification routing. Wear OS similarly bridges phone notifications unless its system settings disable that app. Homebase does not need or create a separate watch subscription.
 
 Child profiles without linked accounts currently route their task notifications to every adult account in the household. Once promoted to an account, the profile routes to that linked account instead. Unassigned tasks notify only devices that opt into the household-task category.
 
 System Focus, Do Not Disturb, browser permissions, and watch settings remain authoritative. Web Push cannot force a notification sound to repeat in the background; Homebase's repeating acknowledged alarm remains an in-app reminder feature.
+
+## Notification actions
+
+Task notifications carry buttons that work without opening Homebase:
+
+| Notification | Buttons |
+| --- | --- |
+| Task due (assigned or household) | **Done**, **Snooze 10 min** |
+| New task assignment | **Done**, only when the task is due today in the household's time zone |
+| Time to leave, or a task with subtasks | None |
+
+Android phones show the buttons, and Wear OS watches mirror them. Desktop Chrome and Edge show them too. iOS and macOS Safari do not support notification buttons, so a tap there opens the task as before. A plain tap on any notification still opens Homebase at the task.
+
+### How it works
+
+The service worker has no user session, so each notification carries its own credential.
+
+1. When `push-notifications` delivers a task message, it calls `push_action_context(message_id)`. This returns the actionable task and the household's local date, or nothing if the task has subtasks.
+2. If buttons apply, the function creates a random 256-bit token. It stores only the token's SHA-256 hash in `push_action_tokens`, together with the outbox message, task, occurrence date, recipient, allowed actions, and an expiry 48 hours later. The token goes into the push payload as `actionToken`. Expired tokens are removed on each dispatch.
+3. When a button is pressed, the service worker closes the notification and posts `{ "token": "...", "action": "done" | "snooze" }` to `/functions/v1/push-action`.
+4. `push-action` hashes the token and calls `apply_push_action(target_token_hash, requested_action)`:
+   - **Done** inserts a `task_completions` row for that occurrence, with the recipient as `completed_by`, the same row the app writes when a task is ticked. It is idempotent, so the same notification on a second device can also be marked done.
+   - **Snooze** works once per delivered notification. It copies the outbox row with a `:snooze:<ms>` dedupe-key suffix and sets `available_at` to 10 minutes later. The existing claim function already waits for `available_at`. `push_message_is_current` still discards the copy if the task is completed or rescheduled in the meantime. The copy uses the original notification tag, and it gets a fresh token, so it can be snoozed again.
+5. If the request fails, for example when the token has expired, the phone is offline, or the task was deleted, the service worker shows a small "Couldn't update — open Homebase" notification that opens the task.
+
+`push_action_tokens` has row-level security enabled. Browser roles have no grants on it, and its functions are executable only by `service_role`. The migration is `supabase/migrations/20261208120000_push_actions.sql`.
+
+Due-task messages for tasks with an alert (outbox column `alert = true`) are shown with `requireInteraction`, a distinct `alert:` tag, `renotify`, and a stronger vibration pattern.
+
+### Test the buttons
+
+1. On an Android phone with notifications enabled, give yourself a task due a minute from now.
+2. When it arrives, press **Snooze 10 min**. The notification closes and comes back about 10 minutes later.
+3. Press **Done**. The notification closes, and the task shows as done in Homebase on every device.
 
 ## References
 

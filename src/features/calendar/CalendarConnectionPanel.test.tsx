@@ -13,6 +13,7 @@ const calendarActions = {
   disconnect: vi.fn(async () => undefined),
   refresh: vi.fn(async () => undefined),
   selectDefault: vi.fn(async () => undefined),
+  setOptions: vi.fn(async () => undefined),
 };
 
 const initialStatus = {
@@ -105,5 +106,43 @@ describe("CalendarConnectionPanel", () => {
     await user.click(screen.getByRole("button", { name: "Remove from Homebase" }));
 
     await waitFor(() => expect(calendarActions.disconnect).toHaveBeenCalledTimes(1));
+  });
+
+  it("offers opt-in phone and watch options", async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    const mirror = screen.getByRole("switch", { name: "Show tasks on phones" });
+    expect(mirror).toHaveAttribute("aria-checked", "false");
+    await user.click(mirror);
+    expect(calendarActions.setOptions).toHaveBeenCalledWith({ taskMirror: true });
+
+    await user.click(screen.getByRole("switch", { name: "Colour events by person" }));
+    expect(calendarActions.setOptions).toHaveBeenCalledWith({ colourByPerson: true });
+    await user.click(screen.getByRole("switch", { name: "Invite assigned adults" }));
+    expect(calendarActions.setOptions).toHaveBeenCalledWith({ inviteLinkedAdults: true });
+  });
+
+  it("links to sharing settings once tasks are on phones", () => {
+    renderPanel({
+      connection: {
+        ...initialStatus,
+        options: {
+          taskMirror: true,
+          mirrorCalendarUrl: "https://calendar.google.com/calendar/u/0/r/settings/calendar/abc",
+          colourByPerson: false,
+          inviteLinkedAdults: false,
+        },
+      },
+    });
+
+    expect(screen.getByRole("switch", { name: "Show tasks on phones" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.getByRole("link", { name: "open its sharing settings" }))
+      .toHaveAttribute("href", "https://calendar.google.com/calendar/u/0/r/settings/calendar/abc");
+  });
+
+  it("keeps the setup flow free of optional switches", () => {
+    renderPanel({ variant: "setup" });
+    expect(screen.queryByRole("switch")).not.toBeInTheDocument();
   });
 });

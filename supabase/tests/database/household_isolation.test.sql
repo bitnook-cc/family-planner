@@ -18,8 +18,8 @@ select public.create_task_command(current_setting('test.household_a')::uuid, '20
 select is((select count(*)::integer from public.tasks), 1, 'Retrying creation does not duplicate a task');
 select throws_ok($test$select public.create_task_command(current_setting('test.household_b')::uuid, gen_random_uuid(), 'Forbidden', '', current_date, '08:00', 'none', '{}', '[]')$test$, 'P0001', 'Household access required', 'Cannot create in another household');
 select throws_ok($test$select public.create_task_command(current_setting('test.household_a')::uuid, gen_random_uuid(), 'Foreign assignment', '', current_date, '08:00', 'none', array[current_setting('test.profile_b')::uuid], '[]')$test$, '22023', 'A task profile is outside this household', 'Cannot assign another household profile');
-select throws_ok($test$select public.save_reminder_command(current_setting('test.household_a')::uuid, null, gen_random_uuid(), 'Must roll back', '', current_date, '08:00', 'none', array[current_setting('test.profile_b')::uuid])$test$, '23503', null, 'Reminder assignments enforce household foreign keys');
-select is((select count(*)::integer from public.reminders where title = 'Must roll back'), 0, 'Failed reminder assignment rolls back the entire save');
+select throws_ok($test$select public.create_task_command(current_setting('test.household_a')::uuid, gen_random_uuid(), 'Alerted foreign assignment', '', current_date, '08:00', 'daily', array[current_setting('test.profile_b')::uuid], '[]', null, 'date', null, true, false)$test$, '22023', 'A task profile is outside this household', 'Alerted tasks (former reminders) enforce household profiles');
+select is((select count(*)::integer from public.tasks where title = 'Alerted foreign assignment'), 0, 'Failed alerted task save rolls back entirely');
 select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000002', true);
 select is((select count(*)::integer from public.tasks), 0, 'Another household cannot read the saved task');
 

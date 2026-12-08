@@ -2,6 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { HouseholdContext } from "../household/HouseholdContext";
+import { PwaInstallContext } from "../install/PwaInstallContext";
 import type { HouseholdContextValue } from "../household/HouseholdContext";
 import { PushNotificationSettings } from "./PushNotificationSettings";
 
@@ -76,5 +77,33 @@ describe("PushNotificationSettings", () => {
       "household-1",
       { ...disabledStatus.preferences, householdTasks: true },
     ));
+  });
+
+  it("shows Home Screen steps instead of a dead button in iOS Safari", async () => {
+    pushMocks.getPushRegistrationStatus.mockResolvedValue({
+      ...disabledStatus,
+      supported: false,
+      permission: "unsupported",
+    });
+
+    render(
+      <PwaInstallContext.Provider value={{
+        installed: false,
+        canPrompt: false,
+        manualPlatform: "ios",
+        requestInstall: async () => "unavailable",
+      }}>
+        <HouseholdContext.Provider value={householdValue}>
+          <PushNotificationSettings />
+        </HouseholdContext.Provider>
+      </PwaInstallContext.Provider>,
+    );
+
+    expect(screen.getByText("Add to Home Screen")).toBeInTheDocument();
+    expect(screen.getByText(/turn on notifications here/)).toBeInTheDocument();
+    expect(screen.getByText(/Paired watches mirror phone notifications/)).toBeInTheDocument();
+    await waitFor(() => expect(pushMocks.getPushRegistrationStatus).toHaveBeenCalled());
+    expect(screen.queryByRole("button", { name: "Enable notifications" })).not.toBeInTheDocument();
+    expect(screen.queryByText(/does not support Web Push/)).not.toBeInTheDocument();
   });
 });

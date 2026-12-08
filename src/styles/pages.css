@@ -842,3 +842,170 @@
 .shopping-done .card-header {
   margin-bottom: 0;
 }
+
+/* Offline outbox: changes are saved on this device and will sync. */
+.shopping-sync-badge {
+  margin-left: 8px;
+  background: var(--c-shopping-soft);
+  color: var(--c-shopping-ink);
+  vertical-align: 1px;
+}
+
+/* Share target (/share): checklist preview of shared text. */
+.share-card {
+  display: grid;
+  max-width: 720px;
+  gap: 12px;
+  padding: 8px 16px 16px;
+}
+
+.share-row {
+  cursor: pointer;
+}
+
+.share-row input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 auto;
+  accent-color: var(--c-shopping);
+}
+
+.share-row.skipped .row-title {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+
+.share-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.share-actions .spacer {
+  flex: 1;
+}
+
+@media (max-width: 560px) {
+  .share-actions .spacer {
+    display: none;
+  }
+
+  .share-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .share-actions .share-add {
+    flex-basis: 100%;
+    order: -1;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Today: person focus (tap an avatar to see only that person's day)
+ * ------------------------------------------------------------------------- */
+
+.person-focus {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--surface-2, var(--surface));
+}
+
+.person-focus button {
+  display: inline-grid;
+  min-width: 48px;
+  min-height: 48px;
+  place-items: center;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  font: inherit;
+  transition: box-shadow 0.15s var(--ease), background 0.15s var(--ease);
+}
+
+.person-focus-everyone {
+  padding: 0 14px;
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+
+.person-focus-everyone[aria-pressed="true"] {
+  background: var(--c-today-soft);
+  color: var(--c-today-ink);
+}
+
+.person-focus-person .avatar {
+  box-shadow: none;
+}
+
+.person-focus-person[aria-pressed="true"] .avatar {
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--p);
+}
+
+.person-focus button:focus-visible {
+  outline: 3px solid var(--focus, var(--accent));
+  outline-offset: 2px;
+}
+
+@media (max-width: 599px) {
+  .person-focus {
+    order: 3;
+    width: 100%;
+    overflow-x: auto;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Tasks: richer repeats, alerts and taking turns
+ * ------------------------------------------------------------------------- */
+
+.task-flag {
+  display: inline-flex;
+  align-items: center;
+  color: var(--area-ink, var(--text-2));
+}
+
+.task-flag[data-alert] {
+  color: var(--c-reminders-ink, var(--area-ink));
+}
+
+.weekday-chips {
+  margin-top: 10px;
+}
+
+.weekday-chip {
+  min-width: 44px;
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.monthly-mode {
+  margin-top: 10px;
+}
+
+.after-done-field {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+  color: var(--text-2);
+}
+
+.after-done-field input {
+  width: 5.5em;
+}
+
+.task-editor .task-option {
+  margin-top: 10px;
+}
+
+.task-editor .switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

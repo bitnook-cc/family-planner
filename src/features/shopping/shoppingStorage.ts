@@ -1,8 +1,10 @@
 import type { ShoppingItem } from "../../integrations/shopping";
+import type { OutboxStorage, ShoppingOperation } from "./shoppingOutbox";
 
 const databaseName = "family-planner-shopping";
-const databaseVersion = 1;
+const databaseVersion = 2;
 const storeName = "shopping-snapshots";
+const outboxStoreName = "shopping-outbox";
 
 export interface ShoppingSnapshot {
   householdId: string;
@@ -17,8 +19,10 @@ function openDatabase() {
     const request = indexedDB.open(databaseName, databaseVersion);
     request.onupgradeneeded = () => {
       const database = request.result;
-      if (!database.objectStoreNames.contains(storeName)) {
-        database.createObjectStore(storeName, { keyPath: "householdId" });
+      for (const name of [storeName, outboxStoreName]) {
+        if (!database.objectStoreNames.contains(name)) {
+          database.createObjectStore(name, { keyPath: "householdId" });
+        }
       }
     };
     request.onsuccess = () => resolve(request.result);
@@ -72,4 +76,61 @@ export async function writeShoppingSnapshot(snapshot: ShoppingSnapshot) {
       resolve();
     };
   });
+}
+
+interface OutboxRecord {
+  householdId: string;
+  operations: ShoppingOperation[];
+}
+
+function isOutboxRecord(value: unknown): value is OutboxRecord {
+  return Boolean(value && typeof value === "object" && Array.isArray((value as Partial<OutboxRecord>).operations));
+}
+
+/**
+ * Durable per-household outbox. The whole queue is stored as one record, so every save is
+ * atomic and order is preserved. Without IndexedDB (private mode, tests) it lives in memory.
+ */
+export function indexedDbOutboxStorage(householdId: string): OutboxStorage {
+  let fallback: ShoppingOperation[] = [];
+  return {
+    load: async () => {
+      const database = await openDatabase();
+      if (!database) return fallback;
+      return new Promise<ShoppingOperation[]>((resolve) => {
+        const transaction = database.transaction(outboxStoreName, "readonly");
+        const request = transaction.objectStore(outboxStoreName).get(householdId);
+        request.onsuccess = () => resolve(isOutboxRecord(request.result) ? request.result.operations : []);
+        request.onerror = () => resolve([]);
+        transaction.oncomplete = () => database.close();
+        transaction.onerror = () => {
+          database.close();
+          resolve([]);
+        };
+      });
+    },
+    save: async (operations) => {
+      fallback = operations;
+      const database = await openDatabase();
+      if (!database) return;
+      await new Promise<void>((resolve, reject) => {
+        const transaction = database.transaction(outboxStoreName, "readwrite");
+        const store = transaction.objectStore(outboxStoreName);
+        if (operations.length) store.put({ householdId, operations } satisfies OutboxRecord);
+        else store.delete(householdId);
+        transaction.oncomplete = () => {
+          database.close();
+          resolve();
+        };
+        transaction.onerror = () => {
+          database.close();
+          reject(transaction.error ?? new Error("The shopping outbox could not be saved"));
+        };
+        transaction.onabort = () => {
+          database.close();
+          reject(transaction.error ?? new Error("The shopping outbox could not be saved"));
+        };
+      });
+    },
+  };
 }

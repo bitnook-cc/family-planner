@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ListPlus, Plus, ShoppingBasket } from "lucide-react";
+import { CloudOff, ListPlus, Plus, ShoppingBasket } from "lucide-react";
+import { useSearchParams } from "react-router-dom";
 import { useShopping } from "./ShoppingContext";
 import { ShoppingItemEditor, shoppingInputFrom } from "./ShoppingItemEditor";
 import type { ShoppingItem } from "../../integrations/shopping";
@@ -8,6 +9,7 @@ import { PageHeader } from "../../components/PageHeader";
 import { CompletionCheck } from "../../components/CompletionCheck";
 import { useToast } from "../../components/Toast";
 import { useLinger } from "../../lib/useLinger";
+import { normalizeShoppingName, rankShoppingSuggestions } from "../../lib/shoppingHistory";
 
 export function shoppingItemDetail(item: ShoppingItem) {
   const quantity = item.quantity === null
@@ -16,22 +18,21 @@ export function shoppingItemDetail(item: ShoppingItem) {
   return [quantity, item.note].filter(Boolean).join(" · ");
 }
 
-/** Type-to-add field with suggestions from recently bought items. */
-export function ShoppingAddBar({ compact = false }: { compact?: boolean }) {
+/** Type-to-add field with suggestions from the household's purchase history. */
+export function ShoppingAddBar({ compact = false, autoFocus = false }: { compact?: boolean; autoFocus?: boolean }) {
   const { items, history, canWrite, createItem } = useShopping();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const query = value.trim().toLocaleLowerCase();
-  const activeTitles = new Set(items.filter((item) => !item.completed).map((item) => item.title.toLocaleLowerCase()));
-  const suggestions = query
-    ? history
-        .filter((item) => item.title.toLocaleLowerCase().includes(query))
-        .filter((item) => !activeTitles.has(item.title.toLocaleLowerCase()))
-        .slice(0, compact ? 4 : 6)
-    : [];
+  const activeTitles = new Set(items.filter((item) => !item.completed).map((item) => normalizeShoppingName(item.title)));
+  const suggestions = rankShoppingSuggestions(history, value, { exclude: activeTitles, limit: compact ? 4 : 6 });
+
+  useEffect(() => {
+    if (autoFocus) inputRef.current?.focus();
+  }, [autoFocus]);
   const showSuggestions = open && suggestions.length > 0;
   const listId = compact ? "dashboard-shopping-suggestions" : "shopping-suggestions";
 
@@ -73,6 +74,7 @@ export function ShoppingAddBar({ compact = false }: { compact?: boolean }) {
             setOpen(true);
           }}
           onFocus={() => setOpen(true)}
+          ref={inputRef}
           onKeyDown={(event) => {
             if (!showSuggestions) return;
             if (event.key === "ArrowDown") {
@@ -89,7 +91,7 @@ export function ShoppingAddBar({ compact = false }: { compact?: boolean }) {
               setOpen(false);
             }
           }}
-          placeholder={canWrite ? "Add an item…" : "Offline – list is read-only"}
+          placeholder="Add an item…"
           role="combobox"
           value={value}
         />
@@ -150,7 +152,13 @@ export function ShoppingRow({
 }
 
 export function ShoppingPage() {
-  const { state, items, error, canWrite, createItem, deleteItem, toggleItem } = useShopping();
+  const { state, items, error, canWrite, syncStatus, pendingChanges, createItem, deleteItem, toggleItem } = useShopping();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Home-screen shortcut: /shopping?add=1 focuses the add bar, then tidies the URL.
+  const [focusAdd] = useState(() => searchParams.get("add") === "1");
+  useEffect(() => {
+    if (searchParams.has("add")) setSearchParams((current) => { current.delete("add"); return current; }, { replace: true });
+  }, [searchParams, setSearchParams]);
   const toast = useToast();
   const { hold, isHeld } = useLinger();
   const [editorItem, setEditorItem] = useState<ShoppingItem | null | undefined>();
@@ -196,10 +204,19 @@ export function ShoppingPage() {
     <div className="page shopping-page">
       <PageHeader
         title="Shopping"
-        subtitle={toBuy ? `${toBuy} to buy` : "Nothing to buy"}
+        subtitle={(
+          <>
+            {toBuy ? `${toBuy} to buy` : "Nothing to buy"}
+            {syncStatus === "offline" ? (
+              <span className="badge shopping-sync-badge" role="status" title={`${pendingChanges} ${pendingChanges === 1 ? "change" : "changes"} waiting to sync`}>
+                <CloudOff size={13} aria-hidden="true" />Saved offline · will sync
+              </span>
+            ) : null}
+          </>
+        )}
         actions={<button className="btn btn-secondary hide-phone" disabled={!canWrite} onClick={() => setEditorItem(null)} type="button"><ListPlus size={18} aria-hidden="true" />Add with details</button>}
       />
-      <div className="shopping-add-sticky"><ShoppingAddBar /></div>
+      <div className="shopping-add-sticky"><ShoppingAddBar autoFocus={focusAdd} /></div>
       {error || actionError ? <p className="responsibilities-status" role="status">{actionError ?? error}</p> : null}
 
       {state === "loading" ? <div className="card"><p className="empty">Loading shopping list…</p></div> : null}

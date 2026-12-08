@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { FormEvent } from "react";
 import { ChevronDown, ChevronUp, Plus, Trash2, X } from "lucide-react";
 import { ModalBackdrop } from "../dashboard/ModalBackdrop";
 import { useHousehold } from "../household/HouseholdContext";
+import { usePlannerProfiles } from "../household/profilePresentation";
+import { monthlyOptionLabels, occurrenceIndex, weekdayOf } from "../responsibilities/recurrence";
+import type { MonthlyMode, Recurrence } from "../responsibilities/recurrence";
 import { useResponsibilities } from "../responsibilities/ResponsibilitiesContext";
 import type { ResponsibilityTask, SubtaskInput, TaskInput } from "../../integrations/responsibilities";
 import { PeoplePicker } from "../../components/people";
@@ -21,7 +24,12 @@ export function taskInputFrom(task: ResponsibilityTask): TaskInput {
     dueDate: task.dueDate ?? undefined,
     dueTime: task.dueTime ?? undefined,
     recurrence: task.recurrence,
-    profileIds: task.profileIds,
+    recurrenceWeekdays: task.recurrenceWeekdays ?? null,
+    recurrenceMonthly: task.recurrenceMonthly ?? "date",
+    recurrenceIntervalDays: task.recurrenceIntervalDays ?? null,
+    alert: task.alert ?? false,
+    rotateAssignees: task.rotateAssignees ?? false,
+    profileIds: task.assignedProfileIds ?? task.profileIds,
     subtasks: task.subtasks.map((subtask) => ({
       title: subtask.title,
       assignmentMode: subtask.assignmentMode,
@@ -30,19 +38,37 @@ export function taskInputFrom(task: ResponsibilityTask): TaskInput {
   };
 }
 
-export function TaskEditor({ task, onClose }: { task?: ResponsibilityTask; onClose: () => void }) {
+/** Week chips read Monday first; values are 0 = Sun … 6 = Sat. */
+const weekdayChips = [
+  { day: 1, short: "M", name: "Monday" },
+  { day: 2, short: "T", name: "Tuesday" },
+  { day: 3, short: "W", name: "Wednesday" },
+  { day: 4, short: "T", name: "Thursday" },
+  { day: 5, short: "F", name: "Friday" },
+  { day: 6, short: "S", name: "Saturday" },
+  { day: 0, short: "S", name: "Sunday" },
+];
+
+export function TaskEditor({ task, initialTitle, onClose }: { task?: ResponsibilityTask; initialTitle?: string; onClose: () => void }) {
   const { household } = useHousehold();
   const { createTask, updateTask, deleteTask } = useResponsibilities();
   const toast = useToast();
   const today = zonedParts(new Date(), household?.timezone ?? "Australia/Sydney").date;
   const [operationId] = useState(() => crypto.randomUUID());
-  const [title, setTitle] = useState(task?.title ?? "");
+  const [title, setTitle] = useState(task?.title ?? initialTitle ?? "");
   const [notes, setNotes] = useState(task?.notes ?? "");
   const [showNotes, setShowNotes] = useState(Boolean(task?.notes));
   const [dueDate, setDueDate] = useState(task?.dueDate ?? "");
   const [dueTime, setDueTime] = useState(task?.dueTime ?? "");
-  const [recurrence, setRecurrence] = useState<TaskInput["recurrence"]>(task?.recurrence ?? "none");
-  const [profileIds, setProfileIds] = useState(task?.profileIds ?? []);
+  const [recurrence, setRecurrence] = useState<Recurrence>(task?.recurrence ?? "none");
+  const [weekdays, setWeekdays] = useState<number[]>(task?.recurrenceWeekdays ?? []);
+  const [monthly, setMonthly] = useState<MonthlyMode>(task?.recurrenceMonthly ?? "date");
+  const [intervalDays, setIntervalDays] = useState(String(task?.recurrenceIntervalDays ?? 7));
+  const [alert, setAlert] = useState(task?.alert ?? false);
+  const [rotate, setRotate] = useState(task?.rotateAssignees ?? false);
+  const [profileIds, setProfileIds] = useState(task?.assignedProfileIds ?? task?.profileIds ?? []);
+  const { members, byId } = usePlannerProfiles();
+  const fieldId = useId();
   const [subtasks, setSubtasks] = useState<SubtaskDraft[]>(task?.subtasks.map((subtask) => ({
     id: subtask.id,
     key: subtask.id,
@@ -54,6 +80,25 @@ export function TaskEditor({ task, onClose }: { task?: ResponsibilityTask; onClo
   const [confirmDelete, setConfirmDelete] = useState(false);
   const dialogRef = useDialog(onClose, saving);
   const [error, setError] = useState<string | null>(null);
+  const startDate = dueDate || today;
+  const effectiveWeekdays = weekdays.length ? weekdays : [weekdayOf(startDate)];
+  const monthlyLabels = monthlyOptionLabels(startDate);
+  const interval = Number(intervalDays);
+  const invalidInterval = recurrence === "after_completion" && !(Number.isInteger(interval) && interval >= 1 && interval <= 365);
+  const memberOrder = new Map(members.map((member, index) => [member.id, index]));
+  const orderedProfileIds = [...profileIds].sort((left, right) =>
+    (memberOrder.get(left) ?? Infinity) - (memberOrder.get(right) ?? Infinity));
+  const canRotate = recurrence !== "none" && orderedProfileIds.length >= 2;
+  const rotation = canRotate && rotate ? (() => {
+    const index = occurrenceIndex({
+      recurrence,
+      weekdays: effectiveWeekdays,
+      monthly,
+      completionCount: task?.completionCount ?? 0,
+    }, startDate, today);
+    const name = (offset: number) => byId[orderedProfileIds[(index + offset) % orderedProfileIds.length]]?.name ?? "Someone";
+    return `This time: ${name(0)} · next: ${name(1)}`;
+  })() : null;
   const invalidSubtask = subtasks.some((subtask) => !subtask.title.trim() || (subtask.assignmentMode === "explicit" && subtask.profileIds.length === 0));
 
   const updateSubtask = (key: string, patch: Partial<SubtaskDraft>) =>
@@ -71,7 +116,12 @@ export function TaskEditor({ task, onClose }: { task?: ResponsibilityTask; onClo
       dueDate: dueDate || undefined,
       dueTime: dueTime || undefined,
       recurrence,
-      profileIds,
+      recurrenceWeekdays: recurrence === "weekly" || recurrence === "fortnightly" ? effectiveWeekdays : null,
+      recurrenceMonthly: recurrence === "monthly" ? monthly : "date",
+      recurrenceIntervalDays: recurrence === "after_completion" ? interval : null,
+      alert: alert && Boolean(dueTime),
+      rotateAssignees: rotate && canRotate,
+      profileIds: orderedProfileIds,
       subtasks: subtasks.map((subtask) => ({
         ...(subtask.id ? { id: subtask.id } : {}),
         title: subtask.title,
@@ -146,7 +196,7 @@ export function TaskEditor({ task, onClose }: { task?: ResponsibilityTask; onClo
                 <label className="field"><span>{recurrence === "none" ? "Date" : "Starting"}</span><input type="date" value={dueDate} onChange={(event) => setDueDate(event.target.value)} /></label>
                 <label className="field"><span>Time</span><input type="time" value={dueTime} onChange={(event) => setDueTime(event.target.value)} /></label>
                 <label className="field"><span>Repeats</span><select value={recurrence} onChange={(event) => {
-                  const next = event.target.value as TaskInput["recurrence"];
+                  const next = event.target.value as Recurrence;
                   setRecurrence(next);
                   if (next !== "none" && !dueDate) setDueDate(today);
                 }}>
@@ -154,8 +204,84 @@ export function TaskEditor({ task, onClose }: { task?: ResponsibilityTask; onClo
                   <option value="daily">Every day</option>
                   <option value="weekdays">Weekdays</option>
                   <option value="weekly">Every week</option>
+                  <option value="fortnightly">Every 2 weeks</option>
+                  <option value="monthly">Every month</option>
+                  <option value="after_completion">After it’s done…</option>
                 </select></label>
               </div>
+              {recurrence === "weekly" || recurrence === "fortnightly" ? (
+                <div aria-label="Repeat on" className="chip-row weekday-chips" role="group">
+                  {weekdayChips.map(({ day, short, name }) => {
+                    const pressed = effectiveWeekdays.includes(day);
+                    return (
+                      <button
+                        aria-label={name}
+                        aria-pressed={pressed}
+                        className="chip weekday-chip"
+                        key={day}
+                        onClick={() => setWeekdays(pressed
+                          ? effectiveWeekdays.length > 1 ? effectiveWeekdays.filter((value) => value !== day) : effectiveWeekdays
+                          : [...effectiveWeekdays, day].sort((a, b) => a - b))}
+                        title={name}
+                        type="button"
+                      >{short}</button>
+                    );
+                  })}
+                </div>
+              ) : null}
+              {recurrence === "monthly" ? (
+                <div aria-label="Repeat monthly" className="segmented monthly-mode" role="group">
+                  <button aria-pressed={monthly === "date"} onClick={() => setMonthly("date")} type="button">{monthlyLabels.date}</button>
+                  <button aria-pressed={monthly === "weekday"} onClick={() => setMonthly("weekday")} type="button">{monthlyLabels.weekday}</button>
+                </div>
+              ) : null}
+              {recurrence === "after_completion" ? (
+                <p className="after-done-field">
+                  <span>every</span>
+                  <input
+                    aria-invalid={invalidInterval}
+                    aria-label="Days after it’s done"
+                    inputMode="numeric"
+                    max={365}
+                    min={1}
+                    onChange={(event) => setIntervalDays(event.target.value)}
+                    type="number"
+                    value={intervalDays}
+                  />
+                  <span>days after it’s done</span>
+                </p>
+              ) : null}
+              <div className="setting-row task-option">
+                <div className="setting-row-text">
+                  <strong id={`${fieldId}-alert`}>Alert on the wall and phones</strong>
+                  <small>{dueTime ? "Chimes until someone marks it done" : "Set a time to turn on an alert"}</small>
+                </div>
+                <button
+                  aria-checked={alert && Boolean(dueTime)}
+                  aria-labelledby={`${fieldId}-alert`}
+                  className="switch"
+                  disabled={!dueTime}
+                  onClick={() => setAlert((current) => !current)}
+                  role="switch"
+                  type="button"
+                />
+              </div>
+              {canRotate ? (
+                <div className="setting-row task-option">
+                  <div className="setting-row-text">
+                    <strong id={`${fieldId}-rotate`}>Take turns</strong>
+                    <small>{rotation ?? "One person each time, in turn"}</small>
+                  </div>
+                  <button
+                    aria-checked={rotate}
+                    aria-labelledby={`${fieldId}-rotate`}
+                    className="switch"
+                    onClick={() => setRotate((current) => !current)}
+                    role="switch"
+                    type="button"
+                  />
+                </div>
+              ) : null}
             </fieldset>
 
             <fieldset className="subtask-editor">
@@ -254,7 +380,7 @@ export function TaskEditor({ task, onClose }: { task?: ResponsibilityTask; onClo
             ) : null}
             <span className="spacer" />
             <button className="btn btn-secondary" disabled={saving} onClick={onClose} type="button">Cancel</button>
-            <button className="btn" disabled={saving || !title.trim() || invalidSubtask} type="submit">{saving ? "Saving…" : "Save task"}</button>
+            <button className="btn" disabled={saving || !title.trim() || invalidSubtask || invalidInterval} type="submit">{saving ? "Saving…" : "Save task"}</button>
           </div>
         </form>
       </section>

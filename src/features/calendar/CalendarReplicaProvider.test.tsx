@@ -4,6 +4,7 @@ import { AuthContext } from "../auth/AuthContext";
 import { HouseholdContext } from "../household/HouseholdContext";
 import type { CalendarReplicaSnapshot } from "./CalendarReplicaContext";
 import {
+  CALENDAR_SIGNAL_DEBOUNCE_MS,
   CALENDAR_SYNC_INTERVAL_MS,
   CalendarReplicaProvider,
 } from "./CalendarReplicaProvider";
@@ -14,7 +15,28 @@ const mocks = vi.hoisted(() => ({
   getEvents: vi.fn(),
   readReplica: vi.fn(),
   writeReplica: vi.fn(),
+  realtime: {
+    handlers: [] as { table: string; filter: string; handler: () => void }[],
+    removed: 0,
+  },
 }));
+
+vi.mock("../../integrations/supabase/client", () => {
+  const channel = {
+    on(_type: string, options: { table: string; filter: string }, handler: () => void) {
+      mocks.realtime.handlers.push({ table: options.table, filter: options.filter, handler });
+      return channel;
+    },
+    subscribe: () => channel,
+  };
+  return {
+    isSupabaseConfigured: true,
+    supabase: {
+      channel: () => channel,
+      removeChannel: async () => { mocks.realtime.removed += 1; },
+    },
+  };
+});
 
 vi.mock("../../integrations/googleCalendar", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../integrations/googleCalendar")>()),
@@ -81,6 +103,7 @@ function Providers({ children }: { children: React.ReactNode }) {
           disconnect: vi.fn(),
           refresh: vi.fn(),
           selectDefault: vi.fn(),
+          setOptions: vi.fn(),
         }}>
           <CalendarReplicaProvider>{children}</CalendarReplicaProvider>
         </GoogleCalendarContext.Provider>
@@ -108,6 +131,7 @@ beforeEach(() => {
   mocks.getEvents.mockReset();
   mocks.readReplica.mockReset();
   mocks.writeReplica.mockReset();
+  mocks.realtime.handlers = [];
   Object.defineProperty(window.navigator, "onLine", { configurable: true, value: true });
 });
 
@@ -208,6 +232,28 @@ describe("CalendarReplicaProvider", () => {
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(CALENDAR_SYNC_INTERVAL_MS);
+      await flushPromises();
+    });
+
+    expect(mocks.getEvents).toHaveBeenCalledTimes(2);
+  });
+
+  it("syncs within seconds when Google reports a change for the household", async () => {
+    vi.useFakeTimers();
+    mocks.readReplica.mockResolvedValue(null);
+    mocks.getEvents.mockResolvedValue({ calendarId: "family", timeZone: household.timezone, events: [] });
+    mocks.writeReplica.mockResolvedValue(undefined);
+
+    render(<Providers><p>Planner shell</p></Providers>);
+    await act(flushPromises);
+    expect(mocks.getEvents).toHaveBeenCalledTimes(1);
+
+    const signal = mocks.realtime.handlers.find((entry) => entry.table === "calendar_sync_signals");
+    expect(signal?.filter).toBe(`household_id=eq.${household.id}`);
+    await act(async () => {
+      signal?.handler();
+      signal?.handler();
+      await vi.advanceTimersByTimeAsync(CALENDAR_SIGNAL_DEBOUNCE_MS);
       await flushPromises();
     });
 

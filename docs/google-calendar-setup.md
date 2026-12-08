@@ -22,7 +22,7 @@ Add these authorized redirect URIs to that Google client:
 
 For local Supabase Auth, also add `http://127.0.0.1:54321/auth/v1/callback`.
 
-The Calendar flow currently requests identity plus the granular event, calendar-list, and calendar-management scopes needed by this integration slice. Calendar sharing is not implemented yet, so the app does not request an ACL scope. When sharing is added, Google's current write scope is `https://www.googleapis.com/auth/calendar.acls` (plural). Keep the Google OAuth application in testing mode until its consent screen and sensitive-scope verification are ready.
+The Calendar flow currently requests identity plus the granular event, calendar-list, and calendar-management scopes needed by this integration slice. Homebase does not share calendars itself (families share the Homebase task calendar in Google, see section 7), so the app does not request an ACL scope. When sharing is added, Google's current write scope is `https://www.googleapis.com/auth/calendar.acls` (plural). Keep the Google OAuth application in testing mode until its consent screen and sensitive-scope verification are ready.
 
 ## 2. Configure Supabase Auth
 
@@ -93,12 +93,75 @@ GOOGLE_TOKEN_ENCRYPTION_KEY=<base64-encoded-32-byte-key>
 
 Use the production app origin for `APP_URL`. It is the safe OAuth fallback and is always allowed. `ALLOWED_ORIGINS` is a comma-separated list of additional exact browser origins that may call the hosted Edge Function; include local development origins as shown when local Homebase should use the hosted backend. Supabase automatically supplies its URL and publishable/secret keys to hosted Edge Functions.
 
+## 6. Push sync (changes in seconds)
+
+Homebase registers a Google push channel (`events.watch`) for every selected source calendar. Google then calls the `google-calendar-webhook` Edge Function when something changes, for example an event added on a phone. The function checks the channel id and its secret channel token against the stored channel, asks Google for the changes since the last sync token (a full resync when Google answers `410 Gone`), and bumps the household row in `calendar_sync_signals`. Every open Homebase screen listens to that row through Supabase Realtime and syncs its local replica straight away. The 15-minute poll and the sync on focus or reconnect remain as fallbacks.
+
+- The webhook address is `https://<project-ref>.supabase.co/functions/v1/google-calendar-webhook`. It is derived from `SUPABASE_URL`; set the optional `GOOGLE_CALENDAR_WEBHOOK_URL` secret only to override it. Google requires HTTPS, so a local `http://127.0.0.1:54321` backend skips push and keeps polling.
+- Domain verification in Google Cloud is not needed for `events.watch` notifications to a Supabase function URL.
+- The function is deployed with `verify_jwt = false` (Google cannot send a Supabase JWT). It accepts only requests for a stored channel with the matching token, or the scheduled call below with the Supabase secret key.
+- Channels are created when a source is selected or the calendar status loads, and expire after seven days. The scheduled job renews them two days before expiry.
+
+## 7. Phones and watches
+
+Settings → Google Calendar has three opt-in switches:
+
+- **Show tasks on phones** creates a secondary calendar named **Homebase** in the Google account of the adult who turns it on, and mirrors every dated task into it. A timed task becomes a 15-minute event and a task without a time becomes an all-day event. Repeats become a Google repeat rule, notes and assigned people go into the description with a link back to Homebase, and tasks with an alert ring on time (other timed tasks remind 10 minutes before). Completing a one-off task removes its event, while repeating tasks keep their series. Turning the switch off removes the mirrored events but keeps the empty calendar, so family subscriptions survive.
+- **Colour events by person** gives events created or edited in Homebase the Google event colour closest to the first assigned person's colour.
+- **Invite assigned adults** adds assigned adults who sign into Homebase with Google as guests on events created or edited in Homebase, without sending email.
+
+To get task alerts on every phone and watch:
+
+1. Turn on **Show tasks on phones**, then follow **open its sharing settings** (or open Google Calendar → Settings → Homebase).
+2. Under **Share with specific people**, add each family member's Google account with **See all event details**.
+3. Each person accepts the email, then turns the Homebase calendar on in the Google Calendar app. On iPhone, add the Google account under Settings → Calendar → Accounts, or use the Google Calendar app. Watches (Wear OS and Apple Watch) show the phone's calendar notifications.
+
+The Homebase calendar is never offered as a source calendar, so tasks do not appear twice inside Homebase.
+
+## 8. Schedule calendar maintenance
+
+Clients ask the server to update the Homebase calendar a few seconds after any task change. A scheduled job also covers changes made while no Homebase screen is open, and renews push channels. It uses the same Vault secrets as the push notification job in [push-notifications.md](push-notifications.md); create them first if they do not exist.
+
+```sql
+select cron.schedule(
+  'homebase-calendar-maintenance',
+  '*/15 * * * *',
+  $$
+  select net.http_post(
+    url := (
+      select decrypted_secret
+      from vault.decrypted_secrets
+      where name = 'homebase_project_url'
+    ) || '/functions/v1/google-calendar-webhook',
+    headers := jsonb_build_object(
+      'Content-Type', 'application/json',
+      'Authorization', 'Bearer ' || (
+        select decrypted_secret
+        from vault.decrypted_secrets
+        where name = 'homebase_secret_key'
+      ),
+      'apikey', (
+        select decrypted_secret
+        from vault.decrypted_secrets
+        where name = 'homebase_secret_key'
+      )
+    ),
+    body := '{"action":"maintain"}'::jsonb,
+    timeout_milliseconds := 60000
+  );
+  $$
+);
+```
+
+Use `select * from cron.job;` to confirm that exactly one `homebase-calendar-maintenance` job exists.
+
 ## Security boundary
 
 - Browser code receives only the Supabase URL and publishable key.
 - Google Calendar tokens are encrypted with AES-256-GCM before database storage.
 - Calendar credential and OAuth-state tables intentionally expose no client RLS policy.
 - Calendar API calls require an authenticated Supabase user JWT.
+- Push channel tokens are random, stored only as a hash, and never readable by browsers. Browsers can read only their household's `calendar_sync_signals` timestamp.
 - OAuth state is random, stored only as a hash, expires after ten minutes, and is single-use. Its server-only record also stores the validated initiating app origin.
 - The callback redirects only to the origin stored with a valid OAuth state or to `APP_URL`; it never accepts an arbitrary redirect target.
 - Browser calls are limited to `APP_URL` and the exact origins in `ALLOWED_ORIGINS`. Requests without an `Origin` header still rely on endpoint authentication.
@@ -114,3 +177,5 @@ Use the production app origin for `APP_URL`. It is the safe OAuth fallback and i
 - [Google Calendar: CalendarList.list](https://developers.google.com/workspace/calendar/api/v3/reference/calendarList/list)
 - [Google Calendar: Calendars.insert](https://developers.google.com/workspace/calendar/api/v3/reference/calendars/insert)
 - [Google Calendar: Events.list](https://developers.google.com/workspace/calendar/api/v3/reference/events/list)
+- [Google Calendar: Push notifications](https://developers.google.com/workspace/calendar/api/guides/push)
+- [Google Calendar: Synchronize resources efficiently](https://developers.google.com/workspace/calendar/api/guides/sync)

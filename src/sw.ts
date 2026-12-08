@@ -8,34 +8,28 @@ import {
 } from "workbox-precaching";
 import type { PrecacheEntry } from "workbox-precaching";
 import { NavigationRoute, registerRoute } from "workbox-routing";
+import {
+  actionFailureNotification,
+  isNotificationAction,
+  notificationFromPayload,
+  notificationUrl,
+  pushActionEndpoint,
+  sendNotificationAction,
+} from "./pwa/notificationActions";
+import type {
+  HomebaseNotificationData,
+  HomebasePushPayload,
+} from "./pwa/notificationActions";
 
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<PrecacheEntry | string>;
 };
-
-interface HomebasePushPayload {
-  title?: string;
-  body?: string;
-  url?: string;
-  tag?: string;
-}
 
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
 registerRoute(new NavigationRoute(createHandlerBoundToURL("index.html")));
 self.skipWaiting();
 clientsClaim();
-
-function notificationUrl(value?: string) {
-  try {
-    const url = new URL(value || "/tasks", self.location.origin);
-    return url.origin === self.location.origin
-      ? `${url.pathname}${url.search}${url.hash}`
-      : "/tasks";
-  } catch {
-    return "/tasks";
-  }
-}
 
 self.addEventListener("push", (event) => {
   let payload: HomebasePushPayload;
@@ -45,18 +39,34 @@ self.addEventListener("push", (event) => {
     payload = { body: event.data?.text() };
   }
 
-  event.waitUntil(self.registration.showNotification(payload.title || "Homebase", {
-    body: payload.body || "You have a new household update.",
-    icon: "/homebase-mark.svg",
-    badge: "/homebase-mark.svg",
-    tag: payload.tag,
-    data: { url: notificationUrl(payload.url) },
-  }));
+  const { title, options } = notificationFromPayload(payload, self.location.origin);
+  event.waitUntil(self.registration.showNotification(title, options));
 });
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const target = new URL(notificationUrl(event.notification.data?.url), self.location.origin);
+  const data = (event.notification.data ?? { url: "/tasks" }) as HomebaseNotificationData;
+
+  // "Done" / "Snooze 10 min": act in the background without opening the app.
+  // Closing the notification is the confirmation; failures show a fallback.
+  if (isNotificationAction(event.action) && data.actionToken) {
+    const action = event.action;
+    const token = data.actionToken;
+    event.waitUntil((async () => {
+      const succeeded = await sendNotificationAction({
+        endpoint: pushActionEndpoint(import.meta.env.VITE_SUPABASE_URL),
+        apiKey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+        token,
+        action,
+      });
+      if (succeeded) return;
+      const failure = actionFailureNotification(data, event.notification.tag);
+      await self.registration.showNotification(failure.title, failure.options);
+    })());
+    return;
+  }
+
+  const target = new URL(notificationUrl(data.url, self.location.origin), self.location.origin);
   event.waitUntil((async () => {
     const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
     const existing = windows.find((client) => new URL(client.url).origin === target.origin);

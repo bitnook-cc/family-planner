@@ -2,6 +2,7 @@ import { demoCalendarSnapshot, demoDataEnabled } from "../../data/demoData";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { getGoogleCalendarEvents } from "../../integrations/googleCalendar";
+import { supabase } from "../../integrations/supabase/client";
 import { useAuth } from "../auth/AuthContext";
 import { useHousehold } from "../household/HouseholdContext";
 import {
@@ -16,7 +17,13 @@ import type {
 import { readCalendarReplica, writeCalendarReplica } from "./calendarReplicaStorage";
 import { useGoogleCalendar } from "./GoogleCalendarContext";
 
-export const CALENDAR_SYNC_INTERVAL_MS = 5 * 60_000;
+/**
+ * Fallback poll. Changes normally arrive within seconds: Google push
+ * notifications bump `calendar_sync_signals`, which clients hear via Realtime.
+ */
+export const CALENDAR_SYNC_INTERVAL_MS = 15 * 60_000;
+/** Google often sends several notifications for one edit; sync once. */
+export const CALENDAR_SIGNAL_DEBOUNCE_MS = 1_000;
 const MAX_REPLICA_WINDOWS = 4;
 
 interface SyncRange {
@@ -218,6 +225,27 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
       document.removeEventListener("visibilitychange", syncWhenVisible);
     };
   }, [backgroundSync, scopeKey]);
+
+  useEffect(() => {
+    const client = supabase;
+    if (!client || !scopeKey || !household) return;
+    let timer: number | undefined;
+    const syncSoon = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => void backgroundSync(), CALENDAR_SIGNAL_DEBOUNCE_MS);
+    };
+    const channel = client.channel(`calendar-sync:${household.id}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "calendar_sync_signals", filter: `household_id=eq.${household.id}` },
+        syncSoon,
+      )
+      .subscribe();
+    return () => {
+      window.clearTimeout(timer);
+      void client.removeChannel(channel);
+    };
+  }, [backgroundSync, household, scopeKey]);
 
   const demoSnapshot = useMemo(
     () => status === "unconfigured" && demoDataEnabled && household

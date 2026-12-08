@@ -1,11 +1,11 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { HouseholdReminder } from "../../integrations/reminders";
+import type { ResponsibilityTask } from "../../integrations/responsibilities";
 import { HouseholdContext } from "../household/HouseholdContext";
 import { AlertSoundProvider } from "./AlertSoundProvider";
 import { useAlertSound } from "./AlertSoundContext";
-import { ReminderContext } from "./ReminderContext";
+import { ResponsibilitiesContext } from "../responsibilities/ResponsibilitiesContext";
 
 const oscillatorStart = vi.fn();
 
@@ -49,18 +49,20 @@ function TestSoundControl() {
 }
 
 function Harness({ withReminder = true }: { withReminder?: boolean }) {
-  const [reminder, setReminder] = useState<HouseholdReminder>({
-    id: "reminder-1",
+  const [task, setTask] = useState<ResponsibilityTask>({
+    id: "task-1",
     title: "Leave for school",
     notes: null,
-    startsOn: "2020-01-01",
-    reminderTime: "08:00",
+    dueDate: "2020-01-01",
+    dueTime: "08:00",
     recurrence: "none",
+    alert: true,
     profileIds: [],
+    completed: false,
     occurrenceDate: "2020-01-01",
-    scheduledToday: false,
-    acknowledged: false,
-    acknowledgedAt: null,
+    scheduledToday: true,
+    timing: "",
+    subtasks: [],
   });
   return (
     <HouseholdContext.Provider value={{
@@ -83,22 +85,18 @@ function Harness({ withReminder = true }: { withReminder?: boolean }) {
       updateWeatherLocation: vi.fn(),
       refresh: vi.fn(),
     }}>
-      <ReminderContext.Provider value={{
+      <ResponsibilitiesContext.Provider value={{
         state: "ready",
-        reminders: withReminder ? [reminder] : [],
+        tasks: withReminder ? [task] : [],
         error: null,
         refresh: vi.fn(),
-        createReminder: vi.fn(),
-        updateReminder: vi.fn(),
-        deleteReminder: vi.fn(),
-        acknowledgeReminder: async () => setReminder((current) => ({
-          ...current,
-          acknowledged: true,
-          acknowledgedAt: new Date().toISOString(),
-        })),
+        createTask: vi.fn(),
+        updateTask: vi.fn(),
+        deleteTask: vi.fn(),
+        toggleTask: async () => setTask((current) => ({ ...current, completed: !current.completed })),
       }}>
         <AlertSoundProvider><div>Planner</div><TestSoundControl /></AlertSoundProvider>
-      </ReminderContext.Provider>
+      </ResponsibilitiesContext.Provider>
     </HouseholdContext.Provider>
   );
 }
@@ -121,7 +119,7 @@ afterEach(() => {
 });
 
 describe("AlertSoundProvider", () => {
-  it("repeats the alert sound until the reminder is acknowledged", async () => {
+  it("repeats the alert sound until the alerted task is done", async () => {
     render(<Harness />);
     expect(screen.getByRole("alertdialog", { name: "Reminder: Leave for school" })).toBeInTheDocument();
 
@@ -131,7 +129,7 @@ describe("AlertSoundProvider", () => {
     act(() => vi.advanceTimersByTime(4_000));
     expect(oscillatorStart).toHaveBeenCalledTimes(6);
 
-    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Acknowledge" })));
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Done" })));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 
     act(() => vi.advanceTimersByTime(8_000));

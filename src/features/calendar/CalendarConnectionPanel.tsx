@@ -7,8 +7,44 @@ import {
   RotateCw,
   Trash2,
 } from "lucide-react";
+import type { GoogleCalendarOptionChanges } from "../../integrations/googleCalendar";
 import { useAuth } from "../auth/AuthContext";
 import { useGoogleCalendar } from "./GoogleCalendarContext";
+
+function OptionSwitch({
+  id,
+  label,
+  hint,
+  checked,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  label: string;
+  hint: string;
+  checked: boolean;
+  disabled: boolean;
+  onChange: (checked: boolean) => void;
+}) {
+  return (
+    <div className="setting-row">
+      <div className="setting-row-text">
+        <strong id={`${id}-label`}>{label}</strong>
+        <small id={`${id}-hint`}>{hint}</small>
+      </div>
+      <button
+        aria-checked={checked}
+        aria-describedby={`${id}-hint`}
+        aria-labelledby={`${id}-label`}
+        className="switch"
+        disabled={disabled}
+        onClick={() => onChange(!checked)}
+        role="switch"
+        type="button"
+      />
+    </div>
+  );
+}
 
 export function CalendarConnectionPanel({
   variant = "settings",
@@ -24,6 +60,7 @@ export function CalendarConnectionPanel({
     disconnect,
     refresh,
     selectDefault,
+    setOptions,
   } = useGoogleCalendar();
   const connectionError = providerError ?? connection?.connectionError;
   const { status: authStatus } = useAuth();
@@ -53,6 +90,14 @@ export function CalendarConnectionPanel({
       setSaving(false);
     }
   }
+
+  const options = connection?.options ?? { taskMirror: false, colourByPerson: false, inviteLinkedAdults: false };
+  const saveOption = (changes: GoogleCalendarOptionChanges) =>
+    void run(() => setOptions(changes), changes.taskMirror === undefined
+      ? "The calendar option could not be saved."
+      : changes.taskMirror
+        ? "The Homebase calendar could not be set up. Reconnect Google and try again."
+        : "Tasks could not be removed from phones.");
 
   const connected = !loading && Boolean(connection?.connected);
   const tone = unconfigured || loading ? "neutral" : connected ? "connected" : connectionError ? "error" : "disconnected";
@@ -158,6 +203,46 @@ export function CalendarConnectionPanel({
               </div>
             </form>
           ) : null}
+        </div>
+      ) : null}
+
+      {variant === "settings" && connected && connection?.defaultCalendarId ? (
+        <div className="calendar-connection-controls" role="group" aria-label="Phones and watches">
+          <OptionSwitch
+            id="calendar-task-mirror"
+            label="Show tasks on phones"
+            hint={canManageCalendars || options.taskMirror
+              ? "Dated tasks appear in a “Homebase” Google calendar, with alerts."
+              : "Connect your own Google account to turn this on."}
+            checked={options.taskMirror}
+            disabled={saving || (!canManageCalendars && !options.taskMirror)}
+            onChange={(taskMirror) => saveOption({ taskMirror })}
+          />
+          {options.taskMirror ? (
+            <p className="field-hint">
+              In Google Calendar, share the Homebase calendar with each family member
+              {options.mirrorCalendarUrl ? (
+                <> (<a href={options.mirrorCalendarUrl} rel="noreferrer" target="_blank">open its sharing settings</a>)</>
+              ) : null}
+              . Their phones and watches then alert them for their tasks.
+            </p>
+          ) : null}
+          <OptionSwitch
+            id="calendar-colour-by-person"
+            label="Colour events by person"
+            hint="New and edited events take the first assigned person’s colour in Google."
+            checked={options.colourByPerson}
+            disabled={saving}
+            onChange={(colourByPerson) => saveOption({ colourByPerson })}
+          />
+          <OptionSwitch
+            id="calendar-invite-adults"
+            label="Invite assigned adults"
+            hint="Adds them as guests, so events show in their own Google calendar."
+            checked={options.inviteLinkedAdults}
+            disabled={saving}
+            onChange={(inviteLinkedAdults) => saveOption({ inviteLinkedAdults })}
+          />
         </div>
       ) : null}
 

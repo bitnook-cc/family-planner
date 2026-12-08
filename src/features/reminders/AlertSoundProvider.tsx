@@ -6,8 +6,9 @@ import { useHousehold } from "../household/HouseholdContext";
 import { profileOrHousehold, usePlannerProfiles } from "../household/profilePresentation";
 import { AlertSoundContext } from "./AlertSoundContext";
 import type { AlertSoundContextValue } from "./AlertSoundContext";
-import { useReminders } from "./ReminderContext";
-import { reminderIsDue, reminderTiming } from "./reminderSchedule";
+import { useResponsibilities } from "../responsibilities/ResponsibilitiesContext";
+import { formatClock } from "../tasks/taskFormat";
+import { taskAlertIsDue } from "./alertSchedule";
 import { useDialog } from "../../lib/useDialog";
 import { ModalBackdrop } from "../dashboard/ModalBackdrop";
 
@@ -64,16 +65,16 @@ function AlertOverlay({
   soundEnabled: boolean;
   onEnableSound: () => void;
 }) {
-  const { reminders, acknowledgeReminder } = useReminders();
+  const { tasks, toggleTask } = useResponsibilities();
   const { byId } = usePlannerProfiles();
   const reminder = activeIds.length
-    ? reminders.find((candidate) => candidate.id === activeIds[0])
+    ? tasks.find((candidate) => candidate.id === activeIds[0])
     : null;
   const dialogRef = useDialog(() => undefined, true, Boolean(reminder));
   if (!reminder) return null;
   const people = reminder.profileIds.map((id) => profileOrHousehold(byId, id));
 
-  const time = reminderTiming(reminder).split(" · ").at(-1);
+  const time = formatClock(reminder.dueTime);
 
   return (
     <ModalBackdrop alert>
@@ -106,11 +107,11 @@ function AlertOverlay({
         </div>
         <button
           className="acknowledge-alert-button"
-          onClick={() => void acknowledgeReminder(reminder.id)}
+          onClick={() => void toggleTask(reminder.id)}
           type="button"
         >
           <Check size={24} aria-hidden="true" />
-          Acknowledge
+          Done
         </button>
         {!soundEnabled || !audioReady ? (
           <button className="btn btn-ghost alert-sound-button" onClick={onEnableSound} type="button">
@@ -118,7 +119,7 @@ function AlertOverlay({
             {soundEnabled ? "Enable sound" : "Turn on sound"}
           </button>
         ) : (
-          <p className="alert-sound-status"><Volume2 size={16} aria-hidden="true" />Chimes until acknowledged</p>
+          <p className="alert-sound-status"><Volume2 size={16} aria-hidden="true" />Chimes until it’s done</p>
         )}
       </section>
     </ModalBackdrop>
@@ -127,19 +128,17 @@ function AlertOverlay({
 
 export function AlertSoundProvider({ children }: { children: ReactNode }) {
   const { household } = useHousehold();
-  const { reminders } = useReminders();
+  const { tasks } = useResponsibilities();
   const [soundEnabled, setSoundEnabledState] = useState(readSoundPreference);
   const [audioReady, setAudioReady] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const audioRef = useRef<AudioContext | null>(null);
   const timezone = household?.timezone ?? "Australia/Sydney";
-  const activeIds = reminders
-    .filter((reminder) => reminderIsDue(reminder, now, timezone))
+  const activeIds = tasks
+    .filter((task) => taskAlertIsDue(task, now, timezone))
     .sort((left, right) =>
-      `${left.occurrenceDate}:${left.reminderTime}`.localeCompare(
-        `${right.occurrenceDate}:${right.reminderTime}`,
-      ))
-    .map((reminder) => reminder.id);
+      `${left.occurrenceDate}:${left.dueTime}`.localeCompare(`${right.occurrenceDate}:${right.dueTime}`))
+    .map((task) => task.id);
   const activeKey = activeIds.join(":");
 
   const unlockAudio = useCallback(async () => {

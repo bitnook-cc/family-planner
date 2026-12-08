@@ -14,7 +14,6 @@ import { HouseholdProvider } from "./features/household/HouseholdProvider";
 import { PwaInstallProvider } from "./features/install/PwaInstallProvider";
 import { PushDispatchProvider } from "./features/notifications/PushDispatchProvider";
 import { AlertSoundProvider } from "./features/reminders/AlertSoundProvider";
-import { ReminderProvider } from "./features/reminders/ReminderProvider";
 import { ResponsibilitiesProvider } from "./features/responsibilities/ResponsibilitiesProvider";
 import { ShoppingProvider } from "./features/shopping/ShoppingProvider";
 import { WeatherProvider } from "./features/weather/WeatherProvider";
@@ -40,13 +39,11 @@ createRoot(document.getElementById("root")!).render(
                     <GoogleCalendarProvider>
                       <CalendarReplicaProvider>
                         <WeatherProvider>
-                          <ReminderProvider>
-                            <AlertSoundProvider>
-                              <CalendarSetupBoundary>
-                                <App />
-                              </CalendarSetupBoundary>
-                            </AlertSoundProvider>
-                          </ReminderProvider>
+                          <AlertSoundProvider>
+                            <CalendarSetupBoundary>
+                              <App />
+                            </CalendarSetupBoundary>
+                          </AlertSoundProvider>
                         </WeatherProvider>
                       </CalendarReplicaProvider>
                     </GoogleCalendarProvider>

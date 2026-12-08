@@ -36,6 +36,29 @@ export default defineConfig({
             purpose: "any",
           },
         ],
+        // Long-press the home-screen icon.
+        shortcuts: [
+          {
+            name: "Add to shopping",
+            short_name: "Shopping",
+            description: "Add an item to the shopping list",
+            url: "/shopping?add=1",
+            icons: [{ src: "/homebase-192.png", sizes: "192x192", type: "image/png" }],
+          },
+          {
+            name: "New task",
+            short_name: "New task",
+            description: "Create a task",
+            url: "/tasks?new=1",
+            icons: [{ src: "/homebase-192.png", sizes: "192x192", type: "image/png" }],
+          },
+        ],
+        // Share a list or recipe from another app straight into shopping.
+        share_target: {
+          action: "/share",
+          method: "GET",
+          params: { title: "title", text: "text", url: "url" },
+        },
       },
       devOptions: {
         enabled: true,

@@ -1,5 +1,6 @@
 import type { ShoppingItem } from "../integrations/shopping";
 import type { GoogleCalendarEvent } from "../integrations/googleCalendar";
+import type { MonthlyMode, Recurrence } from "../features/responsibilities/recurrence";
 
 export type ProfileId = string;
 
@@ -112,6 +113,29 @@ export const initialRoutineSubtasks: TaskSubtaskFixture[] = [
   { id: "lunch", title: "Lunch box", profiles: ["max"], completed: true },
   { id: "bottle", title: "Water bottle", profiles: ["max"], completed: false },
   { id: "book", title: "Library book", profiles: ["max"], completed: false },
+];
+
+/** Demo repeating tasks; dates are offsets from today so the demo stays current. */
+export interface RecurringTaskFixture {
+  id: string;
+  title: string;
+  recurrence: Recurrence;
+  weekdays?: number[];
+  monthly?: MonthlyMode;
+  intervalDays?: number;
+  startOffsetDays: number;
+  dueTime?: string;
+  alert?: boolean;
+  rotate?: boolean;
+  profiles: ProfileId[];
+}
+
+export const initialRecurringTasks: RecurringTaskFixture[] = [
+  { id: "piano", title: "Piano practice", recurrence: "weekly", weekdays: [1, 3, 5], startOffsetDays: -14, dueTime: "16:30", profiles: ["max"] },
+  { id: "school-fees", title: "Pay school fees", recurrence: "monthly", monthly: "date", startOffsetDays: -20, profiles: ["martin"] },
+  { id: "dishwasher", title: "Empty the dishwasher", recurrence: "daily", startOffsetDays: -4, dueTime: "07:30", rotate: true, profiles: ["martin", "anna", "max"] },
+  { id: "sheets", title: "Change the sheets", recurrence: "after_completion", intervalDays: 10, startOffsetDays: 3, profiles: [] },
+  { id: "dentist", title: "Leave for the dentist", recurrence: "none", startOffsetDays: 1, dueTime: "15:15", alert: true, profiles: ["anna", "max"] },
 ];
 
 export const initialShopping: ShoppingItem[] = [

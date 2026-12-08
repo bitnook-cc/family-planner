@@ -1,5 +1,7 @@
 import type { ResponsibilityTask } from "../../integrations/responsibilities";
 import { addDateDays } from "../../lib/time";
+import { taskRule } from "../../integrations/responsibilities";
+import { afterCompletionDueOn, recurrenceLabel } from "../responsibilities/recurrence";
 
 export function formatClock(time: string | null | undefined) {
   if (!time) return null;
@@ -20,17 +22,17 @@ export function friendlyDate(date: string, today: string) {
     : { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(value);
 }
 
-const recurrenceNames: Record<string, string> = {
-  daily: "Every day",
-  weekdays: "Weekdays",
-  weekly: "Weekly",
-};
-
 /** Human description of when a task is due, e.g. "Tomorrow · 7:00 pm". */
 export function describeTaskTiming(task: ResponsibilityTask, today: string) {
   const time = formatClock(task.dueTime);
   if (task.recurrence !== "none") {
-    return [recurrenceNames[task.recurrence] ?? "Repeats", time].filter(Boolean).join(" · ");
+    const start = task.scheduleStartsOn ?? task.dueDate;
+    const label = recurrenceLabel(taskRule(task), start);
+    // "3 days after done · next Friday" tells people when it comes round again.
+    const next = task.recurrence === "after_completion" && start ? afterCompletionDueOn(taskRule(task), start) : null;
+    const nextDay = next && next > today ? friendlyDate(next, today) : null;
+    const nextLabel = nextDay ? (nextDay === "Tomorrow" ? "due tomorrow" : `next ${nextDay}`) : null;
+    return [label, nextLabel, time].filter(Boolean).join(" · ");
   }
   if (!task.dueDate) return time ?? "No date";
   return [friendlyDate(task.dueDate, today), time].filter(Boolean).join(" · ");

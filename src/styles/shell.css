@@ -22,7 +22,6 @@ body {
 .nav-calendar, .calendar-page, .agenda, .weather-card { --area: var(--c-calendar); --area-soft: var(--c-calendar-soft); --area-ink: var(--c-calendar-ink); }
 .nav-tasks, .tasks-page, .today-tasks { --area: var(--c-tasks); --area-soft: var(--c-tasks-soft); --area-ink: var(--c-tasks-ink); }
 .nav-shopping, .shopping-page, .today-shopping { --area: var(--c-shopping); --area-soft: var(--c-shopping-soft); --area-ink: var(--c-shopping-ink); }
-.reminders-page { --area: var(--c-reminders); --area-soft: var(--c-reminders-soft); --area-ink: var(--c-reminders-ink); }
 .nav-settings, .settings-page { --area: var(--c-settings); --area-soft: var(--c-settings-soft); --area-ink: var(--c-settings-ink); }
 
 .app-main {
@@ -405,7 +404,6 @@ body {
 .capture-event { --area: var(--c-calendar); --area-soft: var(--c-calendar-soft); --area-ink: var(--c-calendar-ink); }
 .capture-task { --area: var(--c-tasks); --area-soft: var(--c-tasks-soft); --area-ink: var(--c-tasks-ink); }
 .capture-shopping { --area: var(--c-shopping); --area-soft: var(--c-shopping-soft); --area-ink: var(--c-shopping-ink); }
-.capture-reminder { --area: var(--c-reminders); --area-soft: var(--c-reminders-soft); --area-ink: var(--c-reminders-ink); }
 
 .capture-option:hover:not(:disabled) {
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--area) 45%, transparent);
@@ -446,4 +444,105 @@ body {
   .hide-phone {
     display: none !important;
   }
+}
+
+/* ---------------------------------------------------------------------------
+ * Wall night mode. Sits above the app (nav is 50/51) but below dialogs (100),
+ * toasts (150) and due alerts (200), so a chime still shows at full brightness.
+ * ------------------------------------------------------------------------- */
+
+.night-overlay {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  margin: 0;
+  cursor: default;
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.night-overlay:focus-visible {
+  outline: none;
+}
+
+.night-dim-overlay {
+  background: rgb(0 0 0 / 0.6);
+}
+
+/* Dim: nothing moves while the house sleeps. */
+.night-dim .app-shell *,
+.night-dim .app-shell *::before,
+.night-dim .app-shell *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+.night-clock {
+  --night-drift-x: 18vw;
+  --night-drift-y: 16vh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #000;
+  color: #5c5c66;
+}
+
+.night-clock-content {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+  transition: transform 4s ease-in-out;
+}
+
+.night-clock-time {
+  color: #6e6e78;
+  font-size: clamp(4rem, 14vw, 9rem);
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.night-clock-date {
+  font-size: var(--fs-lg, 1.125rem);
+  font-weight: 500;
+}
+
+.night-clock-next {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px 18px;
+  margin-top: 14px;
+  font-size: var(--fs-md, 1rem);
+}
+
+.night-clock-weather {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .night-clock-content {
+    transition: none;
+  }
+}
+
+.night-settings {
+  display: grid;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.night-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
 }

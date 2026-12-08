@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
-import { NavLink, useLocation } from "react-router-dom";
-import { CircleCheckBig, Pencil, Plus, Search, X } from "lucide-react";
+import { useLocation } from "react-router-dom";
+import { BellRing, CircleCheckBig, Pencil, Plus, Repeat2, Search, X } from "lucide-react";
 import { useResponsibilities } from "../responsibilities/ResponsibilitiesContext";
 import { useHousehold } from "../household/HouseholdContext";
 import { usePlannerProfiles } from "../household/profilePresentation";
@@ -17,12 +17,21 @@ import { TaskEditor } from "./TaskEditor";
 import { bucketLabels, compareTasks, describeTaskTiming, taskBucket } from "./taskFormat";
 import type { TaskBucket } from "./taskFormat";
 
-export function TasksTabs() {
+/** Bell for alerted tasks and a turn-taking marker next to the timing. */
+function TaskFlags({ task }: { task: ResponsibilityTask }) {
   return (
-    <nav aria-label="Tasks and reminders" className="segmented">
-      <NavLink end to="/tasks">To-dos</NavLink>
-      <NavLink to="/reminders">Reminders</NavLink>
-    </nav>
+    <>
+      {task.alert ? (
+        <span className="task-flag" data-alert="" title="Alerts on the wall and phones">
+          <BellRing size={14} aria-hidden="true" /><span className="visually-hidden">Alert</span>
+        </span>
+      ) : null}
+      {task.rotateAssignees ? (
+        <span className="task-flag" data-rotates="" title="Takes turns">
+          <Repeat2 size={14} aria-hidden="true" /><span className="visually-hidden">Takes turns</span>
+        </span>
+      ) : null}
+    </>
   );
 }
 
@@ -57,6 +66,7 @@ export function TaskRow({
   const meta = (
     <span className="row-meta">
       {overdue ? <span className="badge danger">Overdue</span> : null}
+      <TaskFlags task={task} />
       <span>{describeTaskTiming(task, today)}</span>
       {task.notes ? <span className="subtle">· {task.notes}</span> : null}
     </span>
@@ -127,7 +137,7 @@ export function RoutineCard({
         </div>
         <div className="routine-copy">
           <h3 id={`routine-${task.id}`}>{task.title}</h3>
-          <span className="row-meta">{describeTaskTiming(task, today)}</span>
+          <span className="row-meta"><TaskFlags task={task} /><span>{describeTaskTiming(task, today)}</span></span>
         </div>
         <AvatarStack ids={task.profileIds} />
         {onEdit ? (
@@ -214,10 +224,7 @@ export function TasksPage() {
         title="Tasks"
         subtitle={openToday ? `${openToday} to do today` : "All clear for today"}
         actions={(
-          <>
-            <TasksTabs />
-            <button className="btn" onClick={() => setEditorTask(null)} type="button"><Plus size={18} aria-hidden="true" />Add task</button>
-          </>
+          <button className="btn" onClick={() => setEditorTask(null)} type="button"><Plus size={18} aria-hidden="true" />Add task</button>
         )}
       />
 

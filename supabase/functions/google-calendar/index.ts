@@ -1,10 +1,18 @@
-import { decryptSecret, encryptSecret, hashState, randomState } from "../_shared/crypto.ts";
+import { hashState, randomState } from "../_shared/crypto.ts";
+import {
+  activeAccessToken,
+  connectionById,
+  connectionByUser,
+  ensureCalendarWatches,
+  MirrorSetupError,
+  mirrorHouseholdTasks,
+  setTaskMirror,
+} from "../_shared/calendarServer.ts";
 import {
   CalendarApiError,
   createGoogleCalendar,
   googleAuthorizationUrl,
   listGoogleCalendars,
-  refreshGoogleAccessToken,
 } from "../_shared/google.ts";
 import {
   appOriginForRequest,
@@ -17,17 +25,6 @@ import { adminClient, authenticatedUser } from "../_shared/supabase.ts";
 import { handleSourceRequest } from "./sources.ts";
 import type { SourceRequest } from "./sources.ts";
 
-interface ConnectionRecord {
-  id: string;
-  user_id: string;
-  provider_email: string;
-  access_token_ciphertext: string;
-  access_token_iv: string;
-  refresh_token_ciphertext: string;
-  refresh_token_iv: string;
-  access_token_expires_at: string;
-}
-
 interface HouseholdRecord {
   household_id: string;
   households: { timezone: string } | { timezone: string }[];
@@ -35,31 +32,9 @@ interface HouseholdRecord {
 
 interface CalendarRequest extends SourceRequest {
   householdId?: string;
-}
-
-async function activeAccessToken(connection: ConnectionRecord) {
-  const expiresAt = new Date(connection.access_token_expires_at).getTime();
-  if (expiresAt > Date.now() + 60_000) {
-    return decryptSecret(connection.access_token_ciphertext, connection.access_token_iv);
-  }
-
-  const refreshToken = await decryptSecret(
-    connection.refresh_token_ciphertext,
-    connection.refresh_token_iv,
-  );
-  const refreshed = await refreshGoogleAccessToken(refreshToken);
-  const accessToken = await encryptSecret(refreshed.access_token);
-  const { error } = await adminClient()
-    .from("google_calendar_connections")
-    .update({
-      access_token_ciphertext: accessToken.ciphertext,
-      access_token_iv: accessToken.iv,
-      access_token_expires_at: new Date(Date.now() + refreshed.expires_in * 1000).toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", connection.id);
-  if (error) throw error;
-  return refreshed.access_token;
+  taskMirror?: boolean;
+  colourByPerson?: boolean;
+  inviteLinkedAdults?: boolean;
 }
 
 async function userHousehold(userId: string, householdId?: string) {
@@ -76,31 +51,16 @@ async function userHousehold(userId: string, householdId?: string) {
   return { id: data.household_id, timezone: household?.timezone ?? "Australia/Sydney" };
 }
 
-async function connectionById(connectionId: string) {
-  const { data, error } = await adminClient()
-    .from("google_calendar_connections")
-    .select(
-      "id, user_id, provider_email, access_token_ciphertext, access_token_iv, refresh_token_ciphertext, refresh_token_iv, access_token_expires_at",
-    )
-    .eq("id", connectionId)
-    .maybeSingle<ConnectionRecord>();
-  if (error) throw error;
-  return data;
+const userConnection = connectionByUser;
+
+function inBackground(task: () => Promise<unknown>) {
+  const guarded = task().catch((error) =>
+    console.error(error instanceof Error ? error.message : "Calendar background task failed"));
+  const runtime = (globalThis as { EdgeRuntime?: { waitUntil(promise: Promise<unknown>): void } }).EdgeRuntime;
+  runtime?.waitUntil(guarded);
 }
 
-async function userConnection(userId: string) {
-  const { data, error } = await adminClient()
-    .from("google_calendar_connections")
-    .select(
-      "id, user_id, provider_email, access_token_ciphertext, access_token_iv, refresh_token_ciphertext, refresh_token_iv, access_token_expires_at",
-    )
-    .eq("user_id", userId)
-    .maybeSingle<ConnectionRecord>();
-  if (error) throw error;
-  return data;
-}
-
-async function connectionContext(connection: ConnectionRecord | null) {
+async function connectionContext(connection: Awaited<ReturnType<typeof connectionByUser>>) {
   if (!connection) return null;
   const accessToken = await activeAccessToken(connection);
   const calendars = await listGoogleCalendars(accessToken);
@@ -172,7 +132,36 @@ Deno.serve(async (request) => {
       },
       profiles: (values) => validProfileIds(household.id, values),
     });
-    if (handled) return handled;
+    if (handled) {
+      if (["list", "setSource"].includes(body?.action ?? "")) inBackground(() => ensureCalendarWatches(household.id));
+      return handled;
+    }
+
+    if (body?.action === "mirrorTasks") {
+      return json(request, await mirrorHouseholdTasks(household.id));
+    }
+
+    if (body?.action === "setOptions") {
+      const flags: Record<string, boolean> = {};
+      if (typeof body.colourByPerson === "boolean") flags.colour_events_by_person = body.colourByPerson;
+      if (typeof body.inviteLinkedAdults === "boolean") flags.invite_linked_adults = body.inviteLinkedAdults;
+      if (Object.keys(flags).length) {
+        const { data, error } = await adminClient().from("household_calendar_settings")
+          .update({ ...flags, updated_at: new Date().toISOString() })
+          .eq("household_id", household.id).select("household_id");
+        if (error) throw error;
+        if (!data?.length) return json(request, { error: "Choose a household calendar first." }, 409);
+      }
+      if (typeof body.taskMirror === "boolean") {
+        try {
+          await setTaskMirror(household, body.taskMirror, await userConnection(user.id));
+        } catch (error) {
+          if (error instanceof MirrorSetupError) return json(request, { error: error.message }, 409);
+          throw error;
+        }
+      }
+      return json(request, { saved: true });
+    }
 
     if (body?.action === "connect") {
       const state = randomState();
@@ -196,6 +185,7 @@ Deno.serve(async (request) => {
         return json(request, { error: "Calendar is not writable" }, 400);
       }
       await saveDefaultCalendar(household.id, context.connection.id, user.id, selected);
+      inBackground(() => ensureCalendarWatches(household.id));
       return json(request, {
         connected: true,
         canManageCalendars: true,
@@ -214,6 +204,7 @@ Deno.serve(async (request) => {
       if (!context) return json(request, { error: "Calendar is not connected" }, 409);
       const created = await createGoogleCalendar(context.accessToken, summary, household.timezone);
       await saveDefaultCalendar(household.id, context.connection.id, user.id, { ...created, accessRole: "owner" });
+      inBackground(() => ensureCalendarWatches(household.id));
       const calendars = [
         ...context.calendars,
         { id: created.id, summary: created.summary, accessRole: "owner" as const, primary: false },

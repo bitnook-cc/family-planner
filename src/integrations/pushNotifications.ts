@@ -177,3 +177,13 @@ export async function dispatchPushNotifications(householdId: string) {
   if (!pushNotificationsConfigured()) return;
   await invokePush({ action: "dispatch", householdId });
 }
+
+/** Number of family devices with notifications on (any adult), for the setup checklist. */
+export async function countHouseholdPushDevices(householdId: string) {
+  if (!supabase || !pushNotificationsConfigured()) return 0;
+  const { data, error } = await supabase.rpc("household_push_device_count", {
+    target_household_id: householdId,
+  });
+  if (error) return 0;
+  return typeof data === "number" ? data : 0;
+}

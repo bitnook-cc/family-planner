@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Bell, BellOff, RefreshCw, Smartphone } from "lucide-react";
+import { Bell, BellOff, RefreshCw, Share2, Smartphone, Watch } from "lucide-react";
 import {
   disablePushNotifications,
   enablePushNotifications,
@@ -11,6 +11,7 @@ import type {
   PushRegistrationStatus,
 } from "../../integrations/pushNotifications";
 import { useHousehold } from "../household/HouseholdContext";
+import { usePwaInstall } from "../install/PwaInstallContext";
 import { SettingsCard } from "./SettingsCard";
 
 type ViewState = "loading" | "ready" | "saving" | "error";
@@ -40,6 +41,10 @@ function unavailableMessage(status: PushRegistrationStatus) {
 
 export function PushNotificationSettings() {
   const { household } = useHousehold();
+  const { installed, manualPlatform } = usePwaInstall();
+  // iOS only offers Web Push to Home Screen apps (iOS 16.4+), so Safari tabs
+  // get install steps instead of a button that cannot work.
+  const needsHomeScreen = manualPlatform === "ios" && !installed;
   const [viewState, setViewState] = useState<ViewState>("loading");
   const [status, setStatus] = useState(initialStatus);
   const [message, setMessage] = useState<string | null>(null);
@@ -121,7 +126,7 @@ export function PushNotificationSettings() {
     }
   };
 
-  const unavailable = unavailableMessage(status);
+  const unavailable = needsHomeScreen ? null : unavailableMessage(status);
   const busy = viewState === "saving";
   const preferenceOptions: Array<{ name: keyof PushPreferences; title: string; hint: string }> = [
     { name: "taskAssignments", title: "New task assignments", hint: "When another adult assigns you a task." },
@@ -137,8 +142,18 @@ export function PushNotificationSettings() {
       title="Notifications" tone="reminders"
       titleId="push-settings-title"
     >
-      {viewState === "loading" ? <p className="settings-message" role="status">Checking notification support…</p> : null}
-      {viewState !== "loading" && unavailable ? (
+      {needsHomeScreen ? (
+        <div className="push-ios-steps">
+          <p className="settings-description">On iPhone and iPad, notifications work once Homebase is on your Home Screen:</p>
+          <ol className="install-steps">
+            <li>Tap <Share2 size={16} aria-label="Share" /> in Safari.</li>
+            <li>Choose <strong>Add to Home Screen</strong>, then tap <strong>Add</strong>.</li>
+            <li>Open Homebase from the new icon and turn on notifications here.</li>
+          </ol>
+        </div>
+      ) : null}
+      {!needsHomeScreen && viewState === "loading" ? <p className="settings-message" role="status">Checking notification support…</p> : null}
+      {!needsHomeScreen && viewState !== "loading" && unavailable ? (
         <>
           <p className="notice warning">{unavailable}</p>
           {status.supported && status.configured && status.permission === "denied" ? (
@@ -150,13 +165,13 @@ export function PushNotificationSettings() {
           ) : null}
         </>
       ) : null}
-      {viewState !== "loading" && !unavailable ? (
+      {!needsHomeScreen && viewState !== "loading" && !unavailable ? (
         status.registered ? (
           <div className="setting-row push-state">
             <span className="push-state-icon"><Bell size={18} aria-hidden="true" /></span>
             <div className="setting-row-text">
               <strong>On for this device</strong>
-              <small>Watches may mirror phone notifications.</small>
+              <small>Task alerts include Done and Snooze buttons where supported.</small>
             </div>
             <button className="btn btn-ghost" disabled={busy} onClick={() => void disable()} type="button">
               <BellOff size={17} aria-hidden="true" />Turn off
@@ -173,7 +188,7 @@ export function PushNotificationSettings() {
           </div>
         )
       ) : null}
-      {status.registered ? (
+      {status.registered && !needsHomeScreen ? (
         <fieldset className="push-preferences">
           <legend>Notify me about</legend>
           {preferenceOptions.map((option) => (
@@ -189,6 +204,10 @@ export function PushNotificationSettings() {
           ))}
         </fieldset>
       ) : null}
+      <p className="push-watch-note">
+        <Watch size={16} aria-hidden="true" />
+        <span>Paired watches mirror phone notifications. On Wear OS you can tap Done or Snooze from your wrist.</span>
+      </p>
       {message ? <p className={viewState === "error" ? "settings-error" : "settings-message"} role={viewState === "error" ? "alert" : "status"}>{message}</p> : null}
     </SettingsCard>
   );

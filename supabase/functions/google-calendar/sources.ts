@@ -1,6 +1,8 @@
 import { adminClient } from "../_shared/supabase.ts";
 import { CalendarApiError, getGoogleCalendarEvent, insertGoogleCalendarEvent, listGoogleCalendarEvents, listGoogleCalendars, mutateGoogleCalendarEvent } from "../_shared/google.ts";
 import type { GoogleCalendarEventInput } from "../_shared/google.ts";
+import { calendarOptions, publicCalendarOptions } from "../_shared/calendarServer.ts";
+import { mergeHouseholdAttendees, nearestGoogleEventColour } from "../_shared/googleColours.ts";
 import { json } from "../_shared/http.ts";
 
 interface Source { household_id: string; calendar_id: string; connection_id: string; summary: string; access_role: string; profile_ids: string[]; updated_at: string }
@@ -25,14 +27,18 @@ export async function sourceStatus(householdId: string, services: Services) {
   const own = await services.ownConnection();
   const { data: settings, error } = await adminClient().from("household_calendar_settings").select("default_calendar_id").eq("household_id", householdId).maybeSingle();
   if (error) throw error;
+  const optionRecord = await calendarOptions(householdId);
+  const options = publicCalendarOptions(optionRecord);
   let calendars: Awaited<ReturnType<typeof listGoogleCalendars>> = [];
   let connectionError: string | undefined;
   if (own) {
     try { calendars = await listGoogleCalendars(await services.token(own.id)); }
     catch { connectionError = "Your Google connection needs attention. Reconnect or remove it."; }
   }
+  // The "Homebase" task calendar is output only: never offer it as a source.
+  if (optionRecord?.mirror_calendar_id) calendars = calendars.filter((calendar) => calendar.id !== optionRecord.mirror_calendar_id);
   return { connected: Boolean(selected.length || own), canManageCalendars: Boolean(own), email: own?.provider_email,
-    calendars, connectionError, defaultCalendarId: settings?.default_calendar_id,
+    calendars, connectionError, defaultCalendarId: settings?.default_calendar_id, options,
     replicaKey: JSON.stringify([settings?.default_calendar_id, selected.map((s) => [s.calendar_id, s.connection_id, s.updated_at])]),
     sources: selected.map((s) => ({ id: s.calendar_id, summary: s.summary, accessRole: s.access_role, profileIds: s.profile_ids, ownedConnection: s.connection_id === own?.id })),
   };
@@ -136,10 +142,50 @@ export async function handleSourceRequest(request: Request, body: SourceRequest,
     end: body.allDay ? { date: body.end, dateTime: null, timeZone: null } : { date: null, dateTime: body.end, timeZone: eventTimezone },
     extendedProperties: { shared: { ...current?.extendedProperties?.shared, familyPlannerProfileIds: JSON.stringify(ids) } }, ...(body.recurrence ? { recurrence: body.recurrence } : {}),
   };
+  const inviting = await applyPersonOptions(patch, household.id, ids, current?.attendees, selected.connection_id);
+  const sendUpdates = inviting ? "none" : undefined;
   if (body.action === "updateEvent") {
     if (!current || !body.etag) return json(request, { error: "Reload the event before saving." }, 400);
-    return json(request, { event: await mutateGoogleCalendarEvent(token, selected.calendar_id, current.id, body.etag, patch) });
+    return json(request, { event: await mutateGoogleCalendarEvent(token, selected.calendar_id, current.id, body.etag, patch, sendUpdates) });
   }
   if (!body.operationId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(body.operationId)) return json(request, { error: "A save identifier is required." }, 400);
-  return json(request, { event: await insertGoogleCalendarEvent(token, selected.calendar_id, { ...patch, id: body.operationId.replaceAll("-", "").toLowerCase() }) });
+  return json(request, { event: await insertGoogleCalendarEvent(token, selected.calendar_id, { ...patch, id: body.operationId.replaceAll("-", "").toLowerCase() }, sendUpdates) });
+}
+
+/**
+ * Opt-in household options for events written from Homebase: colour the event
+ * like the first assigned person, and invite assigned adults with a linked
+ * Google account. Returns whether attendees are managed (so no emails go out).
+ */
+async function applyPersonOptions(
+  patch: GoogleCalendarEventInput,
+  householdId: string,
+  profileIds: string[],
+  currentAttendees: GoogleCalendarEventInput["attendees"],
+  connectionId: string,
+) {
+  const options = await calendarOptions(householdId);
+  if (!options?.colour_events_by_person && !options?.invite_linked_adults) return false;
+  const admin = adminClient();
+  const { data: profiles, error } = await admin.from("profiles").select("id, colour, linked_user_id").eq("household_id", householdId);
+  if (error) throw error;
+  const byId = new Map((profiles ?? []).map((profile) => [profile.id as string, profile]));
+  if (options.colour_events_by_person && profileIds.length) {
+    const colorId = nearestGoogleEventColour(String(byId.get(profileIds[0])?.colour ?? ""));
+    if (colorId) patch.colorId = colorId;
+  }
+  if (!options.invite_linked_adults) return false;
+  const linked = await Promise.all((profiles ?? []).filter((profile) => profile.linked_user_id).map(async (profile) => ({
+    id: profile.id as string,
+    email: (await admin.auth.admin.getUserById(profile.linked_user_id)).data.user?.email?.toLowerCase(),
+  })));
+  const { data: owner, error: ownerError } = await admin.from("google_calendar_connections").select("provider_email").eq("id", connectionId).maybeSingle();
+  if (ownerError) throw ownerError;
+  patch.attendees = mergeHouseholdAttendees(
+    currentAttendees,
+    linked.flatMap((person) => person.email ? [person.email] : []),
+    linked.filter((person) => profileIds.includes(person.id)).flatMap((person) => person.email ? [person.email] : []),
+    owner?.provider_email,
+  );
+  return true;
 }

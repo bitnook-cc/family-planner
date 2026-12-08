@@ -3,7 +3,7 @@ import { CalendarCheck2, CalendarDays, ChevronRight, CircleCheckBig, MapPin, Par
 import type { PlannerEvent } from "../../data/fixtures";
 import { useGoogleCalendarEvents } from "../calendar/calendarEvents";
 import { useHousehold } from "../household/HouseholdContext";
-import { profileOrHousehold, usePlannerProfiles } from "../household/profilePresentation";
+import { householdProfile, profileOrHousehold, usePlannerProfiles } from "../household/profilePresentation";
 import { useResponsibilities } from "../responsibilities/ResponsibilitiesContext";
 import { useShopping } from "../shopping/ShoppingContext";
 import { ShoppingAddBar, ShoppingRow } from "../shopping/ShoppingPage";
@@ -13,7 +13,9 @@ import { scheduledTomorrow } from "../dashboard/planning";
 import { TravelPanel } from "../travel/TravelPanel";
 import { WeatherPanel } from "../weather/WeatherDisplay";
 import { PageHeader } from "../../components/PageHeader";
-import { AvatarStack, personStyle } from "../../components/people";
+import { Avatar, AvatarStack, personStyle } from "../../components/people";
+import { eventForPerson, possessive, tasksForPerson, usePersonFocus } from "./personFocus";
+import type { PersonFocus } from "./personFocus";
 import { useLinger } from "../../lib/useLinger";
 import { addDateDays, useNow, zonedInstant, zonedParts } from "../../lib/time";
 
@@ -86,15 +88,16 @@ function NextUp({ event, now }: { event: PlannerEvent; now: number }) {
   );
 }
 
-function TomorrowSection({ date, emphasised }: { date: string; emphasised: boolean }) {
+function TomorrowSection({ date, emphasised, person }: { date: string; emphasised: boolean; person: PersonFocus }) {
   const { household } = useHousehold();
   const { tasks } = useResponsibilities();
   const timezone = household?.timezone ?? "Australia/Sydney";
-  const { events, state } = useGoogleCalendarEvents(
+  const { events: allEvents, state } = useGoogleCalendarEvents(
     zonedInstant(date, "00:00", timezone),
     zonedInstant(addDateDays(date, 1), "00:00", timezone),
   );
-  const planned = tasks.filter((task) => scheduledTomorrow(task, date));
+  const events = allEvents.filter((event) => eventForPerson(event, person));
+  const planned = tasksForPerson(tasks, person).filter((task) => scheduledTomorrow(task, date));
   const sorted = [...events].sort((left, right) => Number(right.allDay ?? false) - Number(left.allDay ?? false)
     || (left.startDateTime ?? "").localeCompare(right.startDateTime ?? ""));
   return (
@@ -125,8 +128,9 @@ function TomorrowSection({ date, emphasised }: { date: string; emphasised: boole
   );
 }
 
-function TodayTasks({ date, time }: { date: string; time: string }) {
-  const { tasks, toggleTask, error } = useResponsibilities();
+function TodayTasks({ date, time, person }: { date: string; time: string; person: PersonFocus }) {
+  const { tasks: allTasks, toggleTask, error } = useResponsibilities();
+  const tasks = tasksForPerson(allTasks, person);
   const { hold, isHeld } = useLinger();
   const open = tasks
     .filter((task) => task.scheduledToday && (!task.completed || isHeld(task.id)))
@@ -138,7 +142,7 @@ function TodayTasks({ date, time }: { date: string; time: string }) {
   const shown = open.slice(0, 6);
   const toggle = (id: string) => {
     hold(id);
-    const parent = tasks.find((task) => task.subtasks.some((subtask) => subtask.id === id));
+    const parent = allTasks.find((task) => task.subtasks.some((subtask) => subtask.id === id));
     if (parent) hold(parent.id);
     void toggleTask(id);
   };
@@ -153,7 +157,7 @@ function TodayTasks({ date, time }: { date: string; time: string }) {
       {!shown.length ? (
         <div className="empty compact">
           <PartyPopper size={28} aria-hidden="true" />
-          <strong>All done for today</strong>
+          <strong>{person ? "Nothing to do today" : "All done for today"}</strong>
         </div>
       ) : null}
       <div className="list">
@@ -204,10 +208,13 @@ export function TodayPage() {
   const timezone = household?.timezone ?? "Australia/Sydney";
   const { date, time } = zonedParts(clock, timezone);
   const hour = Number(time.slice(0, 2));
-  const { events, state, error } = useGoogleCalendarEvents(
+  const { events: allEvents, state, error } = useGoogleCalendarEvents(
     zonedInstant(date, "00:00", timezone),
     zonedInstant(addDateDays(date, 1), "00:00", timezone),
   );
+  const { members, byId } = usePlannerProfiles();
+  const [person, setPerson] = usePersonFocus(members.map((member) => member.id));
+  const events = person ? allEvents.filter((event) => eventForPerson(event, person)) : allEvents;
   const now = clock.getTime();
   const allDay = events.filter((event) => event.allDay);
   const timed = events
@@ -222,10 +229,18 @@ export function TodayPage() {
     return event.id === next?.id ? "next" : "later";
   };
   const title = new Intl.DateTimeFormat("en-AU", { timeZone: timezone, weekday: "long", day: "numeric", month: "long" }).format(clock);
+  const focusedName = person ? byId[person]?.name : null;
+  const weekday = new Intl.DateTimeFormat("en-AU", { timeZone: timezone, weekday: "long" }).format(clock);
+  const dayMonth = new Intl.DateTimeFormat("en-AU", { timeZone: timezone, day: "numeric", month: "long" }).format(clock);
 
   return (
     <div className="page today-page">
-      <PageHeader large subtitle={greeting(hour)} title={title} />
+      <PageHeader
+        actions={members.length > 1 ? <PersonFocusPicker onChange={setPerson} person={person} /> : null}
+        large
+        subtitle={focusedName ? `${greeting(hour)} · ${dayMonth}` : greeting(hour)}
+        title={focusedName ? `${possessive(focusedName)} ${weekday}` : title}
+      />
       <div className="today-grid">
         <div className="today-main">
           {next ? <NextUp event={next} now={now} /> : null}
@@ -244,7 +259,7 @@ export function TodayPage() {
             {state !== "loading" && !timed.length ? (
               <div className="empty compact">
                 <CalendarCheck2 size={28} aria-hidden="true" />
-                <strong>Nothing scheduled today</strong>
+                <strong>{focusedName ? `Nothing scheduled for ${focusedName}` : "Nothing scheduled today"}</strong>
               </div>
             ) : null}
             <div className="agenda-list">
@@ -261,16 +276,48 @@ export function TodayPage() {
               })}
               {timed.length > 0 && !upcoming.length ? <p className="subtle agenda-done">That’s everything for today.</p> : null}
             </div>
-            <TomorrowSection date={addDateDays(date, 1)} emphasised={hour >= 17} />
+            <TomorrowSection date={addDateDays(date, 1)} emphasised={hour >= 17} person={person} />
           </section>
         </div>
         <div className="today-side">
-          <TodayTasks date={date} time={time} />
+          <TodayTasks date={date} person={person} time={time} />
           <TodayShopping />
           <TravelPanel />
           <WeatherPanel />
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Compact avatar row: show only one person's day. */
+function PersonFocusPicker({ person, onChange }: { person: PersonFocus; onChange: (person: PersonFocus) => void }) {
+  const { members } = usePlannerProfiles();
+  return (
+    <div className="person-focus" role="group" aria-label="Show the day for">
+      <button
+        aria-pressed={!person}
+        className="person-focus-everyone"
+        onClick={() => onChange(null)}
+        style={personStyle(householdProfile.colour)}
+        type="button"
+      >
+        Everyone
+      </button>
+      {members.map((member) => (
+        <button
+          aria-label={member.name}
+          aria-pressed={person === member.id}
+          className="person-focus-person"
+          key={member.id}
+          onClick={() => onChange(person === member.id ? null : member.id)}
+          style={personStyle(member.colour)}
+          title={member.name}
+          type="button"
+        >
+          <Avatar profile={member} size="lg" />
+        </button>
+      ))}
     </div>
   );
 }

@@ -9,10 +9,11 @@ import { QuickCapture } from "./features/dashboard/QuickCapture";
 import type { CaptureKind } from "./features/dashboard/QuickCapture";
 import { WallDisplay } from "./features/display/WallDisplay";
 import { useHousehold } from "./features/household/HouseholdContext";
-import { ReminderEditor, RemindersPage } from "./features/reminders/RemindersPage";
 import { SettingsPage } from "./features/settings/SettingsPage";
 import { ShoppingItemEditor } from "./features/shopping/ShoppingItemEditor";
 import { ShoppingPage } from "./features/shopping/ShoppingPage";
+import { ShareTarget } from "./features/shopping/ShareTarget";
+import { NewTaskShortcut } from "./features/shell/NewTaskShortcut";
 import { TaskEditor } from "./features/tasks/TaskEditor";
 import { TasksPage } from "./features/tasks/TasksPage";
 import { TodayPage } from "./features/today/TodayPage";
@@ -30,7 +31,7 @@ interface NavItem {
 const navigation: NavItem[] = [
   { to: "/", label: "Today", icon: House },
   { to: "/calendar", label: "Calendar", icon: CalendarDays },
-  { to: "/tasks", label: "Tasks", icon: CircleCheckBig, match: ["/tasks", "/reminders"] },
+  { to: "/tasks", label: "Tasks", icon: CircleCheckBig, match: ["/tasks"] },
   { to: "/shopping", label: "Shopping", icon: ShoppingBasket },
   { to: "/settings", label: "Settings", icon: Settings2 },
 ];
@@ -82,14 +83,15 @@ export function App() {
             <Route path="/calendar" element={<CalendarPage key={location.search} />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/tasks" element={<TasksPage key={location.search} />} />
-            <Route path="/reminders" element={<RemindersPage />} />
+            <Route path="/reminders" element={<Navigate replace to="/tasks" />} />
             <Route path="/shopping" element={<ShoppingPage />} />
+            <Route path="/share" element={<ShareTarget key={location.search} />} />
             <Route path="*" element={<Navigate replace to="/" />} />
           </Routes>
         </main>
         {capture === "task" ? <TaskEditor onClose={() => setCapture(null)} /> : null}
+        <NewTaskShortcut />
         {capture === "shopping" ? <ShoppingItemEditor onClose={() => setCapture(null)} /> : null}
-        {capture === "reminder" ? <ReminderEditor onClose={() => setCapture(null)} /> : null}
         {capture === "event" ? (
           <EventEditor
             onClose={() => setCapture(null)}

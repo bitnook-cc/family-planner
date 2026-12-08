@@ -21,7 +21,12 @@ const input = {
   dueDate: "2026-08-29",
   dueTime: "18:00",
   recurrence: "weekly" as const,
-  profileIds: ["profile-1"],
+  recurrenceWeekdays: [1, 3, 5],
+  recurrenceMonthly: "weekday" as const,
+  recurrenceIntervalDays: 4,
+  alert: true,
+  rotateAssignees: true,
+  profileIds: ["profile-1", "profile-2"],
   subtasks: [
     {
       title: "Put bin by the kerb",
@@ -48,7 +53,12 @@ describe("task writes", () => {
       task_due_date: "2026-08-29",
       task_due_time: "18:00",
       task_recurrence: "weekly",
-      assigned_profile_ids: ["profile-1"],
+      task_recurrence_weekdays: [1, 3, 5],
+      task_recurrence_monthly: "date",
+      task_recurrence_interval_days: null,
+      task_alert: true,
+      task_rotate_assignees: true,
+      assigned_profile_ids: ["profile-1", "profile-2"],
       task_subtasks: [
         {
           title: "Put bin by the kerb",
@@ -72,7 +82,12 @@ describe("task writes", () => {
       task_due_date: "2026-08-29",
       task_due_time: "18:00",
       task_recurrence: "weekly",
-      assigned_profile_ids: ["profile-1"],
+      task_recurrence_weekdays: [1, 3, 5],
+      task_recurrence_monthly: "date",
+      task_recurrence_interval_days: null,
+      task_alert: true,
+      task_rotate_assignees: true,
+      assigned_profile_ids: ["profile-1", "profile-2"],
       task_subtasks: [
         {
           title: "Put bin by the kerb",

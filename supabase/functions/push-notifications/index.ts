@@ -13,6 +13,14 @@ import {
   validPushKey,
 } from "../_shared/push.ts";
 import type { PushKind } from "../_shared/push.ts";
+import {
+  buildPushPayload,
+  createPushActionToken,
+  hashPushActionToken,
+  planPushActions,
+  pushActionTokenLifetimeMs,
+} from "../_shared/pushActions.ts";
+import type { PushActionContext } from "../_shared/pushActions.ts";
 import { syncTravel } from "../_shared/travel.ts";
 
 interface PushRequest {
@@ -41,6 +49,9 @@ interface OutboxRecord {
   target_url: string;
   dedupe_key: string;
   attempts: number;
+  occurrence_date: string | null;
+  /** Set by the task alert feature on due-task messages; absent on older rows. */
+  alert?: boolean | null;
 }
 
 interface SubscriptionRecord {
@@ -99,6 +110,35 @@ async function finishOutbox(
   if (error) throw error;
 }
 
+// Issues one capability token per delivery attempt. Failing to issue one only
+// drops the action buttons; the notification itself is still delivered.
+async function notificationPayload(record: OutboxRecord) {
+  if (!record.task_id) return buildPushPayload(record);
+  try {
+    const { data, error } = await adminClient().rpc("push_action_context", { message_id: record.id });
+    if (error) throw error;
+    const context = (Array.isArray(data) ? data[0] : data) as PushActionContext | null;
+    const plan = planPushActions(record.kind, context);
+    if (!plan || !context) return buildPushPayload(record);
+    const token = createPushActionToken();
+    const { error: tokenError } = await adminClient().from("push_action_tokens").insert({
+      token_hash: await hashPushActionToken(token),
+      outbox_id: record.id,
+      household_id: record.household_id,
+      user_id: record.recipient_user_id,
+      task_id: context.task_id,
+      occurrence_date: plan.occurrenceDate,
+      actions: plan.actions,
+      expires_at: new Date(Date.now() + pushActionTokenLifetimeMs).toISOString(),
+    });
+    if (tokenError) throw tokenError;
+    return buildPushPayload(record, plan.actions, token);
+  } catch {
+    console.warn("Notification actions could not be prepared");
+    return buildPushPayload(record);
+  }
+}
+
 async function deliver(record: OutboxRecord) {
   const { data: current, error: currentError } = await adminClient().rpc(record.kind === "leave_time" ? "leave_message_is_current" : "push_message_is_current", { message_id: record.id });
   if (currentError) throw currentError;
@@ -121,12 +161,7 @@ async function deliver(record: OutboxRecord) {
     return { sent: 0, discarded: 1, retried: 0 };
   }
 
-  const payload = JSON.stringify({
-    title: record.title,
-    body: record.body,
-    url: record.target_url,
-    tag: record.dedupe_key,
-  });
+  const payload = JSON.stringify(await notificationPayload(record));
   let sent = 0;
   let transientFailures = 0;
   const errors: string[] = [];
@@ -193,6 +228,10 @@ async function dispatch(householdId: string | null) {
     const { error } = await admin.rpc("enqueue_leave_notifications", { target_household: householdId });
     if (error) console.warn("Leave-time notifications could not be queued");
   }
+  const { error: tokenCleanupError } = await admin.from("push_action_tokens")
+    .delete()
+    .lt("expires_at", new Date().toISOString());
+  if (tokenCleanupError) console.warn("Expired notification action tokens could not be removed");
   const { data, error } = await admin.rpc("claim_push_notifications", {
     batch_size: 50,
     target_household_id: householdId,

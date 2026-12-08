@@ -5,7 +5,6 @@ import { describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { HouseholdProvider } from "./features/household/HouseholdProvider";
 import { ResponsibilitiesProvider } from "./features/responsibilities/ResponsibilitiesProvider";
-import { ReminderProvider } from "./features/reminders/ReminderProvider";
 import { ShoppingProvider } from "./features/shopping/ShoppingProvider";
 
 vi.mock("./features/calendar/calendarEvents", () => ({
@@ -38,11 +37,9 @@ function renderApp(initialEntry = "/") {
     <MemoryRouter initialEntries={[initialEntry]}>
       <HouseholdProvider>
         <ResponsibilitiesProvider>
-          <ReminderProvider>
-            <ShoppingProvider>
-              <App />
-            </ShoppingProvider>
-          </ReminderProvider>
+          <ShoppingProvider>
+            <App />
+          </ShoppingProvider>
         </ResponsibilitiesProvider>
       </HouseholdProvider>
     </MemoryRouter>,
@@ -149,17 +146,24 @@ describe("Homebase", () => {
     expect(screen.getByRole("checkbox", { name: "Mark incomplete: Brush teeth" })).toHaveAttribute("aria-checked", "true");
   });
 
-  it("creates a recurring audible reminder", async () => {
+  it("creates a repeating task with an alert instead of a separate reminder", async () => {
     const user = userEvent.setup();
     renderApp("/reminders");
 
-    await user.click(screen.getByRole("button", { name: "Add reminder" }));
+    expect(screen.getByRole("heading", { name: "Tasks" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Reminders" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add task" }));
     await user.type(screen.getByRole("textbox", { name: "Title" }), "Leave for school");
+    const alertSwitch = screen.getByRole("switch", { name: "Alert on the wall and phones" });
+    expect(alertSwitch).toBeDisabled();
+    await user.type(screen.getByLabelText("Time"), "08:00");
+    await user.click(alertSwitch);
     await user.selectOptions(screen.getByRole("combobox", { name: "Repeats" }), "weekdays");
-    await user.click(screen.getByRole("button", { name: "Save reminder" }));
+    await user.click(screen.getByRole("button", { name: "Save task" }));
 
-    expect(screen.getByRole("heading", { name: "Leave for school" })).toBeInTheDocument();
-    expect(screen.getByText("Weekdays · 8:00 am")).toBeInTheDocument();
+    const row = screen.getByRole("button", { name: "Edit Leave for school" });
+    expect(row).toHaveTextContent("Weekdays · 8:00 am");
+    expect(row.querySelector("[data-alert]")).not.toBeNull();
   });
 
   it("adds a shopping item", async () => {
@@ -239,6 +243,44 @@ describe("Homebase", () => {
     expect(screen.queryByRole("checkbox", { name: "Complete: Take bins out" })).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Undo" }));
     expect(await screen.findByRole("checkbox", { name: "Complete: Take bins out" })).toBeInTheDocument();
+  });
+
+  it("files a new shopping item under a guessed category", async () => {
+    const user = userEvent.setup();
+    renderApp("/shopping");
+
+    await user.type(screen.getByRole("combobox", { name: "New shopping item" }), "Frozen peas");
+    await user.click(screen.getByRole("button", { name: "Add" }));
+
+    expect(screen.getByRole("heading", { level: 3, name: /Frozen/ })).toBeInTheDocument();
+  });
+
+  it("focuses the add bar from the home-screen shortcut", () => {
+    renderApp("/shopping?add=1");
+    expect(screen.getByRole("combobox", { name: "New shopping item" })).toHaveFocus();
+  });
+
+  it("adds shared text to shopping after a checklist preview", async () => {
+    const user = userEvent.setup();
+    renderApp(`/share?title=Pancakes&text=${encodeURIComponent(["- 2 x oat milk", "- 500g flour", "- glitter"].join("\n"))}`);
+
+    expect(screen.getByText("500 g · Pantry")).toBeInTheDocument();
+    await user.click(screen.getByRole("checkbox", { name: /glitter/ }));
+    await user.click(screen.getByRole("button", { name: "Add 2 items to shopping" }));
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Shopping" })).toBeInTheDocument();
+    expect(screen.getByText("oat milk")).toBeInTheDocument();
+    expect(screen.getByText("flour")).toBeInTheDocument();
+    expect(screen.queryByText("glitter")).not.toBeInTheDocument();
+  });
+
+  it("offers a single shared line as a task", async () => {
+    const user = userEvent.setup();
+    renderApp(`/share?text=${encodeURIComponent("Book the dentist")}`);
+
+    await user.click(screen.getByRole("button", { name: "Add as task" }));
+    expect(await screen.findByRole("dialog", { name: /task/i })).toBeInTheDocument();
+    expect(screen.getByLabelText("Title")).toHaveValue("Book the dentist");
   });
 
   it("clears bought shopping items and can undo", async () => {

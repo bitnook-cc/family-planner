@@ -4,12 +4,18 @@ import type { ShoppingHistoryItem } from "../../lib/shoppingHistory";
 
 export type ShoppingState = "loading" | "ready" | "error";
 
+/** "offline": changes are saved on this device and waiting to sync; "syncing": being sent now. */
+export type ShoppingSyncStatus = "synced" | "syncing" | "offline";
+
 export interface ShoppingContextValue {
   state: ShoppingState;
   items: ShoppingItem[];
   history: ShoppingHistoryItem[];
   error: string | null;
   canWrite: boolean;
+  /** Number of local changes not yet confirmed by the server. */
+  pendingChanges: number;
+  syncStatus: ShoppingSyncStatus;
   refresh: () => Promise<void>;
   createItem: (input: ShoppingItemInput) => Promise<void>;
   updateItem: (itemId: string, input: ShoppingItemInput) => Promise<void>;
@@ -23,6 +29,8 @@ export const ShoppingContext = createContext<ShoppingContextValue>({
   history: [],
   error: null,
   canWrite: true,
+  pendingChanges: 0,
+  syncStatus: "synced",
   refresh: async () => undefined,
   createItem: async () => undefined,
   updateItem: async () => undefined,
