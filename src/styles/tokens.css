@@ -1,7 +1,8 @@
 /*
  * Homebase design tokens.
  *
- * One neutral canvas, white surfaces, a single calm accent and per-person colours.
+ * Light, colourful and sleek: an airy canvas, white surfaces, a vivid violet accent,
+ * one hue per area (calendar, tasks, shopping, reminders) and bright per-person colours.
  * Every component reads these variables, so light and dark themes stay in step.
  * Theme follows the OS unless a device preference sets html[data-theme].
  */
@@ -9,31 +10,53 @@
 :root {
   color-scheme: light;
 
-  /* Neutrals */
-  --bg: #f4f4f1;
+  /* Neutrals: cool, airy near-white canvas with crisp white surfaces */
+  --bg: #f6f6fa;
   --surface: #ffffff;
-  --surface-2: #f1f1ed;
-  --surface-3: #e6e6e1;
+  --surface-2: #f2f2f7;
+  --surface-3: #e8e8f0;
   --surface-raised: #ffffff;
-  --text: #1b2220;
-  --text-2: #59625e;
-  --text-3: #7d8581;
-  --border: rgba(27, 38, 33, 0.09);
-  --border-strong: rgba(27, 38, 33, 0.16);
+  --text: #16161d;
+  --text-2: #5c5e6e;
+  --text-3: #8a8c9b;
+  --border: rgba(22, 22, 45, 0.07);
+  --border-strong: rgba(22, 22, 45, 0.14);
 
-  /* Accent (brand green) */
-  --accent: #2a6a5b;
-  --accent-strong: #1f5246;
-  --accent-soft: #e2eeea;
-  --accent-ink: #1f5246;
+  /* Primary accent: vivid violet */
+  --accent: #5b4ff5;
+  --accent-strong: #4a3ee0;
+  --accent-soft: #eeecff;
+  --accent-ink: #4a3ee0;
   --on-accent: #ffffff;
+  --brand-gradient: linear-gradient(135deg, #6a5cff 0%, #b45cf6 45%, #ff6a4d 100%);
+
+  /* One hue per area so each part of the app is recognisable at a glance */
+  --c-today: #5b4ff5;
+  --c-today-soft: #eeecff;
+  --c-today-ink: #4a3ee0;
+  --c-calendar: #2f7cf6;
+  --c-calendar-soft: #e7f0ff;
+  --c-calendar-ink: #1f63d6;
+  --c-tasks: #ff6a4d;
+  --c-tasks-soft: #ffece7;
+  --c-tasks-ink: #d9442a;
+  --c-shopping: #f5a300;
+  --c-shopping-soft: #fff4dc;
+  --c-shopping-ink: #a86a00;
+  --c-reminders: #ec4899;
+  --c-reminders-soft: #fde8f3;
+  --c-reminders-ink: #c42479;
+  --c-settings: #64748b;
+  --c-settings-soft: #eef1f5;
+  --c-settings-ink: #475569;
 
   /* Status */
-  --danger: #b3412f;
-  --danger-soft: #f8e6e2;
-  --warning: #9a5d07;
-  --warning-soft: #fbefd8;
-  --info-soft: #e7eef8;
+  --danger: #e5383b;
+  --danger-soft: #fdeaea;
+  --warning: #b86e00;
+  --warning-soft: #fff3dc;
+  --info-soft: #e7f0ff;
+  --success: #12b886;
 
   /* Shape */
   --r-xs: 8px;
@@ -44,10 +67,10 @@
   --r-pill: 999px;
 
   /* Elevation */
-  --shadow-1: 0 1px 2px rgba(20, 28, 24, 0.05), 0 0 0 1px rgba(20, 28, 24, 0.04);
-  --shadow-2: 0 6px 20px rgba(20, 28, 24, 0.07), 0 0 0 1px rgba(20, 28, 24, 0.04);
-  --shadow-3: 0 24px 64px rgba(20, 28, 24, 0.18), 0 0 0 1px rgba(20, 28, 24, 0.05);
-  --scrim: rgba(18, 24, 21, 0.36);
+  --shadow-1: 0 1px 2px rgba(30, 30, 70, 0.04), 0 4px 16px rgba(30, 30, 70, 0.04);
+  --shadow-2: 0 10px 30px rgba(30, 30, 70, 0.08), 0 1px 3px rgba(30, 30, 70, 0.05);
+  --shadow-3: 0 28px 70px rgba(30, 30, 70, 0.18), 0 2px 8px rgba(30, 30, 70, 0.06);
+  --scrim: rgba(22, 22, 40, 0.32);
 
   /* Type */
   --font: "Inter", "Inter Variable", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -79,58 +102,96 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #0f1312;
-    --surface: #181d1b;
-    --surface-2: #1f2522;
-    --surface-3: #2a312e;
-    --surface-raised: #1d2320;
-    --text: #edf1ef;
-    --text-2: #a6b0ab;
-    --text-3: #7f8984;
-    --border: rgba(237, 241, 239, 0.08);
-    --border-strong: rgba(237, 241, 239, 0.16);
-    --accent: #6cc4ab;
-    --accent-strong: #8ad3be;
-    --accent-soft: rgba(108, 196, 171, 0.14);
-    --accent-ink: #8ad3be;
-    --on-accent: #0b1f19;
-    --danger: #f08d7c;
-    --danger-soft: rgba(240, 141, 124, 0.14);
-    --warning: #f0b860;
-    --warning-soft: rgba(240, 184, 96, 0.14);
-    --info-soft: rgba(140, 170, 220, 0.14);
+    --bg: #0e0e14;
+    --surface: #17171f;
+    --surface-2: #1f1f29;
+    --surface-3: #2a2a36;
+    --surface-raised: #1c1c26;
+    --text: #f1f1f6;
+    --text-2: #a9aabb;
+    --text-3: #7d7f90;
+    --border: rgba(241, 241, 246, 0.07);
+    --border-strong: rgba(241, 241, 246, 0.15);
+    --accent: #8b80ff;
+    --accent-strong: #a49bff;
+    --accent-soft: rgba(139, 128, 255, 0.16);
+    --accent-ink: #b3abff;
+    --on-accent: #12101f;
+    --c-today: #8b80ff;
+    --c-today-soft: rgba(139, 128, 255, 0.16);
+    --c-today-ink: #b3abff;
+    --c-calendar: #5c9dff;
+    --c-calendar-soft: rgba(92, 157, 255, 0.16);
+    --c-calendar-ink: #8db9ff;
+    --c-tasks: #ff8466;
+    --c-tasks-soft: rgba(255, 132, 102, 0.16);
+    --c-tasks-ink: #ffa48d;
+    --c-shopping: #ffbd3d;
+    --c-shopping-soft: rgba(255, 189, 61, 0.15);
+    --c-shopping-ink: #ffcf73;
+    --c-reminders: #f472b6;
+    --c-reminders-soft: rgba(244, 114, 182, 0.16);
+    --c-reminders-ink: #f9a8d4;
+    --c-settings: #94a3b8;
+    --c-settings-soft: rgba(148, 163, 184, 0.15);
+    --c-settings-ink: #cbd5e1;
+    --danger: #ff6b6e;
+    --danger-soft: rgba(255, 107, 110, 0.15);
+    --warning: #ffbd3d;
+    --warning-soft: rgba(255, 189, 61, 0.14);
+    --info-soft: rgba(92, 157, 255, 0.14);
+    --success: #3ddba8;
     --shadow-1: 0 0 0 1px rgba(255, 255, 255, 0.05);
-    --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06);
-    --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.07);
+    --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.06);
+    --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.07);
     --scrim: rgba(0, 0, 0, 0.55);
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0f1312;
-  --surface: #181d1b;
-  --surface-2: #1f2522;
-  --surface-3: #2a312e;
-  --surface-raised: #1d2320;
-  --text: #edf1ef;
-  --text-2: #a6b0ab;
-  --text-3: #7f8984;
-  --border: rgba(237, 241, 239, 0.08);
-  --border-strong: rgba(237, 241, 239, 0.16);
-  --accent: #6cc4ab;
-  --accent-strong: #8ad3be;
-  --accent-soft: rgba(108, 196, 171, 0.14);
-  --accent-ink: #8ad3be;
-  --on-accent: #0b1f19;
-  --danger: #f08d7c;
-  --danger-soft: rgba(240, 141, 124, 0.14);
-  --warning: #f0b860;
-  --warning-soft: rgba(240, 184, 96, 0.14);
-  --info-soft: rgba(140, 170, 220, 0.14);
+  --bg: #0e0e14;
+  --surface: #17171f;
+  --surface-2: #1f1f29;
+  --surface-3: #2a2a36;
+  --surface-raised: #1c1c26;
+  --text: #f1f1f6;
+  --text-2: #a9aabb;
+  --text-3: #7d7f90;
+  --border: rgba(241, 241, 246, 0.07);
+  --border-strong: rgba(241, 241, 246, 0.15);
+  --accent: #8b80ff;
+  --accent-strong: #a49bff;
+  --accent-soft: rgba(139, 128, 255, 0.16);
+  --accent-ink: #b3abff;
+  --on-accent: #12101f;
+  --c-today: #8b80ff;
+  --c-today-soft: rgba(139, 128, 255, 0.16);
+  --c-today-ink: #b3abff;
+  --c-calendar: #5c9dff;
+  --c-calendar-soft: rgba(92, 157, 255, 0.16);
+  --c-calendar-ink: #8db9ff;
+  --c-tasks: #ff8466;
+  --c-tasks-soft: rgba(255, 132, 102, 0.16);
+  --c-tasks-ink: #ffa48d;
+  --c-shopping: #ffbd3d;
+  --c-shopping-soft: rgba(255, 189, 61, 0.15);
+  --c-shopping-ink: #ffcf73;
+  --c-reminders: #f472b6;
+  --c-reminders-soft: rgba(244, 114, 182, 0.16);
+  --c-reminders-ink: #f9a8d4;
+  --c-settings: #94a3b8;
+  --c-settings-soft: rgba(148, 163, 184, 0.15);
+  --c-settings-ink: #cbd5e1;
+  --danger: #ff6b6e;
+  --danger-soft: rgba(255, 107, 110, 0.15);
+  --warning: #ffbd3d;
+  --warning-soft: rgba(255, 189, 61, 0.14);
+  --info-soft: rgba(92, 157, 255, 0.14);
+  --success: #3ddba8;
   --shadow-1: 0 0 0 1px rgba(255, 255, 255, 0.05);
-  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06);
-  --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.07);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.07);
   --scrim: rgba(0, 0, 0, 0.55);
 }
 

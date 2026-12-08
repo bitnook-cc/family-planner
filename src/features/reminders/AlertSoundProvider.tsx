@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { BellRing, Volume2, VolumeX } from "lucide-react";
+import { BellRing, Check, Volume2, VolumeX } from "lucide-react";
+import { Avatar, personStyle } from "../../components/people";
 import { useHousehold } from "../household/HouseholdContext";
 import { profileOrHousehold, usePlannerProfiles } from "../household/profilePresentation";
 import { AlertSoundContext } from "./AlertSoundContext";
@@ -70,40 +71,55 @@ function AlertOverlay({
     : null;
   const dialogRef = useDialog(() => undefined, true, Boolean(reminder));
   if (!reminder) return null;
+  const people = reminder.profileIds.map((id) => profileOrHousehold(byId, id));
 
-  const owners = reminder.profileIds.length
-    ? reminder.profileIds.map((id) => profileOrHousehold(byId, id).name).join(", ")
-    : "Household";
+  const time = reminderTiming(reminder).split(" · ").at(-1);
 
   return (
     <ModalBackdrop alert>
       <section
         ref={dialogRef}
+        aria-describedby="active-alert-details"
         aria-label={`Reminder: ${reminder.title}`}
         aria-live="assertive"
         aria-modal="true"
         className="active-alert"
         role="alertdialog"
       >
-        <span className="active-alert-icon"><BellRing size={34} aria-hidden="true" /></span>
-        <p className="section-eyebrow">Reminder due{activeIds.length > 1 ? ` · 1 of ${activeIds.length}` : ""}</p>
+        <span className="active-alert-icon" aria-hidden="true"><BellRing size={40} /></span>
+        <p className="active-alert-eyebrow">
+          Reminder{activeIds.length > 1 ? ` · 1 of ${activeIds.length}` : ""}
+        </p>
         <h2>{reminder.title}</h2>
-        <p>{reminder.notes || `${owners} · ${reminderTiming(reminder)}`}</p>
-        {!soundEnabled || !audioReady ? (
-          <button className="alert-sound-button" onClick={onEnableSound} type="button">
-            {soundEnabled ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}
-            {soundEnabled ? "Enable sound" : "Turn on sound"}
-          </button>
-        ) : (
-          <p className="alert-sound-status"><Volume2 size={16} aria-hidden="true" />Sound repeats until acknowledged</p>
-        )}
+        <div className="active-alert-details" id="active-alert-details">
+          <span className="active-alert-time">{time}</span>
+          {people.length ? (
+            <span className="active-alert-people">
+              {people.map((person) => (
+                <span className="active-alert-person" key={person.id} style={personStyle(person.colour)}>
+                  <Avatar profile={person} />{person.name}
+                </span>
+              ))}
+            </span>
+          ) : <span className="active-alert-people">Everyone</span>}
+          {reminder.notes ? <p className="active-alert-notes">{reminder.notes}</p> : null}
+        </div>
         <button
           className="acknowledge-alert-button"
           onClick={() => void acknowledgeReminder(reminder.id)}
           type="button"
         >
+          <Check size={24} aria-hidden="true" />
           Acknowledge
         </button>
+        {!soundEnabled || !audioReady ? (
+          <button className="btn btn-ghost alert-sound-button" onClick={onEnableSound} type="button">
+            {soundEnabled ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}
+            {soundEnabled ? "Enable sound" : "Turn on sound"}
+          </button>
+        ) : (
+          <p className="alert-sound-status"><Volume2 size={16} aria-hidden="true" />Chimes until acknowledged</p>
+        )}
       </section>
     </ModalBackdrop>
   );

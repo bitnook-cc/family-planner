@@ -1,12 +1,24 @@
 import { useState } from "react";
 import type { FormEvent } from "react";
-import { Mail, Pencil, Trash2, UserPlus, Users, X } from "lucide-react";
+import { ChevronRight, Mail, Trash2, UserPlus, Users, X } from "lucide-react";
 import type { HouseholdProfileKind, HouseholdProfileRecord } from "../../integrations/household";
+import { personStyle } from "../../components/people";
+import { ModalBackdrop } from "../dashboard/ModalBackdrop";
+import { useDialog } from "../../lib/useDialog";
 import { useAuth } from "../auth/AuthContext";
+import { ConfirmButton, SettingsCard, SettingsStatus } from "../settings/SettingsCard";
 import { useHousehold } from "./HouseholdContext";
-import { tintForColour } from "./profilePresentation";
 
-const profileColours = ["#2f776e", "#bb684c", "#705a9f", "#b27a22", "#3276a8", "#a94f77"];
+const profileColours = [
+  { value: "#2f8cf0", name: "Sky" },
+  { value: "#ff6a4d", name: "Coral" },
+  { value: "#8b5cf6", name: "Violet" },
+  { value: "#12b886", name: "Mint" },
+  { value: "#e9a000", name: "Sunflower" },
+  { value: "#ec4899", name: "Pink" },
+  { value: "#0ea5b7", name: "Teal" },
+  { value: "#5b5bd6", name: "Indigo" },
+];
 
 interface ProfileDraft {
   id?: string;
@@ -19,7 +31,7 @@ interface ProfileDraft {
 const emptyDraft: ProfileDraft = {
   name: "",
   kind: "child",
-  colour: profileColours[0],
+  colour: profileColours[0].value,
   linked: false,
 };
 
@@ -33,29 +45,28 @@ function draftFor(profile: HouseholdProfileRecord): ProfileDraft {
   };
 }
 
-export function HouseholdProfilesPanel() {
-  const { status: authStatus } = useAuth();
-  const {
-    household,
-    profiles,
-    invitations,
-    createProfile,
-    updateProfile,
-    deleteProfile,
-    inviteAdult,
-    revokeInvitation,
-  } = useHousehold();
-  const [draft, setDraft] = useState<ProfileDraft | null>(null);
-  const [email, setEmail] = useState("");
-  const [invitedProfileId, setInvitedProfileId] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const unconfigured = authStatus === "unconfigured";
+function initialOf(name: string) {
+  return name.trim().charAt(0).toLocaleUpperCase() || "?";
+}
 
-  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+function ProfileEditor({
+  initial,
+  onClose,
+  onSaved,
+}: {
+  initial: ProfileDraft;
+  onClose: () => void;
+  onSaved: (message: string) => void;
+}) {
+  const { createProfile, updateProfile, deleteProfile } = useHousehold();
+  const [draft, setDraft] = useState(initial);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const dialogRef = useDialog(onClose, saving);
+
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!draft?.name.trim()) return;
+    if (!draft.name.trim()) return;
     setSaving(true);
     setError(null);
     try {
@@ -66,20 +77,125 @@ export function HouseholdProfilesPanel() {
       };
       if (draft.id) await updateProfile(draft.id, input);
       else await createProfile(input);
-      setMessage(draft.id ? "Profile updated." : "Profile added.");
-      setDraft(null);
+      onSaved(draft.id ? "Profile updated." : "Profile added.");
     } catch {
       setError("The profile could not be saved.");
-    } finally {
       setSaving(false);
     }
   }
+
+  async function remove() {
+    if (!draft.id) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await deleteProfile(draft.id);
+      onSaved(`${initial.name} was removed.`);
+    } catch {
+      setError("The profile could not be removed.");
+      setSaving(false);
+    }
+  }
+
+  return (
+    <ModalBackdrop>
+      <section
+        aria-label={draft.id ? "Edit profile" : "Add profile"}
+        aria-modal="true"
+        className="event-dialog profile-editor"
+        ref={dialogRef}
+        role="dialog"
+      >
+        <div className="event-dialog-heading">
+          <h2>{draft.id ? "Edit profile" : "Add profile"}</h2>
+          <button aria-label="Close profile editor" disabled={saving} onClick={onClose} type="button">
+            <X size={20} aria-hidden="true" />
+          </button>
+        </div>
+        <form onSubmit={(event) => void save(event)}>
+          <div className="dialog-body">
+            <div className="profile-editor-preview" style={personStyle(draft.colour)}>
+              <span aria-hidden="true" className="avatar lg">{initialOf(draft.name)}</span>
+              <label className="field">
+                <span>Name</span>
+                <input maxLength={80} required value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
+              </label>
+            </div>
+            <fieldset>
+              <legend>Profile type</legend>
+              <div className="segmented" role="group" aria-label="Profile type">
+                {(["adult", "child"] as const).map((kind) => (
+                  <button
+                    aria-pressed={(draft.linked ? "adult" : draft.kind) === kind}
+                    disabled={draft.linked}
+                    key={kind}
+                    onClick={() => setDraft({ ...draft, kind })}
+                    type="button"
+                  >
+                    {kind === "adult" ? "Adult" : "Child"}
+                  </button>
+                ))}
+              </div>
+              {draft.linked ? <p className="field-hint">Linked to a Google account, so always an adult.</p> : null}
+            </fieldset>
+            <fieldset>
+              <legend>Colour</legend>
+              <div className="colour-swatches">
+                {profileColours.map((colour) => (
+                  <label className="colour-swatch" key={colour.value} style={personStyle(colour.value)} title={colour.name}>
+                    <input
+                      aria-label={colour.name}
+                      checked={draft.colour === colour.value}
+                      className="visually-hidden"
+                      name="profile-colour"
+                      onChange={() => setDraft({ ...draft, colour: colour.value })}
+                      type="radio"
+                      value={colour.value}
+                    />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {error ? <p className="settings-error" role="alert">{error}</p> : null}
+          </div>
+          <div className="dialog-footer">
+            {draft.id && !draft.linked ? (
+              <ConfirmButton
+                confirmLabel="Tap again to remove"
+                disabled={saving}
+                icon={<Trash2 size={17} aria-hidden="true" />}
+                onConfirm={remove}
+              >
+                Remove profile
+              </ConfirmButton>
+            ) : null}
+            <span className="spacer" />
+            <button className="btn btn-secondary" disabled={saving} onClick={onClose} type="button">Cancel</button>
+            <button className="btn" disabled={saving || !draft.name.trim()} type="submit">{saving ? "Saving…" : "Save profile"}</button>
+          </div>
+        </form>
+      </section>
+    </ModalBackdrop>
+  );
+}
+
+export function HouseholdProfilesPanel() {
+  const { status: authStatus } = useAuth();
+  const { household, profiles, invitations, inviteAdult, revokeInvitation } = useHousehold();
+  const [draft, setDraft] = useState<ProfileDraft | null>(null);
+  const [email, setEmail] = useState("");
+  const [invitedProfileId, setInvitedProfileId] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const unconfigured = authStatus === "unconfigured";
 
   async function sendInvitation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!email.trim()) return;
     setSaving(true);
     setError(null);
+    setMessage(null);
     try {
       await inviteAdult(email, invitedProfileId || undefined);
       setEmail("");
@@ -93,121 +209,98 @@ export function HouseholdProfilesPanel() {
   }
 
   return (
-    <section className="panel settings-section household-profiles-section">
-      <div className="settings-section-heading">
-        <span><Users size={21} aria-hidden="true" /></span>
-        <div>
-          <p className="section-eyebrow">{household?.name ?? "Household"}</p>
-          <h3>People and profiles</h3>
-        </div>
-      </div>
-      <p>Profiles appear as calendar columns and can be assigned to events.</p>
-
-      <div className="household-profile-list">
-        {profiles.map((profile) => (
-          <article className="household-profile-row" key={profile.id}>
-            <span
-              className="profile-avatar"
-              style={{ backgroundColor: tintForColour(profile.colour), color: profile.colour }}
-            >
-              {profile.name.trim().charAt(0).toLocaleUpperCase()}
-            </span>
-            <div>
-              <strong>{profile.name}</strong>
-              <span>{profile.kind === "child" ? "Child profile" : profile.linkedUserId ? "Adult account" : "Adult profile"}</span>
-            </div>
-            {!unconfigured ? (
-              <div className="household-profile-actions">
-                <button aria-label={`Edit ${profile.name}`} onClick={() => setDraft(draftFor(profile))} type="button">
-                  <Pencil size={16} aria-hidden="true" />
-                </button>
-                {!profile.linkedUserId ? (
-                  <button
-                    aria-label={`Delete ${profile.name}`}
-                    onClick={() => {
-                      setError(null);
-                      void deleteProfile(profile.id).catch(() => setError("The profile could not be deleted."));
-                    }}
-                    type="button"
-                  >
-                    <Trash2 size={16} aria-hidden="true" />
-                  </button>
-                ) : null}
-              </div>
-            ) : null}
-          </article>
-        ))}
-      </div>
-
-      {!unconfigured ? (
-        <>
-          {draft ? (
-            <form className="profile-editor" onSubmit={(event) => void saveProfile(event)}>
-              <div className="profile-editor-heading">
-                <strong>{draft.id ? "Edit profile" : "Add profile"}</strong>
-                <button aria-label="Close profile editor" onClick={() => setDraft(null)} type="button">
-                  <X size={17} aria-hidden="true" />
-                </button>
-              </div>
-              <label>
-                <span>Name</span>
-                <input maxLength={80} required value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
-              </label>
-              <label>
-                <span>Profile type</span>
-                <select disabled={draft.linked} value={draft.kind} onChange={(event) => setDraft({ ...draft, kind: event.target.value as HouseholdProfileKind })}>
-                  <option value="child">Child</option>
-                  <option value="adult">Adult</option>
-                </select>
-              </label>
-              <fieldset className="profile-colours">
-                <legend>Colour</legend>
-                {profileColours.map((colour) => (
-                  <label key={colour} style={{ backgroundColor: colour }} title={colour}>
-                    <input checked={draft.colour === colour} name="profile-colour" onChange={() => setDraft({ ...draft, colour })} type="radio" value={colour} />
-                  </label>
-                ))}
-              </fieldset>
-              <button disabled={saving} type="submit">{saving ? "Saving…" : "Save profile"}</button>
-            </form>
+    <SettingsCard
+      className="household-profiles-section"
+      description={`Everyone in ${household?.name ?? "your household"}. Profiles become calendar columns.`}
+      icon={<Users size={20} />}
+      title="People" tone="accent"
+      titleId="household-people-title"
+      wide
+    >
+      <div className="list profile-list">
+        {profiles.map((profile) => {
+          const content = (
+            <>
+              <span aria-hidden="true" className="avatar lg" style={personStyle(profile.colour)}>{initialOf(profile.name)}</span>
+              <span className="row-main">
+                <span className="row-title">{profile.name}</span>
+                <span className="row-meta">{profile.linkedUserId ? "Signs in with Google" : "Profile only"}</span>
+              </span>
+              <span className={`badge${profile.kind === "adult" ? " accent" : ""}`}>{profile.kind === "child" ? "Child" : "Adult"}</span>
+            </>
+          );
+          return unconfigured ? (
+            <div className="row profile-row" key={profile.id}>{content}</div>
           ) : (
-            <button className="secondary-button" onClick={() => setDraft({ ...emptyDraft })} type="button">
+            <button
+              aria-label={`Edit ${profile.name}`}
+              className="row profile-row"
+              key={profile.id}
+              onClick={() => setDraft(draftFor(profile))}
+              type="button"
+            >
+              {content}
+              <ChevronRight className="row-chevron" size={18} aria-hidden="true" />
+            </button>
+          );
+        })}
+      </div>
+
+      {unconfigured ? (
+        <p className="settings-message">Connect Supabase to manage real household profiles.</p>
+      ) : (
+        <>
+          <div className="settings-actions">
+            <button className="btn btn-secondary" onClick={() => { setMessage(null); setDraft({ ...emptyDraft }); }} type="button">
               <UserPlus size={17} aria-hidden="true" />
               Add profile
             </button>
-          )}
+          </div>
 
           <div className="adult-invitations">
-            <h4>Invite another adult</h4>
-            <p>Their first sign-in with this email will join this household instead of creating a new one.</p>
-            <form onSubmit={(event) => void sendInvitation(event)}>
-              <Mail size={18} aria-hidden="true" />
-              <div className="adult-invitation-fields">
-                <input aria-label="Adult email address" autoComplete="email" placeholder="adult@example.com" required type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
-                <select aria-label="Profile to promote" value={invitedProfileId} onChange={(event) => setInvitedProfileId(event.target.value)}>
-                  <option value="">Create a new adult profile</option>
-                  {profiles.filter((profile) => !profile.linkedUserId).map((profile) => (
-                    <option key={profile.id} value={profile.id}>Promote {profile.name}'s profile</option>
-                  ))}
-                </select>
-              </div>
-              <button disabled={saving || !email.trim()} type="submit">Invite</button>
+            <div className="settings-subheading">
+              <Mail size={17} aria-hidden="true" />
+              <h4>Invite another adult</h4>
+            </div>
+            <p className="settings-description">Their first Google sign-in with this email joins this household.</p>
+            <form className="invite-form" onSubmit={(event) => void sendInvitation(event)}>
+              <input aria-label="Adult email address" autoComplete="email" placeholder="name@example.com" required type="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+              <select aria-label="Profile to promote" value={invitedProfileId} onChange={(event) => setInvitedProfileId(event.target.value)}>
+                <option value="">As a new adult profile</option>
+                {profiles.filter((profile) => !profile.linkedUserId).map((profile) => (
+                  <option key={profile.id} value={profile.id}>As {profile.name}</option>
+                ))}
+              </select>
+              <button className="btn" disabled={saving || !email.trim()} type="submit">Invite</button>
             </form>
             {invitations.length ? (
-              <div className="pending-invitations">
+              <div className="list pending-invitations">
                 {invitations.map((invitation) => (
-                  <div key={invitation.id}>
-                    <span><strong>{invitation.email}</strong> · pending{invitation.profileId ? " profile promotion" : ""}</span>
-                    <button onClick={() => void revokeInvitation(invitation.id)} type="button">Revoke</button>
+                  <div className="row" key={invitation.id}>
+                    <span className="row-main">
+                      <span className="row-title">{invitation.email}</span>
+                      <span className="row-meta">Pending{invitation.profileId ? " · will take over an existing profile" : ""}</span>
+                    </span>
+                    <button className="btn btn-ghost" onClick={() => void revokeInvitation(invitation.id)} type="button">Revoke</button>
                   </div>
                 ))}
               </div>
             ) : null}
           </div>
         </>
-      ) : <p className="settings-message">Connect Supabase to manage real household profiles.</p>}
-      {message ? <p className="settings-message" role="status">{message}</p> : null}
-      {error ? <p className="settings-error" role="alert">{error}</p> : null}
-    </section>
+      )}
+      <SettingsStatus message={message} />
+      <SettingsStatus error message={error} />
+      {draft ? (
+        <ProfileEditor
+          initial={draft}
+          onClose={() => setDraft(null)}
+          onSaved={(text) => {
+            setDraft(null);
+            setMessage(text);
+          }}
+        />
+      ) : null}
+    </SettingsCard>
   );
 }

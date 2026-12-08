@@ -1,16 +1,27 @@
+import { useState } from "react";
+import { Plus, X } from "lucide-react";
 import { ModalBackdrop } from "../dashboard/ModalBackdrop";
-import { useEffect, useState } from "react";
-import { X } from "lucide-react";
 import { createGoogleCalendarEvent, invokeCalendar } from "../../integrations/googleCalendar";
 import type { GoogleCalendarEvent } from "../../integrations/googleCalendar";
 import { addDateDays, zonedInstant, zonedParts } from "../../lib/time";
 import { useHousehold } from "../household/HouseholdContext";
 import { GooglePlaceTypeahead } from "../places/GooglePlaceTypeahead";
+import { PeoplePicker } from "../../components/people";
 import { useGoogleCalendar } from "./GoogleCalendarContext";
 import { useDialog } from "../../lib/useDialog";
 
 const rules = ["", "RRULE:FREQ=DAILY", "RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", "RRULE:FREQ=WEEKLY", "RRULE:FREQ=MONTHLY"];
 const labels = ["Does not repeat", "Every day", "Weekdays", "Weekly", "Monthly"];
+
+function minutesOf(time: string) {
+  const [hour, minute] = time.split(":").map(Number);
+  return hour * 60 + minute;
+}
+
+function timeOf(minutes: number) {
+  const clamped = Math.min(Math.max(minutes, 0), 23 * 60 + 59);
+  return `${String(Math.floor(clamped / 60)).padStart(2, "0")}:${String(clamped % 60).padStart(2, "0")}`;
+}
 
 export function EventEditor({ selectedDate, event, onClose, onSaved }: { selectedDate: string; event?: GoogleCalendarEvent; onClose: () => void; onSaved: () => void }) {
   const { household, profiles } = useHousehold();
@@ -21,6 +32,7 @@ export function EventEditor({ selectedDate, event, onClose, onSaved }: { selecte
   const [operationId] = useState(() => crypto.randomUUID());
   const [title, setTitle] = useState(event?.summary ?? "");
   const [description, setDescription] = useState(event?.description ?? "");
+  const [showDescription, setShowDescription] = useState(Boolean(event?.description));
   const [calendarId, setCalendarId] = useState(event?.calendarId ?? connection?.defaultCalendarId ?? "");
   const [date, setDate] = useState(event?.start.date ?? initialStart?.date ?? selectedDate);
   const [endDate, setEndDate] = useState(event?.end.date ? addDateDays(event.end.date, -1) : initialEnd?.date ?? selectedDate);
@@ -39,11 +51,16 @@ export function EventEditor({ selectedDate, event, onClose, onSaved }: { selecte
   const dialogRef = useDialog(onClose, saving);
   const [error, setError] = useState<string | null>(null);
   const complexRule = (event?.recurrence?.length ?? 0) > 1 || !rules.includes(recurrence);
-  useEffect(() => {
-    const close = (key: KeyboardEvent) => { if (key.key === "Escape" && !saving) onClose(); };
-    window.addEventListener("keydown", close);
-    return () => window.removeEventListener("keydown", close);
-  }, [onClose, saving]);
+  const writableCalendars = (connection?.sources ?? []).filter((c) => ["writer", "owner"].includes(c.accessRole));
+  const heading = event ? event.recurrence ? "Edit all events" : "Edit event" : "New event";
+
+  const changeStartTime = (value: string) => {
+    // Keep the end after the start so a quick change never produces an invalid event.
+    if (value && endDate === date && minutesOf(endTime) <= minutesOf(value)) {
+      setEndTime(timeOf(minutesOf(value) + Math.max(minutesOf(endTime) - minutesOf(startTime), 60)));
+    }
+    setStartTime(value);
+  };
 
   async function save() {
     if (!household || saving) return;
@@ -61,27 +78,97 @@ export function EventEditor({ selectedDate, event, onClose, onSaved }: { selecte
     } catch (caught) { setError(caught instanceof Error ? caught.message : "The event could not be saved."); }
     finally { setSaving(false); }
   }
-  return <ModalBackdrop>
-    <section ref={dialogRef} aria-label={event ? "Edit calendar event" : "Create calendar event"} aria-modal="true" className="event-dialog" role="dialog">
-      <div className="event-dialog-heading"><h3>{event ? event.recurrence ? "Edit entire series" : "Edit event" : "Add event"}</h3><button aria-label="Close event form" disabled={saving} onClick={onClose} type="button"><X size={19} /></button></div>
-      <form onSubmit={(e) => { e.preventDefault(); void save(); }}>
-        <p>Times are in {timezone}. {event?.attendees?.length ? "Changes notify existing Google Calendar guests." : "Profile assignments do not invite guests."}</p>
-        <label><span>Calendar</span><select value={calendarId} disabled={Boolean(event)} onChange={(e) => setCalendarId(e.target.value)}>
-          {(connection?.sources ?? []).filter((c) => ["writer", "owner"].includes(c.accessRole)).map((c) => <option key={c.id} value={c.id}>{c.summary}</option>)}
-          {!connection?.sources?.length ? <option value={calendarId}>Household calendar</option> : null}
-        </select></label>
-        <label><span>Title</span><input required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-        <label><span>Date</span><input type="date" required value={date} onChange={(e) => { setDate(e.target.value); if (endDate < e.target.value) setEndDate(e.target.value); }} /></label>
-        <label><span>End date (inclusive for all-day events)</span><input type="date" required value={endDate} min={date} onChange={(e) => setEndDate(e.target.value)} /></label>
-        <label className="event-all-day"><input type="checkbox" checked={allDay} onChange={(e) => setAllDay(e.target.checked)} /><span>All day</span></label>
-        {!allDay ? <div className="event-time-fields"><label><span>Starts</span><input type="time" required value={startTime} onChange={(e) => setStartTime(e.target.value)} /></label><label><span>Ends</span><input type="time" required value={endTime} onChange={(e) => setEndTime(e.target.value)} /></label></div> : null}
-        {!event?.recurringEventId ? <label><span>Repeat</span><select value={recurrence} disabled={complexRule} onChange={(e) => setRecurrence(e.target.value)}>{rules.map((r, i) => <option key={r} value={r}>{labels[i]}</option>)}{complexRule ? <option value={recurrence}>Custom Google recurrence (preserved)</option> : null}</select></label> : <p>Editing this occurrence only. The series schedule stays unchanged.</p>}
-        <GooglePlaceTypeahead householdId={household?.id ?? ""} id="event-location" label="Location (optional)" value={location} onChange={setLocation} />
-        <label><span>Description</span><textarea maxLength={8000} value={description} onChange={(e) => setDescription(e.target.value)} /></label>
-        <fieldset className="event-profile-options"><legend>Assign to profiles</legend><p>Leave everyone unselected for a household-wide event.</p><div>{profiles.map((p) => <label key={p.id}><input type="checkbox" checked={profileIds.includes(p.id)} onChange={(e) => setProfileIds((ids) => e.target.checked ? [...ids, p.id] : ids.filter((id) => id !== p.id))} />{p.name}</label>)}</div></fieldset>
-        {error ? <p role="alert" className="settings-error">{error}</p> : null}
-        <div className="event-dialog-actions"><button className="secondary-button" disabled={saving} onClick={onClose} type="button">Cancel</button><button disabled={saving || !title.trim() || !navigator.onLine} type="submit">{saving ? "Saving…" : event ? "Save changes" : "Add to calendar"}</button></div>
-      </form>
-    </section>
-  </ModalBackdrop>;
+
+  return (
+    <ModalBackdrop>
+      <section ref={dialogRef} aria-label={event ? "Edit calendar event" : "Create calendar event"} aria-modal="true" className="event-dialog event-editor" role="dialog">
+        <div className="event-dialog-heading">
+          <h2>{heading}</h2>
+          <button aria-label="Close event form" disabled={saving} onClick={onClose} type="button"><X size={20} aria-hidden="true" /></button>
+        </div>
+        <form onSubmit={(e) => { e.preventDefault(); void save(); }}>
+          <div className="dialog-body">
+            <label className="field">
+              <span>Title</span>
+              <input className="title-input" maxLength={200} placeholder="What’s happening?" required value={title} onChange={(e) => setTitle(e.target.value)} />
+            </label>
+
+            <div className="event-editor-when">
+              <button
+                aria-checked={allDay}
+                className="event-all-day-toggle"
+                onClick={() => setAllDay((value) => !value)}
+                role="switch"
+                type="button"
+              >
+                <span>All day</span>
+                <span aria-hidden="true" className="switch-track" />
+              </button>
+              <div className="form-row event-datetime-row">
+                <fieldset className="event-datetime">
+                  <legend>Starts</legend>
+                  <div>
+                    <input aria-label="Start date" required type="date" value={date} onChange={(e) => { setDate(e.target.value); if (endDate < e.target.value) setEndDate(e.target.value); }} />
+                    {!allDay ? <input aria-label="Start time" required type="time" value={startTime} onChange={(e) => changeStartTime(e.target.value)} /> : null}
+                  </div>
+                </fieldset>
+                <fieldset className="event-datetime">
+                  <legend>Ends</legend>
+                  <div>
+                    <input aria-label="End date" min={date} required type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+                    {!allDay ? <input aria-label="End time" required type="time" value={endTime} onChange={(e) => setEndTime(e.target.value)} /> : null}
+                  </div>
+                </fieldset>
+              </div>
+              {timezone !== household?.timezone ? <p className="field-hint">Times are in {timezone}.</p> : null}
+            </div>
+
+            <PeoplePicker
+              hint="Nobody selected means it’s for the whole household. This never sends invitations."
+              onChange={setProfileIds}
+              selected={profileIds}
+            />
+
+            <GooglePlaceTypeahead householdId={household?.id ?? ""} id="event-location" label="Location (optional)" value={location} onChange={setLocation} />
+
+            {!event?.recurringEventId ? (
+              <label className="field">
+                <span>Repeat</span>
+                <select value={recurrence} disabled={complexRule} onChange={(e) => setRecurrence(e.target.value)}>
+                  {rules.map((r, i) => <option key={r} value={r}>{labels[i]}</option>)}
+                  {complexRule ? <option value={recurrence}>Custom Google recurrence (kept as is)</option> : null}
+                </select>
+              </label>
+            ) : <p className="field-hint">Editing this event only. The rest of the series stays unchanged.</p>}
+
+            {!event && writableCalendars.length > 1 ? (
+              <label className="field">
+                <span>Calendar</span>
+                <select value={calendarId} onChange={(e) => setCalendarId(e.target.value)}>
+                  {writableCalendars.map((c) => <option key={c.id} value={c.id}>{c.summary}</option>)}
+                </select>
+              </label>
+            ) : null}
+
+            {showDescription ? (
+              <label className="field">
+                <span>Description</span>
+                <textarea maxLength={8000} rows={3} value={description} onChange={(e) => setDescription(e.target.value)} />
+              </label>
+            ) : (
+              <button className="link-button" onClick={() => setShowDescription(true)} type="button"><Plus size={16} aria-hidden="true" />Add description</button>
+            )}
+
+            {event?.attendees?.length ? <p className="field-hint">Changes notify existing Google Calendar guests.</p> : null}
+            {error ? <p role="alert" className="settings-error">{error}</p> : null}
+          </div>
+          <div className="dialog-footer">
+            <span className="spacer" />
+            <button className="btn btn-secondary" disabled={saving} onClick={onClose} type="button">Cancel</button>
+            <button className="btn" disabled={saving || !title.trim() || !navigator.onLine} type="submit">{saving ? "Saving…" : event ? "Save changes" : "Add to calendar"}</button>
+          </div>
+        </form>
+      </section>
+    </ModalBackdrop>
+  );
 }

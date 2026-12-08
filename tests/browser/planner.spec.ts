@@ -2,22 +2,20 @@ import { test, expect } from "@playwright/test";
 
 test("the last dashboard item clears fixed capture and navigation", async ({ page }) => {
   await page.goto("/");
-  const item = page.getByRole("button", { name: "Sourdough", exact: true });
+  const item = page.locator(".today-side > :last-child");
   await item.scrollIntoViewIfNeeded();
-  await page.evaluate(() => {
-    for (const selector of [".app-main", ".page-content"]) {
-      const scroller = document.querySelector(selector)!;
-      scroller.scrollTop = scroller.scrollHeight;
-    }
-  });
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   const itemBox = await item.boundingBox();
   const captureBox = await page.getByRole("button", { name: "Quick add", exact: true }).boundingBox();
+  const navBox = await page.getByRole("navigation", { name: "Primary navigation" }).boundingBox();
   expect(itemBox).not.toBeNull();
   expect(captureBox).not.toBeNull();
-  expect(itemBox!.x + itemBox!.width <= captureBox!.x ||
-    itemBox!.x >= captureBox!.x + captureBox!.width ||
-    itemBox!.y + itemBox!.height <= captureBox!.y ||
-    itemBox!.y >= captureBox!.y + captureBox!.height).toBeTruthy();
+  const clear = (box: NonNullable<typeof captureBox>) => itemBox!.x + itemBox!.width <= box.x ||
+    itemBox!.x >= box.x + box.width ||
+    itemBox!.y + itemBox!.height <= box.y ||
+    itemBox!.y >= box.y + box.height;
+  expect(clear(captureBox!)).toBeTruthy();
+  expect(clear(navBox!)).toBeTruthy();
 });
 
 test("capture editors remain reachable in a short viewport", async ({ page }) => {
@@ -55,10 +53,12 @@ test("dashboard tomorrow link and task filters are usable", async ({ page }) => 
   await page.getByRole("link", { name: "See calendar", exact: true }).click();
   await expect(page).toHaveURL(/\/calendar\?date=\d{4}-\d{2}-\d{2}/);
   await page.goto("/tasks");
+  await page.getByRole("button", { name: "Search tasks" }).click();
   await page.getByRole("searchbox", { name: "Search tasks" }).fill("no-matching-task-xyz");
   await expect(page.getByText("No tasks match these filters.", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "Clear filters" }).click();
-  await expect(page.getByRole("searchbox", { name: "Search tasks" })).toHaveValue("");
+  await expect(page.getByRole("searchbox", { name: "Search tasks" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Pack library book", exact: false }).first()).toBeVisible();
 });
 
 test("settings sections are easy to reach without horizontal scrolling", async ({ page }) => {
@@ -77,7 +77,7 @@ test("settings sections are easy to reach without horizontal scrolling", async (
   await navigation.getByRole("link", { name: "Connections", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Connections and account", exact: true })).toBeInViewport();
   await expect(page.getByRole("region", { name: "Connection settings" }).getByRole("button", { name: "Sign out" })).toBeAttached();
-  expect(await page.locator(".app-main").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBeTruthy();
 });
 
 test("installed app shell can reload the cached demo offline", async ({ page, context }) => {
@@ -103,11 +103,12 @@ test("tasks persist while switching focused screens", async ({ page }) => {
 });
 
 test("only wide calendar views can overflow horizontally", async ({ page }) => {
+  const fits = () => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
   for (const path of ["/", "/tasks", "/shopping", "/reminders", "/settings"]) {
     await page.goto(path);
-    expect(await page.locator(".app-main").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
+    expect(await fits()).toBeTruthy();
   }
   await page.goto("/calendar");
   await page.getByRole("switch", { name: "Household view" }).click();
-  expect(await page.locator(".app-main").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
+  expect(await fits()).toBeTruthy();
 });

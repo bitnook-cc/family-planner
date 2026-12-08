@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CheckCircle2, Download, Share2 } from "lucide-react";
 import { usePwaInstall } from "../install/PwaInstallContext";
+import { SettingsCard } from "./SettingsCard";
 
 export function PwaInstallSettings() {
   const { canPrompt, installed, manualPlatform, requestInstall } = usePwaInstall();
@@ -27,53 +28,38 @@ export function PwaInstallSettings() {
   };
 
   return (
-    <section className="panel settings-section install-settings">
-      <div className="settings-section-heading">
-        <span><Download size={21} aria-hidden="true" /></span>
-        <div>
-          <p className="section-eyebrow">This device</p>
-          <h3>Install Homebase</h3>
-        </div>
-      </div>
-      <p>
-        Add Homebase to this device for a full-screen app window, a launcher icon, and the most
-        reliable background notification support.
-      </p>
-
+    <SettingsCard
+      className="install-settings"
+      description="Full-screen app window and the most reliable notifications."
+      icon={<Download size={20} />}
+      title="Install Homebase" tone="accent"
+      titleId="install-settings-title"
+    >
       {installed ? (
-        <div className="install-state installed" role="status">
+        <div className="install-state" role="status">
           <CheckCircle2 size={20} aria-hidden="true" />
-          <span><strong>Homebase is installed</strong><small>You’re using the standalone app on this device.</small></span>
+          <span><strong>Homebase is installed</strong><small>You’re using the app on this device.</small></span>
         </div>
       ) : canPrompt ? (
-        <div className="install-actions">
-          <button disabled={installing} onClick={() => void install()} type="button">
+        <div className="settings-actions">
+          <button className="btn" disabled={installing} onClick={() => void install()} type="button">
             <Download size={18} aria-hidden="true" />
             {installing ? "Opening installer…" : "Install Homebase"}
           </button>
-          <span>Your browser will ask you to confirm.</span>
         </div>
       ) : manualPlatform === "ios" ? (
-        <div className="install-manual">
-          <strong><Share2 size={18} aria-hidden="true" /> Add from the Share menu</strong>
-          <ol>
-            <li>Open the browser’s Share menu.</li>
-            <li>Choose <strong>Add to Home Screen</strong>.</li>
-            <li>Confirm <strong>Add</strong>, keeping “Open as Web App” enabled if it appears.</li>
-          </ol>
-        </div>
+        <ol className="install-steps">
+          <li>Tap <Share2 size={16} aria-label="Share" /> in the browser.</li>
+          <li>Choose <strong>Add to Home Screen</strong>.</li>
+          <li>Tap <strong>Add</strong>.</li>
+        </ol>
       ) : (
-        <div className="install-manual">
-          <strong>Use the browser install menu</strong>
-          <p>
-            Open the browser menu and choose <strong>Install Homebase</strong> or
-            <strong> Add to Home Screen</strong>. The option appears once the browser considers
-            this site installable.
-          </p>
-        </div>
+        <p className="settings-description">
+          Open the browser menu and choose <strong>Install Homebase</strong> or <strong>Add to Home Screen</strong>.
+        </p>
       )}
 
       {message ? <p className="settings-message" role="status">{message}</p> : null}
-    </section>
+    </SettingsCard>
   );
 }

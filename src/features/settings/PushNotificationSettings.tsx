@@ -11,6 +11,7 @@ import type {
   PushRegistrationStatus,
 } from "../../integrations/pushNotifications";
 import { useHousehold } from "../household/HouseholdContext";
+import { SettingsCard } from "./SettingsCard";
 
 type ViewState = "loading" | "ready" | "saving" | "error";
 
@@ -121,46 +122,74 @@ export function PushNotificationSettings() {
   };
 
   const unavailable = unavailableMessage(status);
+  const busy = viewState === "saving";
+  const preferenceOptions: Array<{ name: keyof PushPreferences; title: string; hint: string }> = [
+    { name: "taskAssignments", title: "New task assignments", hint: "When another adult assigns you a task." },
+    { name: "taskDue", title: "Assigned tasks becoming due", hint: "At the task’s due time." },
+    { name: "householdTasks", title: "Unassigned household tasks", hint: "Off by default so not every adult is notified." },
+    { name: "leaveTime", title: "Time to leave for events", hint: "Needs leave-by times turned on for the household." },
+  ];
   return (
-    <section className="panel settings-section push-settings">
-      <div className="settings-section-heading">
-        <span><Smartphone size={21} aria-hidden="true" /></span>
-        <div><p className="section-eyebrow">On this device</p><h3>Phone and watch notifications</h3></div>
-      </div>
-      <p>
-        Receive task notifications when Homebase is closed. A paired watch may mirror the phone
-        notification according to its system settings.
-      </p>
+    <SettingsCard
+      className="push-settings"
+      description="Task alerts on this phone or tablet, even when Homebase is closed."
+      icon={<Smartphone size={20} />}
+      title="Notifications" tone="reminders"
+      titleId="push-settings-title"
+    >
       {viewState === "loading" ? <p className="settings-message" role="status">Checking notification support…</p> : null}
-      {viewState !== "loading" && unavailable ? <p className="settings-message">{unavailable}</p> : null}
+      {viewState !== "loading" && unavailable ? (
+        <>
+          <p className="notice warning">{unavailable}</p>
+          {status.supported && status.configured && status.permission === "denied" ? (
+            <div className="settings-actions">
+              <button aria-label="Refresh notification status" className="btn btn-secondary" disabled={busy} onClick={() => void refresh()} type="button">
+                <RefreshCw size={17} aria-hidden="true" />Check again
+              </button>
+            </div>
+          ) : null}
+        </>
+      ) : null}
       {viewState !== "loading" && !unavailable ? (
-        <div className="push-setting-controls">
-          <button
-            aria-pressed={status.registered}
-            className={status.registered ? "enabled" : ""}
-            disabled={viewState === "saving"}
-            onClick={() => void (status.registered ? disable() : enable())}
-            type="button"
-          >
-            {status.registered ? <Bell size={18} aria-hidden="true" /> : <BellOff size={18} aria-hidden="true" />}
-            {status.registered ? "Notifications on" : "Enable notifications"}
-          </button>
-          <button aria-label="Refresh notification status" className="secondary-button" disabled={viewState === "saving"} onClick={() => void refresh()} type="button">
-            <RefreshCw size={17} aria-hidden="true" />Refresh
-          </button>
-        </div>
+        status.registered ? (
+          <div className="setting-row push-state">
+            <span className="push-state-icon"><Bell size={18} aria-hidden="true" /></span>
+            <div className="setting-row-text">
+              <strong>On for this device</strong>
+              <small>Watches may mirror phone notifications.</small>
+            </div>
+            <button className="btn btn-ghost" disabled={busy} onClick={() => void disable()} type="button">
+              <BellOff size={17} aria-hidden="true" />Turn off
+            </button>
+          </div>
+        ) : (
+          <div className="settings-actions">
+            <button className="btn" disabled={busy} onClick={() => void enable()} type="button">
+              <Bell size={18} aria-hidden="true" />Enable notifications
+            </button>
+            <button aria-label="Refresh notification status" className="icon-btn" disabled={busy} onClick={() => void refresh()} title="Refresh status" type="button">
+              <RefreshCw size={18} aria-hidden="true" />
+            </button>
+          </div>
+        )
       ) : null}
       {status.registered ? (
         <fieldset className="push-preferences">
-          <legend>Notify this device about</legend>
-          <label><input checked={status.preferences.leaveTime === true} disabled={viewState === "saving"} onChange={(event) => void setPreference("leaveTime", event.target.checked)} type="checkbox" /><span><strong>Time to leave for calendar events</strong><small>Opt-in driving estimates from the household location. Also enable “Travel and leave-by times” in Settings; background delivery requires the server schedule.</small></span></label>
-          <label><input checked={status.preferences.taskAssignments} disabled={viewState === "saving"} onChange={(event) => void setPreference("taskAssignments", event.target.checked)} type="checkbox" /><span><strong>New task assignments</strong><small>When another adult assigns a task to your profile.</small></span></label>
-          <label><input checked={status.preferences.taskDue} disabled={viewState === "saving"} onChange={(event) => void setPreference("taskDue", event.target.checked)} type="checkbox" /><span><strong>Assigned tasks becoming due</strong><small>Uses the task’s household-local due time.</small></span></label>
-          <label><input checked={status.preferences.householdTasks} disabled={viewState === "saving"} onChange={(event) => void setPreference("householdTasks", event.target.checked)} type="checkbox" /><span><strong>Unassigned household tasks</strong><small>Off by default to avoid notifying every adult unnecessarily.</small></span></label>
+          <legend>Notify me about</legend>
+          {preferenceOptions.map((option) => (
+            <label className="check-row" key={option.name}>
+              <input
+                checked={option.name === "leaveTime" ? status.preferences.leaveTime === true : Boolean(status.preferences[option.name])}
+                disabled={busy}
+                onChange={(event) => void setPreference(option.name, event.target.checked)}
+                type="checkbox"
+              />
+              <span><strong>{option.title}</strong><small>{option.hint}</small></span>
+            </label>
+          ))}
         </fieldset>
       ) : null}
       {message ? <p className={viewState === "error" ? "settings-error" : "settings-message"} role={viewState === "error" ? "alert" : "status"}>{message}</p> : null}
-      <p className="settings-footnote">System Focus, Do Not Disturb, browser, and watch settings can silence or redirect delivery. Homebase cannot force a repeating background sound.</p>
-    </section>
+    </SettingsCard>
   );
 }

@@ -1,10 +1,19 @@
 import type { ReactNode } from "react";
-import { Check, LockKeyhole } from "lucide-react";
+import { Check, LockKeyhole, RotateCw } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { useHousehold } from "../household/HouseholdContext";
 import { CalendarConnectionPanel } from "./CalendarConnectionPanel";
 import { useCalendarReplica } from "./CalendarReplicaContext";
 import { useGoogleCalendar } from "./GoogleCalendarContext";
+
+function BrandMark() {
+  return (
+    <div className="brand-lockup" aria-label="Homebase" role="img">
+      <img src="/homebase-mark.svg" alt="" />
+      <span aria-hidden="true">homebase</span>
+    </div>
+  );
+}
 
 export function CalendarSetupBoundary({ children }: { children: ReactNode }) {
   const { status, user } = useAuth();
@@ -17,14 +26,12 @@ export function CalendarSetupBoundary({ children }: { children: ReactNode }) {
     return (
       <main className="setup-screen">
         <section className="setup-card">
-          <div className="setup-brand" aria-label="Homebase">
-            <img src="/homebase-mark.svg" alt="" />
-            <span>homebase</span>
-          </div>
-          <p className="section-eyebrow">Household setup</p>
+          <BrandMark />
           <h1>We couldn’t load your household</h1>
           <p className="settings-error" role="alert">{householdError}</p>
-          <button onClick={() => void refreshHousehold()} type="button">Try again</button>
+          <button className="btn btn-lg" onClick={() => void refreshHousehold()} type="button">
+            <RotateCw size={18} aria-hidden="true" />Try again
+          </button>
         </section>
       </main>
     );
@@ -39,11 +46,8 @@ export function CalendarSetupBoundary({ children }: { children: ReactNode }) {
     return (
       <main className="setup-screen startup-loading-screen" aria-live="polite">
         <div className="startup-loading" role="status">
-          <div className="startup-wordmark" aria-label="Homebase">
-            <img src="/homebase-mark.svg" alt="" />
-            <span>homebase</span>
-          </div>
-          <span className="startup-spinner" aria-hidden="true" />
+          <BrandMark />
+          <span className="spinner" aria-hidden="true" />
           <p>Loading your homebase…</p>
         </div>
       </main>
@@ -56,28 +60,30 @@ export function CalendarSetupBoundary({ children }: { children: ReactNode }) {
   return (
     <main className="setup-screen">
       <section className="setup-card">
-        <div className="setup-brand" aria-label="Homebase">
-          <img src="/homebase-mark.svg" alt="" />
-          <span>homebase</span>
-        </div>
-        <div className="setup-progress" aria-label="Setup progress">
-          <span className="complete">
-            <Check size={15} aria-hidden="true" />
-            Account
-          </span>
-          <span className="active">2 · Calendar</span>
-          <span>3 · Homebase</span>
-        </div>
-        <p className="section-eyebrow">One last step</p>
+        <BrandMark />
+        <ol className="setup-progress" aria-label="Setup progress">
+          <li className="complete">
+            <span className="setup-step-dot"><Check size={14} aria-hidden="true" /></span>
+            <span>Sign in<span className="visually-hidden"> (done)</span></span>
+          </li>
+          <li className="active" aria-current="step">
+            <span className="setup-step-dot">2</span>
+            <span>Calendar</span>
+          </li>
+          <li>
+            <span className="setup-step-dot">3</span>
+            <span>Ready</span>
+          </li>
+        </ol>
         <h1>Choose the family calendar</h1>
         <p className="setup-intro">
-          Signed in as {user?.email}. Connect Google Calendar, then choose an existing writable
-          calendar or create a new one for the household.
+          {user?.email ? <>Signed in as <strong>{user.email}</strong>. </> : null}
+          Connect Google Calendar, then pick a calendar everyone shares or create a new one.
         </p>
         <CalendarConnectionPanel variant="setup" />
         <p className="setup-privacy">
           <LockKeyhole size={15} aria-hidden="true" />
-          Google credentials stay encrypted on the server and are never stored in this browser.
+          Google credentials stay encrypted on the server, never in this browser.
         </p>
       </section>
     </main>

@@ -1,0 +1,1370 @@
+/* ---------------------------------------------------------------------------
+ * Settings, reminders, sign-in and setup.
+ * Colours come from tokens only so light and dark themes stay in step.
+ * ------------------------------------------------------------------------- */
+
+/* ---------------------------------------------------------------------------
+ * Settings page layout
+ * ------------------------------------------------------------------------- */
+
+.settings-page {
+  gap: 28px;
+}
+
+.settings-section-nav {
+  position: sticky;
+  z-index: 10;
+  top: 10px;
+  justify-self: start;
+  box-shadow: var(--shadow-2);
+  background: color-mix(in srgb, var(--surface-3) 88%, transparent);
+  backdrop-filter: blur(12px);
+}
+
+.settings-section-nav a {
+  min-height: 40px;
+  padding: 0 18px;
+}
+
+.settings-section-nav a:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 1px;
+}
+
+.settings-group {
+  display: grid;
+  gap: 14px;
+  scroll-margin-top: 72px;
+}
+
+.settings-group > h2 {
+  padding-left: 4px;
+  color: var(--text);
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.settings-cards {
+  display: grid;
+  align-items: start;
+  gap: 16px;
+}
+
+@media (orientation: landscape) and (min-width: 1000px), (min-width: 1280px) {
+  .settings-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .settings-section.wide {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 599px) {
+  .settings-section-nav {
+    display: flex;
+    justify-self: stretch;
+  }
+
+  .settings-section-nav a {
+    flex: 1;
+    padding: 0 10px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Settings cards
+ * ------------------------------------------------------------------------- */
+
+.settings-section {
+  --tone-soft: var(--c-settings-soft);
+  --tone-ink: var(--c-settings-ink);
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 16px;
+  padding: 22px;
+}
+
+.settings-section[data-tone="accent"] { --tone-soft: var(--accent-soft); --tone-ink: var(--accent-ink); }
+.settings-section[data-tone="calendar"] { --tone-soft: var(--c-calendar-soft); --tone-ink: var(--c-calendar-ink); }
+.settings-section[data-tone="tasks"] { --tone-soft: var(--c-tasks-soft); --tone-ink: var(--c-tasks-ink); }
+.settings-section[data-tone="shopping"] { --tone-soft: var(--c-shopping-soft); --tone-ink: var(--c-shopping-ink); }
+.settings-section[data-tone="reminders"] { --tone-soft: var(--c-reminders-soft); --tone-ink: var(--c-reminders-ink); }
+
+.settings-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.settings-section-heading > span {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: var(--r-sm);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+}
+
+.settings-section-heading > div {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.settings-section-heading h3 {
+  font-size: var(--fs-lg);
+  font-weight: 700;
+}
+
+.settings-description,
+.settings-section > p:not([class]) {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 450;
+}
+
+/* Cards that put a description paragraph straight after the heading. */
+.settings-section-heading + p:not([class]) {
+  margin-top: -10px;
+}
+
+.settings-section form {
+  display: grid;
+  gap: 16px;
+}
+
+.settings-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.settings-actions .spacer {
+  flex: 1;
+}
+
+.confirm-action {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.confirm-hint {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.settings-subheading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-2);
+}
+
+.settings-subheading h4 {
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 650;
+}
+
+/* Label + description on the left, a switch or action on the right. */
+.setting-row {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.setting-row-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 1px;
+}
+
+.setting-row-text strong {
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.setting-row-text small {
+  overflow: hidden;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+}
+
+/* Wall mode keeps a pressed button (its tests rely on that) but looks like a switch. */
+.switch[aria-pressed="true"] {
+  background: var(--accent);
+}
+
+.switch[aria-pressed="true"]::after {
+  transform: translateX(20px);
+}
+
+.switch:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 2px;
+}
+
+/* Generic field styling from components.css applies to every label in a card;
+   these controls lay themselves out differently. */
+.settings-section .people-chip,
+.settings-section .check-row {
+  display: flex;
+}
+
+.settings-section .people-chip {
+  display: inline-flex;
+  color: var(--text);
+}
+
+.settings-section .buffer-field {
+  max-width: 280px;
+}
+
+/* ---------------------------------------------------------------------------
+ * People
+ * ------------------------------------------------------------------------- */
+
+.profile-list {
+  margin: -4px -8px 0;
+}
+
+.profile-row {
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+
+button.profile-row {
+  border-radius: var(--r-sm);
+  transition: background-color 0.15s var(--ease);
+}
+
+button.profile-row:hover {
+  background: var(--surface-2);
+}
+
+.profile-list > .profile-row:first-child {
+  border-top: 0;
+}
+
+.profile-list > .profile-row:hover + .profile-row {
+  border-top-color: transparent;
+}
+
+.profile-row .avatar {
+  box-shadow: none;
+}
+
+.row-chevron {
+  flex: 0 0 auto;
+  color: var(--text-3);
+}
+
+.profile-editor-preview {
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+.profile-editor-preview .avatar.lg {
+  width: 46px;
+  height: 46px;
+  background: var(--p);
+  color: #fff;
+  font-size: var(--fs-lg);
+  box-shadow: none;
+}
+
+.profile-editor-preview .field {
+  flex: 1;
+}
+
+.colour-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.event-dialog form label.colour-swatch,
+.colour-swatch {
+  position: relative;
+  display: block;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--p);
+  cursor: pointer;
+  transition: transform 0.12s var(--ease), box-shadow 0.15s var(--ease);
+}
+
+.colour-swatch:hover {
+  transform: scale(1.06);
+}
+
+.colour-swatch:has(input:checked) {
+  box-shadow: 0 0 0 3px var(--surface-raised), 0 0 0 5px var(--p);
+}
+
+.colour-swatch:has(input:checked)::after {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  content: "";
+  transform: translate(-50%, -50%);
+}
+
+.colour-swatch:has(input:focus-visible) {
+  outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 5px;
+}
+
+.adult-invitations {
+  display: grid;
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.settings-section form.invite-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+@media (max-width: 699px) {
+  .settings-section form.invite-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .settings-section form.invite-form .btn {
+    justify-self: start;
+  }
+}
+
+.pending-invitations .row {
+  min-height: 52px;
+}
+
+/* ---------------------------------------------------------------------------
+ * Location, travel, notifications, install
+ * ------------------------------------------------------------------------- */
+
+.current-location {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 4px 4px 14px;
+  border-radius: var(--r-md);
+  background: var(--c-shopping-soft);
+  color: var(--c-shopping-ink);
+}
+
+.current-location span {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  color: var(--text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.push-state-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--c-reminders-soft);
+  color: var(--c-reminders-ink);
+}
+
+.push-preferences {
+  display: grid;
+}
+
+.push-preferences legend {
+  margin-bottom: 4px;
+}
+
+.settings-section .check-row {
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 2px;
+  border-top: 1px solid var(--border);
+  cursor: pointer;
+}
+
+.check-row:first-of-type {
+  border-top: 0;
+}
+
+.check-row input {
+  margin-top: 2px;
+  flex: 0 0 auto;
+}
+
+.check-row span {
+  display: grid;
+  gap: 1px;
+}
+
+.check-row strong {
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.check-row small {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 450;
+}
+
+.install-state {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.install-state span {
+  display: grid;
+}
+
+.install-state strong {
+  color: var(--text);
+}
+
+.install-state small {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.install-steps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding-left: 22px;
+  color: var(--text-2);
+}
+
+.install-steps svg {
+  display: inline;
+  vertical-align: -3px;
+}
+
+/* ---------------------------------------------------------------------------
+ * Google Calendar connection
+ * ------------------------------------------------------------------------- */
+
+.calendar-connection {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+
+.connection-status {
+  --tone: var(--c-settings);
+  --tone-soft: var(--surface-2);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  background: var(--tone-soft);
+}
+
+.connection-status.connected {
+  --tone: var(--c-calendar-ink);
+  --tone-soft: var(--c-calendar-soft);
+}
+
+.connection-status.error {
+  --tone: var(--danger);
+  --tone-soft: var(--danger-soft);
+}
+
+.connection-status.disconnected {
+  --tone: var(--accent-ink);
+}
+
+.connection-status-icon {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--tone);
+}
+
+.connection-status-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 1px;
+}
+
+.connection-status-text strong {
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+
+.connection-status-text span {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.calendar-connection-controls {
+  display: grid;
+  gap: 16px;
+}
+
+.calendar-connection .calendar-create-form,
+.settings-section .calendar-create-form {
+  display: grid;
+  gap: 6px;
+}
+
+.inline-form {
+  display: flex;
+  gap: 10px;
+}
+
+.inline-form > input,
+.inline-form > select {
+  min-width: 0;
+  flex: 1;
+}
+
+.settings-section form.inline-form {
+  display: flex;
+}
+
+.removal-confirmation {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--r-md);
+  background: var(--danger-soft);
+}
+
+.removal-confirmation strong {
+  color: var(--danger);
+}
+
+.removal-confirmation > span {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.removal-confirmation .settings-actions {
+  margin-top: 4px;
+}
+
+.calendar-connection-error svg {
+  flex: 0 0 auto;
+}
+
+.calendar-sources {
+  display: grid;
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.source-list {
+  margin-top: 2px;
+}
+
+.source-row {
+  display: grid;
+  gap: 10px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.source-list > .source-row:first-child {
+  border-top: 0;
+}
+
+.source-row-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.source-dot {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--p, var(--c-calendar));
+}
+
+.source-row .row-meta {
+  flex-wrap: wrap;
+  white-space: normal;
+}
+
+.source-people {
+  padding-left: 24px;
+}
+
+.source-people .people-chip {
+  min-height: 40px;
+  padding-right: 14px;
+}
+
+.source-people .people-chip .avatar {
+  width: 28px;
+  height: 28px;
+}
+
+.source-hide {
+  min-height: 40px;
+  padding: 0 12px;
+}
+
+.source-add {
+  margin-top: 4px;
+}
+
+.calendar-sources .text-link {
+  justify-self: start;
+  gap: 6px;
+}
+
+/* ---------------------------------------------------------------------------
+ * Settings PIN lock
+ * ------------------------------------------------------------------------- */
+
+.settings-unlock-page {
+  min-height: min(720px, 80dvh);
+  place-items: center;
+}
+
+.settings-unlock-card {
+  display: grid;
+  width: min(100%, 400px);
+  justify-items: center;
+  gap: 12px;
+  padding: 36px 28px 28px;
+  text-align: center;
+}
+
+.settings-unlock-card h1 {
+  font-size: var(--fs-xl);
+  font-weight: 700;
+}
+
+.settings-unlock-card > p {
+  color: var(--text-2);
+}
+
+.settings-unlock-card form {
+  display: grid;
+  width: 100%;
+  gap: 14px;
+  margin-top: 8px;
+  text-align: left;
+}
+
+.settings-unlock-card input {
+  font-size: var(--fs-xl);
+  letter-spacing: 0.4em;
+  text-align: center;
+}
+
+.settings-lock-icon {
+  display: grid;
+  width: 60px;
+  height: 60px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+/* ---------------------------------------------------------------------------
+ * Sign-in, loading and calendar setup screens
+ * ------------------------------------------------------------------------- */
+
+.auth-screen,
+.setup-screen {
+  display: grid;
+  min-height: 100dvh;
+  padding: 24px 16px;
+  place-items: center;
+  background:
+    radial-gradient(circle at 12% 8%, var(--accent-soft), transparent 42%),
+    radial-gradient(circle at 92% 18%, var(--c-calendar-soft), transparent 38%),
+    radial-gradient(circle at 80% 96%, var(--c-reminders-soft), transparent 44%),
+    var(--bg);
+}
+
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-lockup img {
+  width: 44px;
+  height: 44px;
+}
+
+.brand-lockup span {
+  color: var(--text);
+  font-size: var(--fs-xl);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
+.startup-loading {
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+  color: var(--text-2);
+  font-weight: 550;
+}
+
+.startup-loading .spinner {
+  width: 30px;
+  height: 30px;
+  border-width: 3px;
+}
+
+.auth-card,
+.setup-card {
+  display: grid;
+  width: min(100%, 440px);
+  gap: 14px;
+  padding: 40px 32px 32px;
+  border-radius: var(--r-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+}
+
+.auth-card {
+  justify-items: center;
+  text-align: center;
+}
+
+.auth-card .brand-lockup,
+.setup-card .brand-lockup {
+  justify-self: center;
+  margin-bottom: 10px;
+}
+
+.auth-card h1,
+.setup-card h1 {
+  font-size: var(--fs-2xl);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+  text-align: center;
+}
+
+.auth-card > p {
+  color: var(--text-2);
+}
+
+.google-button {
+  display: inline-flex;
+  width: 100%;
+  min-height: 54px;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 0 20px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 650;
+  box-shadow: var(--shadow-1);
+  transition: background-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+}
+
+.google-button:hover:not(:disabled) {
+  background: var(--surface-2);
+  box-shadow: var(--shadow-2);
+}
+
+.google-button:disabled {
+  opacity: 0.6;
+}
+
+.google-button .google-g {
+  flex: 0 0 auto;
+}
+
+.auth-footnote {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+.auth-card .auth-error {
+  width: 100%;
+  justify-content: center;
+}
+
+.setup-card {
+  width: min(100%, 540px);
+  gap: 16px;
+}
+
+.setup-intro {
+  color: var(--text-2);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.setup-intro strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.setup-progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.setup-progress li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.setup-progress li + li::before {
+  position: absolute;
+  top: 14px;
+  right: calc(50% + 22px);
+  left: calc(-50% + 22px);
+  height: 2px;
+  border-radius: 2px;
+  background: var(--surface-3);
+  content: "";
+}
+
+.setup-progress li.complete + li::before {
+  background: var(--accent);
+}
+
+.setup-step-dot {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.setup-progress li.complete .setup-step-dot {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.setup-progress li.complete {
+  color: var(--text-2);
+}
+
+.setup-progress li.active {
+  color: var(--text);
+}
+
+.setup-progress li.active .setup-step-dot {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+.setup-card .settings-error {
+  justify-content: center;
+}
+
+.setup-card > .btn {
+  justify-self: center;
+}
+
+.setup-privacy {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  text-align: center;
+}
+
+.setup-privacy svg {
+  flex: 0 0 auto;
+}
+
+.calendar-connection-setup .calendar-connection-actions > .btn-lg {
+  flex: 1;
+}
+
+@media (max-width: 479px) {
+  .auth-card,
+  .setup-card {
+    padding: 32px 20px 24px;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Reminders
+ * ------------------------------------------------------------------------- */
+
+.reminder-list {
+  padding: 6px 16px;
+}
+
+.reminder-row {
+  position: relative;
+  min-height: 68px;
+  padding: 10px 6px;
+}
+
+.reminder-row > :not(.row-hit) {
+  position: relative;
+  pointer-events: none;
+}
+
+.reminder-row .reminder-ack {
+  pointer-events: auto;
+}
+
+/* The whole row opens the editor; this button sits underneath the content. */
+.row-hit {
+  position: absolute;
+  inset: 2px -8px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  transition: background-color 0.15s var(--ease);
+}
+
+.row-hit:hover {
+  background: var(--surface-2);
+}
+
+.row-hit:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: -2px;
+}
+
+.reminder-row .row-title {
+  font-size: var(--fs-md);
+  letter-spacing: 0;
+}
+
+.reminder-bell {
+  --p: var(--c-reminders);
+  display: grid;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: var(--r-sm);
+  background: var(--p-tint);
+  color: var(--p-ink);
+}
+
+.reminder-bell.large {
+  width: 60px;
+  height: 60px;
+  margin-bottom: 6px;
+  border-radius: var(--r-md);
+}
+
+.reminder-row.due .reminder-bell {
+  background: var(--c-reminders);
+  color: var(--on-accent);
+}
+
+.reminder-row.due .reminder-bell svg {
+  animation: bell-ring 2.4s var(--ease) infinite;
+}
+
+.reminder-row.due .row-hit {
+  background: var(--c-reminders-soft);
+}
+
+.reminder-row.done .reminder-bell {
+  opacity: 0.45;
+}
+
+.reminder-due-badge {
+  background: var(--c-reminders-soft);
+  color: var(--c-reminders-ink);
+}
+
+.reminder-row.due .reminder-due-badge {
+  background: var(--surface);
+}
+
+.reminder-ack,
+.btn.reminder-ack {
+  min-height: 42px;
+  padding: 0 16px;
+  background: var(--c-reminders);
+  color: var(--on-accent);
+}
+
+.btn.reminder-ack:hover:not(:disabled) {
+  background: var(--c-reminders-ink);
+}
+
+.reminders-empty {
+  padding: 44px 24px;
+}
+
+.reminders-empty > span:not(.reminder-bell) {
+  max-width: 36ch;
+}
+
+.reminders-empty .btn {
+  margin-top: 10px;
+}
+
+@media (max-width: 599px) {
+  .reminder-list {
+    padding: 4px 12px;
+  }
+
+  .reminder-done-badge {
+    display: none;
+  }
+
+  .reminder-row.due {
+    flex-wrap: wrap;
+  }
+
+  .reminder-row.due .row-main {
+    flex: 1 1 calc(100% - 60px);
+  }
+
+  .reminder-row.due .row-trailing {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+@keyframes bell-ring {
+  0%, 60%, 100% { transform: rotate(0); }
+  10%, 30% { transform: rotate(14deg); }
+  20%, 40% { transform: rotate(-14deg); }
+}
+
+/* ---------------------------------------------------------------------------
+ * Full-screen due-reminder alert
+ * ------------------------------------------------------------------------- */
+
+.event-dialog-backdrop.alert-overlay:has(.active-alert) {
+  padding: 16px;
+  background: color-mix(in srgb, #0b0a14 72%, transparent);
+  backdrop-filter: blur(8px);
+}
+
+.active-alert {
+  display: grid;
+  width: min(100%, 600px);
+  max-height: calc(100dvh - 32px);
+  justify-items: center;
+  gap: 14px;
+  padding: 44px 36px 28px;
+  overflow-y: auto;
+  border-radius: var(--r-xl);
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--c-reminders) 30%, transparent), var(--shadow-3);
+  text-align: center;
+  animation: dialog-in 0.26s var(--ease);
+}
+
+.active-alert-icon {
+  position: relative;
+  display: grid;
+  width: 84px;
+  height: 84px;
+  place-items: center;
+  margin-bottom: 4px;
+  border-radius: 50%;
+  background: var(--c-reminders);
+  color: var(--on-accent);
+}
+
+.active-alert-icon::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-reminders) 55%, transparent);
+  content: "";
+  animation: alert-pulse 2s var(--ease) infinite;
+}
+
+.active-alert-icon svg {
+  animation: bell-ring 2.4s var(--ease) infinite;
+}
+
+.active-alert-eyebrow {
+  color: var(--c-reminders-ink);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.active-alert h2 {
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+
+.active-alert-details {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+.active-alert-time {
+  color: var(--text);
+  font-size: var(--fs-2xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.active-alert-people {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  color: var(--text-2);
+  font-weight: 600;
+}
+
+.active-alert-person {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px 0 4px;
+  border-radius: var(--r-pill);
+  background: var(--p-tint);
+  color: var(--p-ink);
+}
+
+.active-alert-person .avatar {
+  background: var(--p);
+  color: #fff;
+  box-shadow: none;
+}
+
+.active-alert-notes {
+  max-width: 44ch;
+  color: var(--text-2);
+}
+
+.acknowledge-alert-button {
+  display: inline-flex;
+  width: 100%;
+  min-height: 68px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-reminders);
+  color: var(--on-accent);
+  font-size: var(--fs-xl);
+  font-weight: 750;
+  box-shadow: 0 10px 28px color-mix(in srgb, var(--c-reminders) 35%, transparent);
+  transition: transform 0.1s var(--ease), background-color 0.15s var(--ease);
+}
+
+.acknowledge-alert-button:hover {
+  background: color-mix(in srgb, var(--c-reminders) 88%, var(--text));
+}
+
+.acknowledge-alert-button:active {
+  transform: scale(0.98);
+}
+
+.acknowledge-alert-button:focus-visible {
+  outline: 3px solid var(--c-reminders-ink);
+  outline-offset: 3px;
+}
+
+.alert-sound-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+}
+
+@media (max-height: 560px) {
+  .active-alert {
+    gap: 8px;
+    padding: 20px 24px 16px;
+  }
+
+  .active-alert-icon {
+    width: 56px;
+    height: 56px;
+  }
+
+  .active-alert-icon svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .acknowledge-alert-button {
+    min-height: 56px;
+    margin-top: 4px;
+  }
+}
+
+@keyframes alert-pulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-reminders) 55%, transparent); }
+  80%, 100% { box-shadow: 0 0 0 22px transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .active-alert-icon::after,
+  .active-alert-icon svg,
+  .reminder-row.due .reminder-bell svg {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+ * Google place typeahead (settings and the event editor)
+ * ------------------------------------------------------------------------- */
+
+.google-place-typeahead {
+  position: relative;
+}
+
+.google-place-input-wrap {
+  position: relative;
+}
+
+.google-place-input-wrap > svg {
+  position: absolute;
+  top: 50%;
+  left: 14px;
+  color: var(--text-3);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.google-place-input-wrap > input {
+  padding-left: 42px;
+  padding-right: 42px;
+}
+
+.google-place-input-wrap .typeahead-spinner {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  width: 18px;
+  height: 18px;
+  margin-top: -9px;
+  border-width: 2px;
+}
+
+.google-place-suggestions {
+  z-index: 30;
+  max-height: 320px;
+  overflow-y: auto;
+  color: var(--text);
+}
+
+.suggestions.google-place-suggestions button {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  min-height: 52px;
+  padding: 6px 12px;
+  color: var(--text);
+}
+
+.suggestions.google-place-suggestions button.active {
+  background: var(--surface-2);
+}
+
+.google-place-suggestions strong {
+  font-weight: 600;
+}
+
+.google-places-attribution {
+  padding: 6px 10px 2px;
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+  text-align: right;
+}
+
+.typeahead-help {
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-weight: 450;
+}
+
+/* Appearance and similar segmented choices fill narrow cards instead of overflowing. */
+.settings-section > .segmented {
+  display: flex;
+  max-width: 100%;
+}
+
+.settings-section > .segmented button {
+  min-width: 0;
+  flex: 1;
+  padding: 0 10px;
+}

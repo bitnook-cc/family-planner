@@ -27,7 +27,7 @@ vi.mock("./calendarEvents", () => ({
   }),
 }));
 
-function renderPage() {
+function renderPage(initialEntry = "/calendar") {
   return render(
     <AuthContext.Provider value={{ status: "signedIn", user: null, signInWithGoogle: vi.fn(), signOut: vi.fn() }}>
       <HouseholdContext.Provider value={{
@@ -38,7 +38,7 @@ function renderPage() {
         error: null,
         createProfile: vi.fn(), updateProfile: vi.fn(), deleteProfile: vi.fn(), inviteAdult: vi.fn(), revokeInvitation: vi.fn(), updateWeatherLocation: vi.fn(), refresh: vi.fn(),
       }}>
-        <MemoryRouter><CalendarPage /></MemoryRouter>
+        <MemoryRouter initialEntries={[initialEntry]}><CalendarPage /></MemoryRouter>
       </HouseholdContext.Provider>
     </AuthContext.Provider>,
   );
@@ -56,19 +56,17 @@ describe("CalendarPage", () => {
     const toolbar = screen.getByRole("toolbar", { name: "Calendar controls" });
     const dayPicker = screen.getByRole("region", { name: "Day picker" });
     const householdSwitch = screen.getByRole("switch", { name: "Household view" });
-    const header = container.querySelector<HTMLElement>(".calendar-header-scroll");
-    const stickyHeader = container.querySelector<HTMLElement>(".calendar-sticky-view-header");
     const summary = container.querySelector<HTMLElement>(".calendar-view-summary");
     const body = container.querySelector<HTMLElement>(".calendar-canvas-scroll");
+    const stickyHeader = container.querySelector<HTMLElement>(".calendar-canvas-header");
 
     expect(toolbar).toBeInTheDocument();
     expect(dayPicker).toContainElement(screen.getByRole("group", { name: "Select day" }));
     expect(dayPicker).not.toContainElement(householdSwitch);
-    expect(stickyHeader).toContainElement(householdSwitch);
     expect(summary).toContainElement(householdSwitch);
     expect(toolbar.closest(".calendar-view-panel")).toBeNull();
-    expect(header).not.toBeNull();
     expect(body).not.toBeNull();
+    expect(body).toContainElement(stickyHeader);
   });
 
   it("writes a Google event with household profile assignments", async () => {
@@ -202,5 +200,55 @@ describe("CalendarPage", () => {
     renderPage();
 
     expect(screen.queryByText("Household")).not.toBeInTheDocument();
+  });
+
+  it("opens event details from a deep link and does not reopen them after closing", async () => {
+    const user = userEvent.setup();
+    const date = zonedParts(new Date(), "Australia/Sydney").date;
+    calendarEvents.push({
+      id: "cal:dentist",
+      sourceId: "dentist",
+      title: "Dentist",
+      date,
+      start: "3:00 pm",
+      end: "4:00 pm",
+      location: "1 Smile St, Sydney",
+      profiles: ["profile-1"],
+      allDay: false,
+      htmlLink: "https://calendar.google.com/event?eid=1",
+    });
+    renderPage(`/calendar?date=${date}&event=${encodeURIComponent("cal:dentist")}`);
+
+    const dialog = await screen.findByRole("dialog", { name: "Event: Dentist" });
+    expect(within(dialog).getByRole("link", { name: "1 Smile St, Sydney" }))
+      .toHaveAttribute("href", expect.stringContaining("google.com/maps/dir/"));
+    expect(within(dialog).getByText("Sam")).toBeInTheDocument();
+    expect(within(dialog).getByRole("link", { name: /Open in Google Calendar/ })).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole("button", { name: "Close event details" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("asks for a second tap before deleting a writable event", async () => {
+    const user = userEvent.setup();
+    const date = zonedParts(new Date(), "Australia/Sydney").date;
+    calendarEvents.push({
+      id: "cal:swim",
+      sourceId: "swim",
+      title: "Swimming",
+      date,
+      start: "10:00 am",
+      end: "11:00 am",
+      profiles: ["profile-1"],
+      allDay: false,
+      sourceEvent: { id: "swim", calendarId: "cal", accessRole: "owner", start: {}, end: {} },
+    });
+    renderPage();
+
+    await user.click(screen.getByRole("button", { name: "Swimming, 10:00 am to 11:00 am" }));
+    const dialog = screen.getByRole("dialog", { name: "Event: Swimming" });
+    await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+    expect(within(dialog).getByRole("button", { name: "Tap again to delete" })).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "Edit" })).toBeInTheDocument();
   });
 });

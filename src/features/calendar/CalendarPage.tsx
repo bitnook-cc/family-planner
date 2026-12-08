@@ -1,30 +1,26 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
+import { ChevronLeft, ChevronRight, MapPin, Plus } from "lucide-react";
+import { useLocation } from "react-router-dom";
 import type { PlannerEvent, ProfileId } from "../../data/fixtures";
-import { invokeCalendar, setGoogleCalendarEventColour } from "../../integrations/googleCalendar";
-import type { GoogleCalendarEvent } from "../../integrations/googleCalendar";
-import { EventEditor } from "./EventEditor";
+import { PageHeader } from "../../components/PageHeader";
+import { Avatar, personStyle } from "../../components/people";
+import { useNow, zonedInstant, zonedParts } from "../../lib/time";
 import { useAuth } from "../auth/AuthContext";
 import { useHousehold } from "../household/HouseholdContext";
-import { profileOrHousehold, tintForColour, usePlannerProfiles } from "../household/profilePresentation";
+import { profileOrHousehold, usePlannerProfiles } from "../household/profilePresentation";
 import { useGoogleCalendarEvents } from "./calendarEvents";
+import { EventDetails } from "./EventDetails";
+import { EventEditor } from "./EventEditor";
 import { eventLanes } from "./eventLanes";
-import { useNow, zonedInstant, zonedParts } from "../../lib/time";
-import { useLocation } from "react-router-dom";
-import { ModalBackdrop } from "../dashboard/ModalBackdrop";
-import { useDialog } from "../../lib/useDialog";
 
 type CalendarView = "day" | "week" | "month";
 
-const START_HOUR = 0;
-const END_HOUR = 24;
-const HOUR_HEIGHT = 56;
-const TIMELINE_HEIGHT = (END_HOUR - START_HOUR) * HOUR_HEIGHT;
-const hourMarkers = Array.from(
-  { length: END_HOUR - START_HOUR + 1 },
-  (_, index) => START_HOUR + index,
-);
+const DAY_MINUTES = 24 * 60;
+const hourMarkers = Array.from({ length: 24 }, (_, index) => index);
+const fullDateFormat = new Intl.DateTimeFormat("en-AU", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+const monthFormat = new Intl.DateTimeFormat("en-AU", { month: "long", year: "numeric" });
+const rangeFormat = new Intl.DateTimeFormat("en-AU", { day: "numeric", month: "long", year: "numeric" });
 
 function dateKey(date: Date) {
   const year = date.getFullYear();
@@ -47,25 +43,20 @@ function addDays(date: Date, days: number) {
 function startOfWeek(date: Date, weekStart = 1) {
   const result = new Date(date);
   result.setHours(0, 0, 0, 0);
-  const daysSinceMonday = (result.getDay() - weekStart + 7) % 7;
-  result.setDate(result.getDate() - daysSinceMonday);
+  const daysSinceStart = (result.getDay() - weekStart + 7) % 7;
+  result.setDate(result.getDate() - daysSinceStart);
   return result;
 }
 
 function weekFor(date: Date, weekStart = 1) {
-  const monday = startOfWeek(date, weekStart);
+  const first = startOfWeek(date, weekStart);
   return Array.from({ length: 7 }, (_, index) => {
-    const day = addDays(monday, index);
+    const day = addDays(first, index);
     return {
       date: dateKey(day),
       day: new Intl.DateTimeFormat("en-AU", { weekday: "short" }).format(day),
       number: String(day.getDate()),
-      label: new Intl.DateTimeFormat("en-AU", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }).format(day),
+      label: fullDateFormat.format(day),
     };
   });
 }
@@ -79,37 +70,40 @@ function monthGridFor(date: Date, weekStart = 1) {
       date: dateKey(day),
       dayNumber: day.getDate(),
       inMonth: day.getMonth() === date.getMonth(),
-      label: new Intl.DateTimeFormat("en-AU", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }).format(day),
+      label: fullDateFormat.format(day),
     };
   });
 }
 
 function formatHour(hour: number) {
-  const normalised = hour % 24;
-  if (normalised === 0) return "12 am";
-  if (normalised === 12) return "12 pm";
-  return normalised > 12 ? `${normalised - 12} pm` : `${normalised} am`;
+  if (hour === 0) return "12 am";
+  if (hour === 12) return "12 pm";
+  return hour > 12 ? `${hour - 12} pm` : `${hour} am`;
 }
 
 function timeToMinutes(value: string) {
   const match = value.match(/^(\d{1,2}):(\d{2})\s+(am|pm)$/i);
-  if (!match) return START_HOUR * 60;
-
+  if (!match) return 0;
   let hour = Number(match[1]);
   const minute = Number(match[2]);
-  const period = match[3].toLocaleLowerCase();
   if (hour === 12) hour = 0;
-  if (period === "pm") hour += 12;
+  if (match[3].toLocaleLowerCase() === "pm") hour += 12;
   return hour * 60 + minute;
+}
+
+/** "8:00 am – 9:30 am" becomes "8:00 – 9:30 am" when both share a period. */
+function shortTimeRange(start: string, end: string) {
+  if (!end) return start;
+  const startPeriod = start.slice(-2);
+  return startPeriod === end.slice(-2) ? `${start.slice(0, -3)} – ${end}` : `${start} – ${end}`;
 }
 
 function isMultiDayEvent(event: PlannerEvent) {
   return (event.multiDayTotal ?? 1) > 1;
+}
+
+function isTimedEvent(event: PlannerEvent) {
+  return !event.allDay && !isMultiDayEvent(event);
 }
 
 function multiDayText(event: PlannerEvent) {
@@ -122,122 +116,11 @@ function calendarEventOrder(left: PlannerEvent, right: PlannerEvent) {
   return timeToMinutes(left.start) - timeToMinutes(right.start) || left.title.localeCompare(right.title);
 }
 
-function eventPosition(event: PlannerEvent): CSSProperties {
+function eventSpan(event: PlannerEvent) {
   const start = timeToMinutes(event.start);
   let end = timeToMinutes(event.end);
-  if (end <= start) end = END_HOUR * 60;
-  const visibleStart = Math.max(start, START_HOUR * 60);
-  const visibleEnd = Math.min(end, END_HOUR * 60);
-  const top = ((visibleStart - START_HOUR * 60) / 60) * HOUR_HEIGHT;
-  const height = Math.max(24, ((visibleEnd - visibleStart) / 60) * HOUR_HEIGHT - 4);
-  return { top, height };
-}
-
-function ProfileAvatar({ id, small = false }: { id: ProfileId; small?: boolean }) {
-  const { byId } = usePlannerProfiles();
-  const profile = profileOrHousehold(byId, id);
-  return (
-    <span
-      aria-label={profile.name}
-      className={`calendar-profile-avatar${small ? " small" : ""}`}
-      style={{ backgroundColor: profile.tint, color: profile.colour }}
-      title={profile.name}
-    >
-      {profile.initial}
-    </span>
-  );
-}
-
-function CalendarEventBlock({ event, accentId, onSelect, lane }: { event: PlannerEvent; accentId?: ProfileId; onSelect?: (event: PlannerEvent) => void; lane?: { lane: number; count: number } }) {
-  const { byId } = usePlannerProfiles();
-  const accent = profileOrHousehold(
-    byId,
-    event.profiles.includes("family") ? "family" : (accentId ?? event.profiles[0]),
-  );
-  const position = eventPosition(event);
-  const compact = Number(position.height) < 50;
-  const colour = event.colour ?? accent.colour;
-
-  return (
-    <button
-      aria-label={`${event.title}, ${event.start} to ${event.end}`}
-      className={`calendar-event-block${compact ? " compact" : ""}`}
-      onClick={() => onSelect?.(event)}
-      style={{
-        ...position,
-        ...(lane ? { left: `calc(${lane.lane * 100 / lane.count}% + 3px)`, right: `calc(${100 - (lane.lane + 1) * 100 / lane.count}% + 3px)` } : {}),
-        backgroundColor: event.colour ? tintForColour(event.colour) : accent.tint,
-        borderLeftColor: colour,
-        color: colour,
-      }}
-      title={event.location ? `${event.title} · ${event.location}` : event.title}
-      type="button"
-    >
-      <strong>{event.title}</strong>
-      <span>{event.start}</span>
-    </button>
-  );
-}
-
-function AllDayEvent({ event, onSelect }: { event: PlannerEvent; onSelect?: (event: PlannerEvent) => void }) {
-  const { byId } = usePlannerProfiles();
-  const accent = profileOrHousehold(byId, event.profiles[0]);
-  const colour = event.colour ?? accent.colour;
-  const progress = multiDayText(event);
-  return (
-    <button
-      aria-label={progress ? `${event.title}, day ${event.multiDayIndex} of ${event.multiDayTotal}` : event.title}
-      className="calendar-all-day-event"
-      onClick={() => onSelect?.(event)}
-      style={{ backgroundColor: event.colour ? tintForColour(event.colour) : accent.tint, borderLeftColor: colour, color: colour }}
-      title={event.title}
-      type="button"
-    >
-      <span>{event.title}</span>
-      {progress ? <strong className="multi-day-count">{progress}</strong> : null}
-    </button>
-  );
-}
-
-function TimeAxis({ showCurrentTime = false }: { showCurrentTime?: boolean }) {
-  const { household } = useHousehold();
-  const now = useNow();
-  const [hour, minute] = zonedParts(now, household?.timezone ?? "Australia/Sydney").time.split(":").map(Number);
-  const currentTimeTop = ((hour * 60 + minute) / 60) * HOUR_HEIGHT;
-
-  return (
-    <div className="calendar-time-axis" style={{ height: TIMELINE_HEIGHT }}>
-      {hourMarkers.map((hour) => (
-        <span key={hour} style={{ top: (hour - START_HOUR) * HOUR_HEIGHT }}>
-          {formatHour(hour)}
-        </span>
-      ))}
-      {showCurrentTime ? (
-        <div
-          aria-hidden="true"
-          className="calendar-current-time-anchor"
-          data-calendar-current-time
-          style={{ top: currentTimeTop }}
-        />
-      ) : null}
-    </div>
-  );
-}
-
-function TimeColumn({ children }: { children: ReactNode }) {
-  return (
-    <div className="calendar-time-column" style={{ height: TIMELINE_HEIGHT }}>
-      {hourMarkers.map((hour) => (
-        <span
-          aria-hidden="true"
-          className="calendar-hour-line"
-          key={hour}
-          style={{ top: (hour - START_HOUR) * HOUR_HEIGHT }}
-        />
-      ))}
-      {children}
-    </div>
-  );
+  if (end <= start) end = DAY_MINUTES;
+  return { start, end };
 }
 
 function isHouseholdEvent(event: PlannerEvent) {
@@ -251,105 +134,228 @@ function eventBelongsInDayColumn(event: PlannerEvent, columnId: ProfileId, house
     : !isHouseholdEvent(event) && event.profiles.includes(columnId);
 }
 
-function DayView({ selectedDate, week, events, householdView, onHouseholdViewChange, onSelectEvent }: {
+/** The colour an event is drawn in: a local override, else its column's person, else its first person. */
+function useEventColour(event: PlannerEvent, accentId?: ProfileId) {
+  const { byId } = usePlannerProfiles();
+  if (event.colour) return event.colour;
+  const id = isHouseholdEvent(event) ? "family" : (accentId ?? event.profiles[0]);
+  return profileOrHousehold(byId, id).colour;
+}
+
+function useToday() {
+  const { household } = useHousehold();
+  const now = useNow();
+  const parts = zonedParts(now, household?.timezone ?? "Australia/Sydney");
+  const [hour, minute] = parts.time.split(":").map(Number);
+  return { today: parts.date, minutes: hour * 60 + minute };
+}
+
+function CalendarEventBlock({ event, accentId, onSelect, lane }: {
+  event: PlannerEvent;
+  accentId?: ProfileId;
+  onSelect: (event: PlannerEvent) => void;
+  lane?: { lane: number; count: number };
+}) {
+  const colour = useEventColour(event, accentId);
+  const { start, end } = eventSpan(event);
+  const duration = end - start;
+  const compact = duration < 60;
+  const style = {
+    ...personStyle(colour),
+    top: `${(start / DAY_MINUTES) * 100}%`,
+    height: `calc(${(duration / DAY_MINUTES) * 100}% - 2px)`,
+    ...(lane && lane.count > 1
+      ? { left: `calc(${(lane.lane * 100) / lane.count}% + 2px)`, right: `calc(${100 - ((lane.lane + 1) * 100) / lane.count}% + 2px)` }
+      : {}),
+  } as CSSProperties;
+
+  return (
+    <button
+      aria-label={`${event.title}, ${event.start} to ${event.end}`}
+      className={`calendar-event-block${compact ? " compact" : duration < 90 ? " short" : ""}${lane && lane.count > 1 ? " narrow" : ""}`}
+      onClick={() => onSelect(event)}
+      style={style}
+      title={event.location ? `${event.title} · ${event.location}` : event.title}
+      type="button"
+    >
+      <strong>{event.title}</strong>
+      {!compact ? <span className="calendar-event-time">{shortTimeRange(event.start, event.end)}</span> : null}
+      {!compact && duration >= 90 && event.location ? (
+        <span className="calendar-event-location"><MapPin size={12} aria-hidden="true" />{event.location}</span>
+      ) : null}
+    </button>
+  );
+}
+
+function AllDayEvent({ event, accentId, onSelect }: { event: PlannerEvent; accentId?: ProfileId; onSelect: (event: PlannerEvent) => void }) {
+  const colour = useEventColour(event, accentId);
+  const progress = multiDayText(event);
+  return (
+    <button
+      aria-label={progress ? `${event.title}, day ${event.multiDayIndex} of ${event.multiDayTotal}` : event.title}
+      className="calendar-all-day-event"
+      onClick={() => onSelect(event)}
+      style={personStyle(colour)}
+      title={event.title}
+      type="button"
+    >
+      <span>{event.title}</span>
+      {progress ? <strong className="multi-day-count">{progress}</strong> : null}
+    </button>
+  );
+}
+
+function TimeAxis({ nowMinutes }: { nowMinutes?: number }) {
+  return (
+    <div className="calendar-time-axis" aria-hidden="true">
+      {hourMarkers.map((hour) => (
+        <span key={hour} style={{ top: `${(hour / 24) * 100}%` }}>{hour === 0 ? "" : formatHour(hour)}</span>
+      ))}
+      {nowMinutes !== undefined ? (
+        <div className="calendar-current-time-anchor" data-calendar-current-time style={{ top: `${(nowMinutes / DAY_MINUTES) * 100}%` }} />
+      ) : null}
+    </div>
+  );
+}
+
+function TimeColumn({ children, nowMinutes, nowDot = false, isToday = false }: {
+  children: ReactNode;
+  nowMinutes?: number;
+  nowDot?: boolean;
+  isToday?: boolean;
+}) {
+  return (
+    <div className={`calendar-time-column${isToday ? " today" : ""}`}>
+      {children}
+      {nowMinutes !== undefined ? (
+        <div aria-hidden="true" className={`calendar-now-line${nowDot ? " with-dot" : ""}`} style={{ top: `${(nowMinutes / DAY_MINUTES) * 100}%` }} />
+      ) : null}
+    </div>
+  );
+}
+
+/** Scrolls the time grid to "now" (or the morning) once, when a timed view first appears. */
+function useInitialScroll(ref: RefObject<HTMLDivElement | null>, minutes: number | undefined) {
+  const positioned = useRef(false);
+  useEffect(() => {
+    const scroller = ref.current;
+    if (positioned.current || !scroller) return;
+    positioned.current = true;
+    const body = scroller.querySelector<HTMLElement>(".calendar-canvas-body");
+    const header = scroller.querySelector<HTMLElement>(".calendar-canvas-header");
+    if (!body || !body.offsetHeight) return;
+    const hour = body.offsetHeight / 24;
+    const target = minutes === undefined ? 7 * hour : (minutes / 60) * hour - Math.max(scroller.clientHeight - (header?.offsetHeight ?? 0), 0) / 3;
+    scroller.scrollTop = Math.max(0, target);
+  }, [minutes, ref]);
+}
+
+function DayView({ selectedDate, week, events, householdView, onHouseholdViewChange, onSelectDate, onSelectEvent }: {
   selectedDate: string;
   week: ReturnType<typeof weekFor>;
   events: PlannerEvent[];
   householdView: boolean;
   onHouseholdViewChange: (enabled: boolean) => void;
-  onSelectEvent?: (event: PlannerEvent) => void;
+  onSelectDate: (date: string) => void;
+  onSelectEvent: (event: PlannerEvent) => void;
 }) {
   const { members, byId } = usePlannerProfiles();
-  const { household } = useHousehold();
-  const today = zonedParts(useNow(), household?.timezone ?? "Australia/Sydney").date;
-  const memberIds = members.map((profile) => profile.id);
-  const day = week.find((candidate) => candidate.date === selectedDate) ?? week[0];
+  const { today, minutes } = useToday();
+  const scrollRef = useRef<HTMLDivElement>(null);
   const dayEvents = events.filter((event) => event.date === selectedDate);
   const columnIds: ProfileId[] = householdView
     ? ["family"]
-    : [...(dayEvents.some(isHouseholdEvent) ? ["family"] : []), ...memberIds];
-  const columnStyle: CSSProperties = {
-    gridTemplateColumns: columnIds.length
-      ? `64px repeat(${columnIds.length}, minmax(172px, 1fr))`
-      : "64px",
-  };
-  const topEvents = dayEvents
-    .filter((event) => event.allDay || isMultiDayEvent(event))
-    .sort(calendarEventOrder);
+    : [...(dayEvents.some(isHouseholdEvent) ? ["family"] : []), ...members.map((profile) => profile.id)];
+  const topEvents = dayEvents.filter((event) => !isTimedEvent(event)).sort(calendarEventOrder);
   const isToday = selectedDate === today;
+  const nowMinutes = isToday ? minutes : undefined;
+  useInitialScroll(scrollRef, nowMinutes);
 
   return (
     <section aria-label="Daily calendar" className={`calendar-view-panel${householdView ? " household-view" : ""}`}>
-      <div className="calendar-sticky-view-header">
-        <div className="calendar-view-summary">
-          <div>
-            <p className="section-eyebrow">Daily schedule</p>
-            <h3>{day.label}</h3>
-          </div>
-          <div className="calendar-day-summary-meta">
-            <div className="calendar-day-view-options">
-              <span>Household view</span>
+      <div className="calendar-sticky-view-header calendar-view-summary">
+        <div aria-label="Day picker" className="day-picker-scroll" role="region" tabIndex={0}>
+          <div aria-label="Select day" className="week-strip" role="group">
+            {week.map((day) => (
               <button
-                aria-checked={householdView}
-                aria-label="Household view"
-                className="household-view-switch"
-                onClick={() => onHouseholdViewChange(!householdView)}
-                role="switch"
-                title="Show every event once in a single Household column"
+                aria-label={day.label}
+                aria-pressed={selectedDate === day.date}
+                className={day.date === today ? "today" : undefined}
+                key={day.date}
+                onClick={() => onSelectDate(day.date)}
                 type="button"
               >
-                <span aria-hidden="true" />
+                <span>{day.day}</span>
+                <strong>{day.number}</strong>
               </button>
-            </div>
-            <span className="calendar-event-count">{dayEvents.length} {dayEvents.length === 1 ? "event" : "events"}</span>
+            ))}
           </div>
         </div>
-        <div className="calendar-header-scroll">
-          <div className="calendar-canvas calendar-day-canvas">
-            <div className="calendar-canvas-header calendar-day-columns" style={columnStyle}>
-              <div aria-hidden="true" />
-              {columnIds.map((id) => (
-                <div className="calendar-member-heading" key={id}>
-                  <ProfileAvatar id={id} />
-                  <strong>{profileOrHousehold(byId, id).name}</strong>
-                </div>
-              ))}
-            </div>
-          </div>
+        <div className="calendar-day-view-options">
+          <label className="calendar-household-toggle">
+            <span>Household view</span>
+            <button
+              aria-checked={householdView}
+              aria-label="Household view"
+              className="household-view-switch"
+              onClick={() => onHouseholdViewChange(!householdView)}
+              role="switch"
+              title="Show every event once in a single Household column"
+              type="button"
+            >
+              <span aria-hidden="true" />
+            </button>
+          </label>
+          <span className="calendar-event-count">{dayEvents.length} {dayEvents.length === 1 ? "event" : "events"}</span>
         </div>
       </div>
-      <div className="calendar-canvas-scroll">
-        <div className="calendar-canvas calendar-day-canvas">
-          {topEvents.length ? (
-            <div className="calendar-all-day-row calendar-day-columns" style={columnStyle}>
-              <span title="All-day and multi-day events">All day +</span>
-              {columnIds.map((id) => (
-                <div key={id}>
-                  {topEvents
-                    .filter((event) => eventBelongsInDayColumn(event, id, householdView))
-                    .map((event) => <AllDayEvent event={event} key={`${id}-${event.id}`} onSelect={onSelectEvent} />)}
-                </div>
-              ))}
+      <div className="calendar-canvas-scroll" ref={scrollRef}>
+        <div className="calendar-canvas calendar-day-canvas" style={{ "--cols": columnIds.length } as CSSProperties}>
+          <div className="calendar-canvas-header">
+            <div className="calendar-columns calendar-heading-row">
+              <div aria-hidden="true" className="calendar-corner" />
+              {columnIds.map((id) => {
+                const profile = profileOrHousehold(byId, id);
+                return (
+                  <div className="calendar-member-heading" key={id} style={personStyle(profile.colour)}>
+                    <Avatar profile={profile} size="sm" />
+                    <strong>{profile.name}</strong>
+                  </div>
+                );
+              })}
             </div>
-          ) : null}
-          <div className="calendar-canvas-body calendar-day-columns" style={columnStyle}>
-            <TimeAxis showCurrentTime={isToday} />
-            {columnIds.map((id) => (
-              <TimeColumn key={id}>
-                {dayEvents
-                  .filter((event) => !event.allDay && !isMultiDayEvent(event))
-                  .filter((event) => eventBelongsInDayColumn(event, id, householdView))
-                  .map((event) => (
+            {topEvents.length ? (
+              <div className="calendar-columns calendar-all-day-row">
+                <span className="calendar-corner" title="All-day and multi-day events">All day</span>
+                {columnIds.map((id) => (
+                  <div key={id}>
+                    {topEvents
+                      .filter((event) => eventBelongsInDayColumn(event, id, householdView))
+                      .map((event) => <AllDayEvent accentId={householdView ? undefined : id} event={event} key={`${id}-${event.id}`} onSelect={onSelectEvent} />)}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+          <div className="calendar-canvas-body calendar-columns">
+            <TimeAxis nowMinutes={nowMinutes} />
+            {columnIds.map((id, index) => {
+              const columnEvents = dayEvents.filter((event) => isTimedEvent(event) && eventBelongsInDayColumn(event, id, householdView));
+              const lanes = eventLanes(columnEvents);
+              return (
+                <TimeColumn key={id} nowDot={index === 0} nowMinutes={nowMinutes}>
+                  {columnEvents.map((event) => (
                     <CalendarEventBlock
-                      accentId={householdView ? event.profiles[0] : id}
+                      accentId={householdView ? undefined : id}
                       event={event}
-                      lane={eventLanes(dayEvents.filter((item) => !item.allDay && !isMultiDayEvent(item) && eventBelongsInDayColumn(item, id, householdView))).get(event.id)}
                       key={`${id}-${event.id}`}
+                      lane={lanes.get(event.id)}
                       onSelect={onSelectEvent}
                     />
                   ))}
-              </TimeColumn>
-            ))}
+                </TimeColumn>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -357,72 +363,88 @@ function DayView({ selectedDate, week, events, householdView, onHouseholdViewCha
   );
 }
 
-function WeekView({ week, events, onSelectEvent }: { week: ReturnType<typeof weekFor>; events: PlannerEvent[]; onSelectEvent?: (event: PlannerEvent) => void }) {
-  const { household } = useHousehold();
-  const today = zonedParts(useNow(), household?.timezone ?? "Australia/Sydney").date;
+function WeekView({ week, events, onSelectDate, onSelectEvent }: {
+  week: ReturnType<typeof weekFor>;
+  events: PlannerEvent[];
+  onSelectDate: (date: string) => void;
+  onSelectEvent: (event: PlannerEvent) => void;
+}) {
+  const { today, minutes } = useToday();
+  const scrollRef = useRef<HTMLDivElement>(null);
   const weekEvents = events.filter((event) => week.some((day) => day.date === event.date));
-  const topEvents = weekEvents
-    .filter((event) => event.allDay || isMultiDayEvent(event))
-    .sort(calendarEventOrder);
-  const eventCount = new Set(weekEvents.map((event) => `${event.sourceEvent?.calendarId ?? ""}:${event.sourceId ?? event.id}`)).size;
-  const weekLabel = `${week[0].number}–${new Intl.DateTimeFormat("en-AU", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  }).format(dateFromKey(week[6].date))}`;
+  const topEvents = weekEvents.filter((event) => !isTimedEvent(event)).sort(calendarEventOrder);
   const includesToday = week.some((day) => day.date === today);
+  useInitialScroll(scrollRef, includesToday ? minutes : undefined);
 
   return (
     <section aria-label="Weekly calendar" className="calendar-view-panel">
-      <div className="calendar-sticky-view-header">
-        <div className="calendar-view-summary">
-          <div>
-            <p className="section-eyebrow">Combined week</p>
-            <h3>{weekLabel}</h3>
-          </div>
-          <span>{eventCount} {eventCount === 1 ? "event" : "events"}</span>
-        </div>
-        <div className="calendar-header-scroll">
-          <div className="calendar-canvas calendar-week-canvas">
-            <div className="calendar-canvas-header calendar-week-columns">
-              <div aria-hidden="true" />
+      <div className="calendar-canvas-scroll" ref={scrollRef}>
+        <div className="calendar-canvas calendar-week-canvas" style={{ "--cols": 7 } as CSSProperties}>
+          <div className="calendar-canvas-header">
+            <div className="calendar-columns calendar-heading-row">
+              <div aria-hidden="true" className="calendar-corner" />
               {week.map((day) => (
-                <div className="calendar-week-heading" key={day.date}>
+                <button
+                  aria-label={`Show ${day.label}`}
+                  className={`calendar-week-heading${day.date === today ? " today" : ""}`}
+                  key={day.date}
+                  onClick={() => onSelectDate(day.date)}
+                  type="button"
+                >
                   <span>{day.day}</span>
                   <strong>{day.number}</strong>
-                </div>
+                </button>
               ))}
             </div>
+            {topEvents.length ? (
+              <div className="calendar-columns calendar-all-day-row">
+                <span className="calendar-corner" title="All-day and multi-day events">All day</span>
+                {week.map((day) => (
+                  <div key={day.date}>
+                    {topEvents
+                      .filter((event) => event.date === day.date)
+                      .map((event) => <AllDayEvent event={event} key={event.id} onSelect={onSelectEvent} />)}
+                  </div>
+                ))}
+              </div>
+            ) : null}
           </div>
-        </div>
-      </div>
-      <div className="calendar-canvas-scroll">
-        <div className="calendar-canvas calendar-week-canvas">
-          {topEvents.length ? (
-            <div className="calendar-all-day-row calendar-week-columns">
-              <span title="All-day and multi-day events">All day +</span>
-              {week.map((day) => (
-                <div key={day.date}>
-                  {topEvents
-                    .filter((event) => event.date === day.date)
-                    .map((event) => <AllDayEvent event={event} key={event.id} onSelect={onSelectEvent} />)}
-                </div>
-              ))}
-            </div>
-          ) : null}
-          <div className="calendar-canvas-body calendar-week-columns">
-            <TimeAxis showCurrentTime={includesToday} />
-            {week.map((day) => (
-              <TimeColumn key={day.date}>
-                {weekEvents
-                  .filter((event) => !event.allDay && !isMultiDayEvent(event) && event.date === day.date)
-                  .map((event) => <CalendarEventBlock event={event} lane={eventLanes(weekEvents.filter((item) => !item.allDay && !isMultiDayEvent(item) && item.date === day.date)).get(event.id)} key={event.id} onSelect={onSelectEvent} />)}
-              </TimeColumn>
-            ))}
+          <div className="calendar-canvas-body calendar-columns">
+            <TimeAxis nowMinutes={includesToday ? minutes : undefined} />
+            {week.map((day) => {
+              const dayEvents = weekEvents.filter((event) => isTimedEvent(event) && event.date === day.date);
+              const lanes = eventLanes(dayEvents);
+              const isToday = day.date === today;
+              return (
+                <TimeColumn isToday={isToday} key={day.date} nowDot={isToday} nowMinutes={isToday ? minutes : undefined}>
+                  {dayEvents.map((event) => (
+                    <CalendarEventBlock event={event} key={event.id} lane={lanes.get(event.id)} onSelect={onSelectEvent} />
+                  ))}
+                </TimeColumn>
+              );
+            })}
           </div>
         </div>
       </div>
     </section>
+  );
+}
+
+function MonthEventPill({ event }: { event: PlannerEvent }) {
+  const colour = useEventColour(event);
+  const progress = multiDayText(event);
+  const timed = isTimedEvent(event);
+  return (
+    <div
+      aria-label={progress ? `${event.title}, day ${event.multiDayIndex} of ${event.multiDayTotal}` : undefined}
+      className={`month-event${timed ? " timed" : " all-day"}${progress ? " multi-day" : ""}`}
+      style={personStyle(colour)}
+      title={`${event.allDay ? "All day" : event.start} · ${event.title}`}
+    >
+      {progress ? <strong className="multi-day-count">{progress}</strong> : null}
+      {timed ? <time className="month-event-time">{event.start.replace(":00", "").replace(" ", "")}</time> : null}
+      <span>{event.title}</span>
+    </div>
   );
 }
 
@@ -432,192 +454,99 @@ function MonthView({ cursorDate, monthDays, events, onSelectDate }: {
   events: PlannerEvent[];
   onSelectDate: (date: string) => void;
 }) {
-  const { byId } = usePlannerProfiles();
-  const { household } = useHousehold();
-  const today = zonedParts(useNow(), household?.timezone ?? "Australia/Sydney").date;
-  const monthLabel = new Intl.DateTimeFormat("en-AU", { month: "long", year: "numeric" }).format(
-    cursorDate,
-  );
+  const { today } = useToday();
+  const monthLabel = monthFormat.format(cursorDate);
+  const weeks = Array.from({ length: 6 }, (_, index) => monthDays.slice(index * 7, index * 7 + 7))
+    .filter((days) => days.some((day) => day.inMonth));
 
   return (
-    <section aria-label="Monthly calendar" className="calendar-view-panel">
-      <div aria-label={monthLabel} className="month-calendar-grid" role="grid">
-        <div className="calendar-sticky-view-header">
-          <div className="calendar-view-summary">
-            <div>
-              <p className="section-eyebrow">Month</p>
-              <h3>{monthLabel}</h3>
+    <section aria-label="Monthly calendar" className="calendar-view-panel month-view-panel">
+      <div aria-label={monthLabel} className="month-calendar-grid" role="grid" style={{ "--weeks": weeks.length } as CSSProperties}>
+        <div className="month-calendar month-calendar-header" role="row">
+          {monthDays.slice(0, 7).map((item) => (
+            <div className="month-weekday" key={item.date} role="columnheader">
+              {new Intl.DateTimeFormat("en-AU", { weekday: "short" }).format(dateFromKey(item.date))}
             </div>
-          </div>
-          <div className="calendar-header-scroll">
-            <div className="month-calendar month-calendar-header" role="row">
-              {monthDays.slice(0, 7).map((item) => new Intl.DateTimeFormat("en-AU", { weekday: "short" }).format(dateFromKey(item.date))).map((day) => (
-                <div className="month-weekday" key={day} role="columnheader">{day}</div>
-              ))}
-            </div>
-          </div>
+          ))}
         </div>
-        <div className="month-calendar-scroll">
-          <div className="month-calendar">
-            {monthDays.map((day) => {
-            const dayEvents = events
-              .filter((event) => event.date === day.date)
-              .sort(calendarEventOrder);
-            return (
-              <button
-                aria-label={day.label}
-                className={`month-day${day.inMonth ? "" : " outside-month"}${
-                  day.date === today ? " selected-day" : ""
-                }`}
-                key={day.date}
-                onClick={() => onSelectDate(day.date)}
-                role="gridcell"
-                type="button"
-              >
-                <time dateTime={day.date}>{day.dayNumber}</time>
-                <div className="month-events">
-                  {dayEvents.slice(0, 3).map((event) => {
-                    const accent = profileOrHousehold(byId, event.profiles[0]);
-                    const progress = multiDayText(event);
-                    return (
-                      <div
-                        aria-label={progress ? `${event.title}, day ${event.multiDayIndex} of ${event.multiDayTotal}` : undefined}
-                        className={`month-event${progress ? " multi-day" : ""}`}
-                        key={event.id}
-                        style={{ borderLeftColor: event.colour ?? accent.colour }}
-                        title={`${event.allDay ? "All day" : event.start} · ${event.title}`}
-                      >
-                        {progress ? <strong className="multi-day-count">{progress}</strong> : null}
-                        <span>{event.title}</span>
-                      </div>
-                    );
-                  })}
-                  {dayEvents.length > 3 ? <span>+{dayEvents.length - 3} more</span> : null}
-                </div>
-              </button>
-            );
+        {weeks.map((days) => (
+          <div className="month-calendar month-week" key={days[0].date} role="row">
+            {days.map((day) => {
+              const dayEvents = events.filter((event) => event.date === day.date).sort(calendarEventOrder);
+              const isToday = day.date === today;
+              return (
+                <button
+                  aria-current={isToday ? "date" : undefined}
+                  aria-label={day.label}
+                  className={`month-day${day.inMonth ? "" : " outside-month"}${isToday ? " today" : ""}`}
+                  key={day.date}
+                  onClick={() => onSelectDate(day.date)}
+                  role="gridcell"
+                  type="button"
+                >
+                  <time dateTime={day.date}>{day.dayNumber}</time>
+                  <div className="month-events">
+                    {dayEvents.slice(0, 3).map((event) => <MonthEventPill event={event} key={event.id} />)}
+                    {dayEvents.length > 3 ? <span className="month-more">+{dayEvents.length - 3} more</span> : null}
+                  </div>
+                  {dayEvents.length ? <span aria-hidden="true" className="month-dot-count">{dayEvents.length}</span> : null}
+                </button>
+              );
             })}
           </div>
-        </div>
+        ))}
       </div>
     </section>
   );
 }
 
-function EventColourDialog({ event, onClose, onSaved }: {
-  event: PlannerEvent;
-  onClose: () => void;
-  onSaved: () => void;
-}) {
-  const { household, profiles } = useHousehold();
-  const [editing, setEditing] = useState<GoogleCalendarEvent | null>(null);
-  const [saving, setSaving] = useState(false);
-  const dialogRef = useDialog(onClose, saving, !editing);
-  const [error, setError] = useState<string | null>(null);
-  const colours = [...new Set([...profiles.map((profile) => profile.colour), "#8a6929", "#a44735"])]
-    .slice(0, 8);
-
-  const save = (colour: string | null) => {
-    if (!household) return;
-    setSaving(true);
-    setError(null);
-    void setGoogleCalendarEventColour(household.id, event.sourceId ?? event.id, colour, event.sourceEvent?.calendarId)
-      .then(() => {
-        onSaved();
-        onClose();
-      })
-      .catch(() => setError("The local colour override could not be saved."))
-      .finally(() => setSaving(false));
-  };
-
-  async function edit(scope: "instance" | "series") {
-    if (!household || !event.sourceEvent) return;
-    setSaving(true); setError(null);
-    try {
-      const result = await invokeCalendar<{ event: GoogleCalendarEvent }>("getEvent", { householdId: household.id, calendarId: event.sourceEvent.calendarId, eventId: event.sourceId, scope });
-      setEditing({ ...event.sourceEvent, ...result.event, recurringEventId: result.event.recurringEventId, recurrence: result.event.recurrence });
-    } catch (caught) { setError(caught instanceof Error ? caught.message : "Event could not be loaded."); }
-    finally { setSaving(false); }
+function relativeLabel(view: CalendarView, cursor: Date, todayKey: string, weekStart: number) {
+  const today = dateFromKey(todayKey);
+  if (view === "day") {
+    const days = Math.round((cursor.getTime() - today.getTime()) / 86_400_000);
+    if (days === 0) return "Today";
+    if (days === 1) return "Tomorrow";
+    if (days === -1) return "Yesterday";
+    return days > 0 ? `In ${days} days` : `${-days} days ago`;
   }
-  async function remove(scope: "instance" | "series") {
-    if (!household || !event.sourceEvent || !window.confirm(scope === "series" ? "Delete the entire series in Google Calendar? Existing guests will be notified." : "Delete this event in Google Calendar? Existing guests will be notified.")) return;
-    setSaving(true); setError(null);
-    try {
-      const result = await invokeCalendar<{ event: GoogleCalendarEvent }>("getEvent", { householdId: household.id, calendarId: event.sourceEvent.calendarId, eventId: event.sourceId, scope });
-      await invokeCalendar("deleteEvent", { householdId: household.id, calendarId: event.sourceEvent.calendarId, eventId: result.event.id, etag: result.event.etag });
-      onSaved(); onClose();
-    } catch (caught) { setError(caught instanceof Error ? caught.message : "Event could not be deleted."); }
-    finally { setSaving(false); }
+  if (view === "week") {
+    const weeks = Math.round((startOfWeek(cursor, weekStart).getTime() - startOfWeek(today, weekStart).getTime()) / (7 * 86_400_000));
+    if (weeks === 0) return "This week";
+    if (weeks === 1) return "Next week";
+    if (weeks === -1) return "Last week";
+    return weeks > 0 ? `In ${weeks} weeks` : `${-weeks} weeks ago`;
   }
-  if (editing) return <EventEditor selectedDate={event.date} event={editing} onClose={onClose} onSaved={onSaved} />;
-  const writable = ["writer", "owner"].includes(event.sourceEvent?.accessRole ?? "");
-  return (
-    <ModalBackdrop>
-      <section ref={dialogRef} aria-label="Event display options" aria-modal="true" className="event-dialog event-colour-dialog" role="dialog">
-        <div className="event-dialog-heading">
-          <div><p className="section-eyebrow">Calendar event</p><h3>{event.title}</h3></div>
-          <button aria-label="Close event options" onClick={onClose} type="button"><X size={19} aria-hidden="true" /></button>
-        </div>
-        <p>Choose a colour used only in Homebase. The Google Calendar event itself is unchanged.</p>
-        <p>{event.sourceEvent?.calendarSummary} · {event.date} · {event.start} {event.end ? `– ${event.end}` : ""}</p>
-        {event.location ? <p>{event.location}</p> : null}
-        {event.sourceEvent?.description ? <p className="event-description">{event.sourceEvent.description}</p> : null}
-        {event.sourceEvent?.attendees?.map((guest) => <p key={guest.email}>{guest.displayName ?? guest.email} · {guest.responseStatus}</p>)}
-        {event.sourceEvent?.hangoutLink ? <a href={event.sourceEvent.hangoutLink} target="_blank" rel="noreferrer">Join meeting</a> : null}
-        {writable ? <div className="event-dialog-actions">
-          <button disabled={saving || !navigator.onLine} onClick={() => void edit("instance")} type="button">{event.sourceEvent?.recurringEventId ? "Edit this occurrence" : "Edit event"}</button>
-          <button className="danger-button" disabled={saving || !navigator.onLine} onClick={() => void remove("instance")} type="button">Delete event</button>
-          {event.sourceEvent?.recurringEventId ? <><button disabled={saving} onClick={() => void edit("series")} type="button">Edit entire series</button><button className="danger-button" disabled={saving} onClick={() => void remove("series")} type="button">Delete entire series</button></> : null}
-        </div> : <p>This calendar is read-only. Display colours can still be changed.</p>}
-        <div className="event-colour-options">
-          {colours.map((colour) => (
-            <button
-              aria-label={`Use colour ${colour}`}
-              disabled={saving}
-              key={colour}
-              onClick={() => save(colour)}
-              style={{ backgroundColor: colour }}
-              type="button"
-            />
-          ))}
-        </div>
-        {error ? <p className="settings-error" role="alert">{error}</p> : null}
-        <div className="event-dialog-actions">
-          <button className="secondary-button" disabled={saving || !event.colour} onClick={() => save(null)} type="button">Use assigned profile colour</button>
-          {event.htmlLink ? <a href={event.htmlLink} rel="noreferrer" target="_blank">Open in Google Calendar</a> : null}
-        </div>
-      </section>
-    </ModalBackdrop>
-  );
+  const months = (cursor.getFullYear() - today.getFullYear()) * 12 + cursor.getMonth() - today.getMonth();
+  if (months === 0) return "This month";
+  if (months === 1) return "Next month";
+  if (months === -1) return "Last month";
+  return "Family schedule";
 }
-
 
 export function CalendarPage() {
   const location = useLocation();
   const { status: authStatus } = useAuth();
   const { household } = useHousehold();
   const timezone = household?.timezone ?? "Australia/Sydney";
-  const hasPositionedTimeline = useRef(false);
+  const weekStart = household?.weekStart ?? 1;
   const [view, setView] = useState<CalendarView>("day");
   const [householdView, setHouseholdView] = useState(false);
   const [cursorDate, setCursorDate] = useState(() => {
     const requested = new URLSearchParams(location.search).get("date");
     const valid = requested && /^\d{4}-\d{2}-\d{2}$/.test(requested) && Number.isFinite(Date.parse(`${requested}T00:00:00Z`));
-    const today = dateFromKey(valid ? requested : zonedParts(new Date(), timezone).date);
-    today.setHours(0, 0, 0, 0);
-    return today;
+    return dateFromKey(valid ? requested : zonedParts(new Date(), timezone).date);
   });
+  // An event deep link (/calendar?date=…&event=…) opens its details once, after events load.
+  const [pendingEventId, setPendingEventId] = useState(() => new URLSearchParams(location.search).get("event"));
   const [creatingEvent, setCreatingEvent] = useState(false);
   const [selectedEvent, setSelectedEvent] = useState<PlannerEvent | null>(null);
+  const todayKey = zonedParts(useNow(), timezone).date;
   const selectedDate = dateKey(cursorDate);
-  const week = useMemo(() => weekFor(cursorDate, household?.weekStart ?? 1), [cursorDate, household?.weekStart]);
-  const monthDays = useMemo(() => monthGridFor(cursorDate, household?.weekStart ?? 1), [cursorDate, household?.weekStart]);
+  const week = useMemo(() => weekFor(cursorDate, weekStart), [cursorDate, weekStart]);
+  const monthDays = useMemo(() => monthGridFor(cursorDate, weekStart), [cursorDate, weekStart]);
   const range = useMemo(() => {
     if (view === "month") {
-      return {
-        min: dateFromKey(monthDays[0].date),
-        max: addDays(dateFromKey(monthDays[monthDays.length - 1].date), 1),
-      };
+      return { min: dateFromKey(monthDays[0].date), max: addDays(dateFromKey(monthDays[monthDays.length - 1].date), 1) };
     }
     return { min: dateFromKey(week[0].date), max: addDays(dateFromKey(week[6].date), 1) };
   }, [monthDays, view, week]);
@@ -627,16 +556,29 @@ export function CalendarPage() {
   );
 
   useEffect(() => {
-    if (hasPositionedTimeline.current || (view !== "day" && view !== "week")) return;
-
-    const anchor = document.querySelector<HTMLElement>("[data-calendar-current-time]");
-    if (!anchor) return;
-
-    hasPositionedTimeline.current = true;
-    if (typeof anchor.scrollIntoView === "function") {
-      anchor.scrollIntoView({ block: "center" });
+    if (!pendingEventId) return;
+    const match = events.find((event) => event.id === pendingEventId)
+      ?? events.find((event) => event.date === selectedDate && (event.sourceId === pendingEventId || event.id.startsWith(`${pendingEventId}:`)));
+    if (match) {
+      // Deep links are consumed once so closing the dialog never re-opens it.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSelectedEvent(match);
+      setPendingEventId(null);
+    } else if (state === "ready" && events.length) {
+      setPendingEventId(null);
+    } else if (state === "error" || state === "offline") {
+      setPendingEventId(null);
     }
-  }, [view]);
+  }, [events, pendingEventId, selectedDate, state]);
+
+  const rangeLabel = view === "day"
+    ? fullDateFormat.format(cursorDate)
+    : view === "week"
+      ? rangeFormat.formatRange(dateFromKey(week[0].date), dateFromKey(week[6].date))
+      : monthFormat.format(cursorDate);
+  const showingToday = view === "day" ? selectedDate === todayKey
+    : view === "week" ? week.some((day) => day.date === todayKey)
+      : monthDays.some((day) => day.inMonth && day.date === todayKey);
 
   const move = (direction: -1 | 1) => {
     setCursorDate((current) => {
@@ -646,92 +588,61 @@ export function CalendarPage() {
     });
   };
 
-  const goToToday = () => {
-    const today = dateFromKey(zonedParts(new Date(), timezone).date);
-    today.setHours(0, 0, 0, 0);
-    setCursorDate(today);
+  const selectDay = (date: string) => {
+    setCursorDate(dateFromKey(date));
+    setView("day");
   };
 
   return (
-    <div className={`focused-page calendar-page${view === "day" && householdView ? " calendar-household-mode" : ""}`}>
-      <div className="calendar-page-heading">
-        <div>
-          <p className="section-eyebrow">Family schedule</p>
-          <h2>Calendar</h2>
-        </div>
-        {authStatus === "signedIn" ? (
-          <div className="calendar-heading-actions">
-            <button className="calendar-add-event" onClick={() => setCreatingEvent(true)} type="button">
-              <Plus size={18} aria-hidden="true" />Add event
-            </button>
-          </div>
+    <div className={`page calendar-page calendar-${view}-mode${view === "day" && householdView ? " calendar-household-mode" : ""}`}>
+      <PageHeader
+        actions={authStatus === "signedIn" ? (
+          <button className="btn calendar-add-event" onClick={() => setCreatingEvent(true)} type="button">
+            <Plus size={18} aria-hidden="true" />Add event
+          </button>
         ) : null}
-      </div>
+        subtitle={relativeLabel(view, cursorDate, todayKey, weekStart)}
+        title="Calendar"
+      />
 
-      <div aria-label="Calendar controls" className="calendar-sticky-controls" role="toolbar">
+      <div aria-label="Calendar controls" className="calendar-toolbar" role="toolbar">
         <div aria-label="Calendar date navigation" className="calendar-date-navigation" role="group">
-          <button aria-label="Previous" onClick={() => move(-1)} type="button">
-            <ChevronLeft size={19} aria-hidden="true" />
+          <button aria-label="Previous" className="icon-btn" onClick={() => move(-1)} type="button">
+            <ChevronLeft size={22} aria-hidden="true" />
           </button>
-          <button onClick={goToToday} type="button">Today</button>
-          <button aria-label="Next" onClick={() => move(1)} type="button">
-            <ChevronRight size={19} aria-hidden="true" />
+          <button className="btn btn-secondary calendar-today-button" disabled={showingToday && (view !== "day" || selectedDate === todayKey)} onClick={() => setCursorDate(dateFromKey(todayKey))} type="button">Today</button>
+          <button aria-label="Next" className="icon-btn" onClick={() => move(1)} type="button">
+            <ChevronRight size={22} aria-hidden="true" />
           </button>
         </div>
-        <div aria-label="Calendar view" className="calendar-view-switch" role="group">
+        <h2 aria-live="polite" className="calendar-range-label">{rangeLabel}</h2>
+        <div aria-label="Calendar view" className="segmented calendar-view-switch" role="group">
           {(["day", "week", "month"] as const).map((option) => (
-            <button
-              aria-pressed={view === option}
-              className={view === option ? "selected" : undefined}
-              key={option}
-              onClick={() => setView(option)}
-              type="button"
-            >
+            <button aria-pressed={view === option} key={option} onClick={() => setView(option)} type="button">
               {option[0].toLocaleUpperCase() + option.slice(1)}
             </button>
           ))}
         </div>
       </div>
 
-      {view === "day" ? (
-        <div className="day-view-navigation">
-          <div aria-label="Day picker" className="day-picker-scroll" role="region" tabIndex={0}>
-            <div aria-label="Select day" className="week-strip" role="group">
-              {week.map((day) => (
-                <button
-                  aria-pressed={selectedDate === day.date}
-                  className={selectedDate === day.date ? "selected" : undefined}
-                  key={day.date}
-                  onClick={() => setCursorDate(dateFromKey(day.date))}
-                  type="button"
-                >
-                  <span>{day.day}</span>
-                  <strong>{day.number}</strong>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      ) : null}
-
       {state === "loading" ? <p className="calendar-data-message">Loading Google Calendar events…</p> : null}
       {state === "error" ? <p className="calendar-data-message error">{error}</p> : null}
       {state === "offline" ? <p className="calendar-data-message">{error}</p> : null}
-      {view === "day" ? <DayView events={events} householdView={householdView} onHouseholdViewChange={setHouseholdView} selectedDate={selectedDate} week={week} onSelectEvent={authStatus === "signedIn" ? setSelectedEvent : undefined} /> : null}
-      {view === "week" ? <WeekView events={events} week={week} onSelectEvent={authStatus === "signedIn" ? setSelectedEvent : undefined} /> : null}
-      {view === "month" ? (
-        <MonthView
-          cursorDate={cursorDate}
+      {view === "day" ? (
+        <DayView
           events={events}
-          monthDays={monthDays}
-          onSelectDate={(date) => {
-            setCursorDate(dateFromKey(date));
-            setView("day");
-          }}
+          householdView={householdView}
+          onHouseholdViewChange={setHouseholdView}
+          onSelectDate={(date) => setCursorDate(dateFromKey(date))}
+          onSelectEvent={setSelectedEvent}
+          selectedDate={selectedDate}
+          week={week}
         />
       ) : null}
+      {view === "week" ? <WeekView events={events} onSelectDate={selectDay} onSelectEvent={setSelectedEvent} week={week} /> : null}
+      {view === "month" ? <MonthView cursorDate={cursorDate} events={events} monthDays={monthDays} onSelectDate={selectDay} /> : null}
       {creatingEvent ? <EventEditor selectedDate={selectedDate} onClose={() => setCreatingEvent(false)} onSaved={refresh} /> : null}
-      {selectedEvent ? <EventColourDialog event={selectedEvent} onClose={() => setSelectedEvent(null)} onSaved={refresh} /> : null}
+      {selectedEvent ? <EventDetails event={selectedEvent} onChanged={refresh} onClose={() => setSelectedEvent(null)} /> : null}
     </div>
   );
 }

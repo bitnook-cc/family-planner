@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { BellRing, KeyRound, LockKeyhole, LogOut, ShieldCheck, Volume2, VolumeX } from "lucide-react";
+import { BellRing, CalendarDays, KeyRound, LockKeyhole, LogOut, UserRound } from "lucide-react";
+import { PageHeader } from "../../components/PageHeader";
 import { useAuth } from "../auth/AuthContext";
 import { CalendarConnectionPanel } from "../calendar/CalendarConnectionPanel";
 import { HouseholdProfilesPanel } from "../household/HouseholdProfilesPanel";
@@ -13,12 +14,20 @@ import { HouseholdPreferences } from "../household/HouseholdPreferences";
 import { DeviceCacheSettings } from "./DeviceCacheSettings";
 import { WallDisplaySettings } from "../display/WallDisplay";
 import { TravelSettings } from "../travel/TravelSettings";
+import { AppearanceSettings } from "../shell/appearance";
+import { ConfirmButton, SettingsCard, SettingsStatus } from "./SettingsCard";
 import {
   hasSettingsPin,
   removeSettingsPin,
   saveSettingsPin,
   verifySettingsPin,
 } from "./settingsPin";
+
+const sections = [
+  { id: "household-settings", label: "Household" },
+  { id: "connection-settings", label: "Connections" },
+  { id: "device-settings", label: "This device" },
+] as const;
 
 function PinInput({
   id,
@@ -32,7 +41,7 @@ function PinInput({
   onChange: (value: string) => void;
 }) {
   return (
-    <label htmlFor={id}>
+    <label className="field" htmlFor={id}>
       <span>{label}</span>
       <input
         autoComplete="off"
@@ -67,23 +76,198 @@ function SettingsUnlock({ onUnlock }: { onUnlock: () => void }) {
   }
 
   return (
-    <div className="focused-page settings-unlock-page">
-      <section className="panel settings-unlock-card">
+    <div className="page settings-unlock-page">
+      <section className="panel settings-unlock-card" aria-labelledby="settings-unlock-title">
         <span className="settings-lock-icon">
           <LockKeyhole size={26} aria-hidden="true" />
         </span>
-        <p className="section-eyebrow">Protected settings</p>
-        <h2>Enter the settings PIN</h2>
-        <p>This keeps account and calendar controls away from accidental taps on the wall display.</p>
+        <h1 id="settings-unlock-title">Settings are locked</h1>
+        <p>Enter the PIN to change household and device settings.</p>
         <form onSubmit={(event) => void submit(event)}>
           <PinInput id="settings-unlock-pin" label="PIN" value={pin} onChange={setPin} />
-          <button disabled={checking || pin.length < 4} type="submit">
+          <button className="btn btn-lg" disabled={checking || pin.length < 4} type="submit">
             {checking ? "Checking…" : "Unlock settings"}
           </button>
         </form>
         {error ? <p className="settings-error" role="alert">{error}</p> : null}
       </section>
     </div>
+  );
+}
+
+/** Highlights the group currently on screen in the sticky section bar. */
+function useActiveSection() {
+  const [active, setActive] = useState<string>(sections[0].id);
+  useEffect(() => {
+    if (typeof IntersectionObserver === "undefined") return;
+    const visible = new Map<string, boolean>();
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) visible.set(entry.target.id, entry.isIntersecting);
+      const first = sections.find((section) => visible.get(section.id));
+      if (first) setActive(first.id);
+    }, { rootMargin: "-90px 0px -55% 0px" });
+    for (const section of sections) {
+      const element = document.getElementById(section.id);
+      if (element) observer.observe(element);
+    }
+    return () => observer.disconnect();
+  }, []);
+  return [active, setActive] as const;
+}
+
+function AlertSoundSettings() {
+  const { audioReady, soundEnabled, setSoundEnabled, testSound, unlockAudio } = useAlertSound();
+  const [testingSound, setTestingSound] = useState(false);
+  const [soundTestMessage, setSoundTestMessage] = useState<{ text: string; error: boolean } | null>(null);
+
+  async function playTestSound() {
+    setTestingSound(true);
+    setSoundTestMessage(null);
+    const played = await testSound();
+    setSoundTestMessage(played
+      ? { text: "Test notification played.", error: false }
+      : { text: "This browser could not play the test notification.", error: true });
+    setTestingSound(false);
+  }
+
+  return (
+    <SettingsCard
+      description="Due reminders repeat a chime until someone acknowledges them."
+      icon={<BellRing size={20} />}
+      title="Reminder sound" tone="reminders"
+      titleId="alert-sound-title"
+    >
+      <div className="setting-row">
+        <div className="setting-row-text">
+          <strong id="alert-sound-label">Play sound on this device</strong>
+          <small>{soundEnabled ? audioReady ? "Ready to play" : "Waiting for a tap to allow sound" : "Alerts still appear on screen"}</small>
+        </div>
+        <button
+          aria-checked={soundEnabled}
+          aria-labelledby="alert-sound-label"
+          className="switch"
+          onClick={() => void setSoundEnabled(!soundEnabled)}
+          role="switch"
+          type="button"
+        />
+      </div>
+      <div className="settings-actions">
+        {soundEnabled && !audioReady ? (
+          <button className="btn btn-secondary" onClick={() => void unlockAudio()} type="button">
+            Allow sound now
+          </button>
+        ) : null}
+        <button
+          aria-label="Test notification sound"
+          className="btn btn-secondary"
+          disabled={testingSound}
+          onClick={() => void playTestSound()}
+          type="button"
+        >
+          <BellRing size={17} aria-hidden="true" />
+          {testingSound ? "Testing…" : "Play a test"}
+        </button>
+      </div>
+      <SettingsStatus error={soundTestMessage?.error} message={soundTestMessage?.text ?? null} />
+    </SettingsCard>
+  );
+}
+
+function PinSettings({
+  pinEnabled,
+  onPinEnabledChange,
+}: {
+  pinEnabled: boolean;
+  onPinEnabledChange: (enabled: boolean) => void;
+}) {
+  const [pin, setPin] = useState("");
+  const [confirmation, setConfirmation] = useState("");
+  const [savingPin, setSavingPin] = useState(false);
+  const [pinMessage, setPinMessage] = useState<{ text: string; error: boolean } | null>(null);
+
+  async function submitPin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPinMessage(null);
+    if (!/^\d{4,6}$/.test(pin)) {
+      setPinMessage({ text: "Use a 4–6 digit PIN.", error: true });
+      return;
+    }
+    if (pin !== confirmation) {
+      setPinMessage({ text: "The PINs do not match.", error: true });
+      return;
+    }
+    setSavingPin(true);
+    await saveSettingsPin(pin);
+    setPin("");
+    setConfirmation("");
+    setSavingPin(false);
+    onPinEnabledChange(true);
+    setPinMessage({ text: pinEnabled ? "PIN updated." : "Settings PIN enabled.", error: false });
+  }
+
+  return (
+    <SettingsCard
+      description={pinEnabled
+        ? "Settings are locked with a PIN on this device."
+        : "Keep settings away from accidental taps on the wall display."}
+      icon={<KeyRound size={20} />}
+      title={pinEnabled ? "Change settings PIN" : "Settings PIN"}
+      titleId="settings-pin-title"
+    >
+      <form className="settings-pin-form" onSubmit={(event) => void submitPin(event)}>
+        <div className="form-row">
+          <PinInput id="new-settings-pin" label="New PIN" value={pin} onChange={setPin} />
+          <PinInput id="confirm-settings-pin" label="Confirm PIN" value={confirmation} onChange={setConfirmation} />
+        </div>
+        <div className="settings-actions">
+          <button className="btn" disabled={savingPin || !pin} type="submit">
+            {savingPin ? "Saving…" : pinEnabled ? "Update PIN" : "Turn on PIN"}
+          </button>
+          {pinEnabled ? (
+            <ConfirmButton
+              confirmLabel="Tap again to turn off"
+              onConfirm={() => {
+                removeSettingsPin();
+                onPinEnabledChange(false);
+                setPinMessage({ text: "Settings PIN turned off.", error: false });
+              }}
+            >
+              Turn off PIN
+            </ConfirmButton>
+          ) : null}
+        </div>
+      </form>
+      <SettingsStatus error={pinMessage?.error} message={pinMessage?.text ?? null} />
+    </SettingsCard>
+  );
+}
+
+function AccountSettings() {
+  const { user, signOut } = useAuth();
+  const [accountError, setAccountError] = useState<string | null>(null);
+  return (
+    <SettingsCard
+      className="account-settings"
+      description={user?.email ?? "Demo mode: no account is signed in."}
+      icon={<UserRound size={20} />}
+      title="Account" tone="accent"
+      titleId="account-settings-title"
+    >
+      <div className="settings-actions">
+        <ConfirmButton
+          confirmHint="This device will return to the sign-in screen."
+          confirmLabel="Tap again to sign out"
+          icon={<LogOut size={17} aria-hidden="true" />}
+          onConfirm={() => {
+            setAccountError(null);
+            void signOut().catch(() => setAccountError("Sign out failed. Please try again."));
+          }}
+        >
+          Sign out
+        </ConfirmButton>
+      </div>
+      <SettingsStatus error message={accountError} />
+    </SettingsCard>
   );
 }
 
@@ -96,205 +280,72 @@ function SettingsContent({
   onPinEnabledChange: (enabled: boolean) => void;
   onLock: () => void;
 }) {
-  const { user, signOut } = useAuth();
-  const { audioReady, soundEnabled, setSoundEnabled, testSound, unlockAudio } = useAlertSound();
-  const [pin, setPin] = useState("");
-  const [confirmation, setConfirmation] = useState("");
-  const [savingPin, setSavingPin] = useState(false);
-  const [pinMessage, setPinMessage] = useState<string | null>(null);
-  const [accountError, setAccountError] = useState<string | null>(null);
-  const [testingSound, setTestingSound] = useState(false);
-  const [soundTestMessage, setSoundTestMessage] = useState<string | null>(null);
-
-  async function playTestSound() {
-    setTestingSound(true);
-    setSoundTestMessage(null);
-    const played = await testSound();
-    setSoundTestMessage(played
-      ? "Test notification played."
-      : "This browser could not play the test notification.");
-    setTestingSound(false);
-  }
-
-  async function submitPin(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setPinMessage(null);
-    if (!/^\d{4,6}$/.test(pin)) {
-      setPinMessage("Use a 4–6 digit PIN.");
-      return;
-    }
-    if (pin !== confirmation) {
-      setPinMessage("The PINs do not match.");
-      return;
-    }
-    setSavingPin(true);
-    await saveSettingsPin(pin);
-    setPin("");
-    setConfirmation("");
-    setSavingPin(false);
-    onPinEnabledChange(true);
-    setPinMessage(pinEnabled ? "PIN updated." : "Settings PIN enabled.");
-  }
+  const [active, setActive] = useActiveSection();
 
   return (
-    <div className="focused-page settings-page">
-      <div className="settings-heading">
-        <div>
-          <p className="section-eyebrow">Household administration</p>
-          <h2>Settings</h2>
-        </div>
-        {pinEnabled ? (
-          <button className="secondary-button" onClick={onLock} type="button">
+    <div className="page settings-page">
+      <PageHeader
+        actions={pinEnabled ? (
+          <button className="btn btn-secondary" onClick={onLock} type="button">
             <LockKeyhole size={17} aria-hidden="true" />
             Lock now
           </button>
         ) : null}
-      </div>
+        title="Settings"
+      />
 
-      <nav className="settings-section-nav" aria-label="Settings sections">
-        <a href="#household-settings">Household</a>
-        <a href="#connection-settings">Connections</a>
-        <a href="#device-settings">This device</a>
+      <nav className="settings-section-nav segmented" aria-label="Settings sections">
+        {sections.map((section) => (
+          <a
+            aria-current={active === section.id ? "location" : undefined}
+            className={active === section.id ? "active" : undefined}
+            href={`#${section.id}`}
+            key={section.id}
+            onClick={() => setActive(section.id)}
+          >
+            {section.label}
+          </a>
+        ))}
       </nav>
 
       <section className="settings-group" id="household-settings" aria-label="Household settings">
-        <h3>Household</h3>
-        <p>Shared profiles, calendar preferences, location and travel.</p>
-        <HouseholdProfilesPanel />
-        <HouseholdPreferences />
-        <WeatherSettings />
-        <TravelSettings />
+        <h2>Household</h2>
+        <div className="settings-cards">
+          <HouseholdProfilesPanel />
+          <HouseholdPreferences />
+          <WeatherSettings />
+          <TravelSettings />
+        </div>
       </section>
 
       <section className="settings-group" id="connection-settings" aria-label="Connection settings">
-        <h3>Connections and account</h3>
-        <p>Manage Google Calendar and your signed-in account.</p>
-      <section className="panel settings-section">
-        <div className="settings-section-heading">
-          <span><ShieldCheck size={21} aria-hidden="true" /></span>
-          <div>
-            <p className="section-eyebrow">Integration</p>
-            <h3>Calendars</h3>
-          </div>
+        <h2>Connections and account</h2>
+        <div className="settings-cards">
+          <SettingsCard
+            description="Events sync with Google Calendar."
+            icon={<CalendarDays size={20} />}
+            title="Google Calendar" tone="calendar"
+            titleId="calendar-settings-title"
+            wide
+          >
+            <CalendarConnectionPanel variant="settings" />
+            <CalendarSourcesPanel />
+          </SettingsCard>
+          <AccountSettings />
         </div>
-        <CalendarConnectionPanel variant="settings" />
-        <CalendarSourcesPanel />
-      </section>
-
-      <section className="panel settings-section settings-account-section">
-        <div>
-          <p className="section-eyebrow">Adult account</p>
-          <h3>{user?.email ?? "Demo mode"}</h3>
-        </div>
-        <button
-          className="danger-button"
-          onClick={() => {
-            setAccountError(null);
-            void signOut().catch(() => setAccountError("Sign out failed. Please try again."));
-          }}
-          type="button"
-        >
-          <LogOut size={17} aria-hidden="true" />
-          Sign out
-        </button>
-        {accountError ? <p className="settings-error" role="alert">{accountError}</p> : null}
-      </section>
       </section>
 
       <section className="settings-group" id="device-settings" aria-label="Device settings">
-        <h3>This device</h3>
-        <p>Display, installation, alerts, local PIN and cached data.</p>
-      <WallDisplaySettings />
-      <DeviceCacheSettings />
-      <PwaInstallSettings />
-
-      <PushNotificationSettings />
-
-      <section className="panel settings-section">
-        <div className="settings-section-heading">
-          <span><BellRing size={21} aria-hidden="true" /></span>
-          <div>
-            <p className="section-eyebrow">On this device</p>
-            <h3>Audible reminder alerts</h3>
-          </div>
+        <h2>This device</h2>
+        <div className="settings-cards">
+          <AppearanceSettings />
+          <WallDisplaySettings />
+          <AlertSoundSettings />
+          <PushNotificationSettings />
+          <PwaInstallSettings />
+          <PinSettings onPinEnabledChange={onPinEnabledChange} pinEnabled={pinEnabled} />
+          <DeviceCacheSettings />
         </div>
-        <p>
-          When a reminder becomes due, Homebase repeats a notification sound until someone
-          acknowledges it. This preference applies only to this device.
-        </p>
-        <div className="alert-sound-setting">
-          <button
-            aria-pressed={soundEnabled}
-            className={soundEnabled ? "enabled" : ""}
-            onClick={() => void setSoundEnabled(!soundEnabled)}
-            type="button"
-          >
-            {soundEnabled ? <Volume2 size={18} aria-hidden="true" /> : <VolumeX size={18} aria-hidden="true" />}
-            {soundEnabled ? "Sound on" : "Sound off"}
-          </button>
-          {soundEnabled && !audioReady ? (
-            <button className="secondary-button" onClick={() => void unlockAudio()} type="button">
-              Enable sound now
-            </button>
-          ) : null}
-          <button
-            aria-label="Test notification sound"
-            className="secondary-button"
-            disabled={testingSound}
-            onClick={() => void playTestSound()}
-            type="button"
-          >
-            <BellRing size={17} aria-hidden="true" />
-            {testingSound ? "Testing…" : "Test notification"}
-          </button>
-          <span>{soundEnabled ? audioReady ? "Ready to play" : "Waiting for a tap" : "Alerts remain visible"}</span>
-        </div>
-        {soundTestMessage ? <p className="settings-message" role="status">{soundTestMessage}</p> : null}
-      </section>
-
-      <section className="panel settings-section">
-        <div className="settings-section-heading">
-          <span><KeyRound size={21} aria-hidden="true" /></span>
-          <div>
-            <p className="section-eyebrow">On this device</p>
-            <h3>{pinEnabled ? "Change settings PIN" : "Protect settings with a PIN"}</h3>
-          </div>
-        </div>
-        <p>
-          Optional local protection for the kitchen display. This is a convenience lock, not a
-          replacement for the adult Google account.
-        </p>
-        <form className="settings-pin-form" onSubmit={(event) => void submitPin(event)}>
-          <PinInput id="new-settings-pin" label="New PIN" value={pin} onChange={setPin} />
-          <PinInput
-            id="confirm-settings-pin"
-            label="Confirm PIN"
-            value={confirmation}
-            onChange={setConfirmation}
-          />
-          <div className="settings-form-actions">
-            <button disabled={savingPin} type="submit">
-              {savingPin ? "Saving…" : pinEnabled ? "Update PIN" : "Enable PIN"}
-            </button>
-            {pinEnabled ? (
-              <button
-                className="secondary-button"
-                onClick={() => {
-                  removeSettingsPin();
-                  onPinEnabledChange(false);
-                  setPinMessage("Settings PIN disabled.");
-                }}
-                type="button"
-              >
-                Disable PIN
-              </button>
-            ) : null}
-          </div>
-        </form>
-        {pinMessage ? <p className="settings-message" role="status">{pinMessage}</p> : null}
-      </section>
-
-
       </section>
     </div>
   );

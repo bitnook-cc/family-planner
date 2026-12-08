@@ -197,7 +197,7 @@ export function ShoppingPage() {
       <PageHeader
         title="Shopping"
         subtitle={toBuy ? `${toBuy} to buy` : "Nothing to buy"}
-        actions={<button className="btn btn-secondary" disabled={!canWrite} onClick={() => setEditorItem(null)} type="button"><ListPlus size={18} aria-hidden="true" />Add with details</button>}
+        actions={<button className="btn btn-secondary hide-phone" disabled={!canWrite} onClick={() => setEditorItem(null)} type="button"><ListPlus size={18} aria-hidden="true" />Add with details</button>}
       />
       <div className="shopping-add-sticky"><ShoppingAddBar /></div>
       {error || actionError ? <p className="responsibilities-status" role="status">{actionError ?? error}</p> : null}

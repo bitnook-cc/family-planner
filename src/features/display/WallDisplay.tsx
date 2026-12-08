@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
+import { Maximize, MonitorSmartphone } from "lucide-react";
 import { readLocal, writeLocal } from "../../lib/localCache";
+import { SettingsCard, SettingsStatus } from "../settings/SettingsCard";
 const key = "homebase:wall-mode:v1";
 const changed = "homebase:wall-mode-change";
 function useWallMode() {
@@ -44,12 +46,36 @@ export function WallDisplay() {
 export function WallDisplaySettings() {
   const enabled = useWallMode();
   const [message, setMessage] = useState("");
-  return <section className="panel settings-section"><h3>Wall display</h3><p>Larger touch targets and an awake screen while Homebase is visible. Applies to this browser only; no orientation lock. The device may still suspend the app or revoke keep-awake.</p>
-    <button className="secondary-button" type="button" aria-pressed={enabled} onClick={() => { writeLocal(key, !enabled); window.dispatchEvent(new Event(changed)); }}>Wall mode {enabled ? "on" : "off"}</button>
-    <button className="secondary-button" type="button" onClick={() => {
-      if (!document.documentElement.requestFullscreen) { setMessage("Fullscreen is unavailable. Use the installed app or browser fullscreen control."); return; }
-      void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => setMessage("Fullscreen is unavailable. Use the installed app or browser fullscreen control."));
-    }}>Toggle fullscreen</button>
-    <p role="status">{message}</p><p>Keep the display powered and check ventilation and battery health during extended use.</p>
-  </section>;
+  return (
+    <SettingsCard
+      className="wall-settings"
+      description="Larger touch targets, and the screen stays awake while Homebase is open."
+      icon={<MonitorSmartphone size={20} />}
+      title="Wall display"
+      titleId="wall-display-title"
+    >
+      <div className="setting-row">
+        <div className="setting-row-text">
+          <strong>Wall mode</strong>
+          <small>Applies to this browser only</small>
+        </div>
+        <button
+          aria-pressed={enabled}
+          className="switch"
+          onClick={() => { writeLocal(key, !enabled); window.dispatchEvent(new Event(changed)); }}
+          type="button"
+        >
+          <span className="visually-hidden">Wall mode {enabled ? "on" : "off"}</span>
+        </button>
+      </div>
+      <div className="settings-actions">
+        <button className="btn btn-secondary" type="button" onClick={() => {
+          setMessage("");
+          if (!document.documentElement.requestFullscreen) { setMessage("Fullscreen is unavailable. Use the installed app or browser fullscreen control."); return; }
+          void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => setMessage("Fullscreen is unavailable. Use the installed app or browser fullscreen control."));
+        }}><Maximize size={17} aria-hidden="true" />Toggle full screen</button>
+      </div>
+      <SettingsStatus message={message || null} />
+    </SettingsCard>
+  );
 }

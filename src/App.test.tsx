@@ -56,7 +56,8 @@ describe("Homebase", () => {
     expect(
       screen.getByRole("heading", { level: 2, name: "Family planning session" }),
     ).toBeInTheDocument();
-    expect(screen.getByText("From Google Calendar")).toBeInTheDocument();
+    expect(screen.getByText("Happening now")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Tomorrow" })).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Primary navigation" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /sign out/i })).not.toBeInTheDocument();
   });
@@ -108,9 +109,11 @@ describe("Homebase", () => {
     expect(screen.getByRole("heading", { name: "Tasks" })).toBeInTheDocument();
     const checkbox = screen.getByRole("checkbox", { name: "Complete: Take bins out" });
     await user.click(checkbox);
-    expect(checkbox).not.toBeInTheDocument();
-    await user.selectOptions(screen.getByRole("combobox", { name: "Status" }), "completed");
+    // The row stays put briefly (checked) so the list doesn't jump under the finger.
+    expect(checkbox).toHaveAttribute("aria-checked", "true");
+    await user.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.getByRole("checkbox", { name: "Mark incomplete: Take bins out" })).toHaveAttribute("aria-checked", "true");
+    expect(screen.queryByRole("checkbox", { name: "Complete: Pack library book" })).not.toBeInTheDocument();
   });
 
   it("creates an assigned recurring task", async () => {
@@ -141,8 +144,8 @@ describe("Homebase", () => {
     expect(screen.getByRole("heading", { name: "Bedtime" })).toBeInTheDocument();
     const checkbox = screen.getByRole("checkbox", { name: "Complete: Brush teeth" });
     await user.click(checkbox);
-    expect(checkbox).not.toBeInTheDocument();
-    await user.selectOptions(screen.getByRole("combobox", { name: "Status" }), "completed");
+    expect(checkbox).toHaveAttribute("aria-checked", "true");
+    await user.click(screen.getByRole("button", { name: "Done" }));
     expect(screen.getByRole("checkbox", { name: "Mark incomplete: Brush teeth" })).toHaveAttribute("aria-checked", "true");
   });
 
@@ -221,5 +224,33 @@ describe("Homebase", () => {
 
     expect(await screen.findAllByText("Milk")).toHaveLength(2);
     expect(screen.getByText("litres")).toBeInTheDocument();
+  });
+  it("deletes a task from its editor with a two-step confirm and can undo", async () => {
+    const user = userEvent.setup();
+    renderApp("/tasks");
+
+    await user.click(screen.getByRole("button", { name: "Edit Take bins out" }));
+    const remove = screen.getByRole("button", { name: "Delete" });
+    await user.click(remove);
+    // The first tap only arms the button; the dialog stays open.
+    expect(screen.getByRole("dialog", { name: "Edit task" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Tap again to delete" }));
+
+    expect(screen.queryByRole("checkbox", { name: "Complete: Take bins out" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByRole("checkbox", { name: "Complete: Take bins out" })).toBeInTheDocument();
+  });
+
+  it("clears bought shopping items and can undo", async () => {
+    const user = userEvent.setup();
+    renderApp("/shopping");
+
+    expect(screen.getByRole("checkbox", { name: "Mark incomplete: Coffee beans" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear" }));
+    expect(screen.queryByText("Coffee beans")).not.toBeInTheDocument();
+    expect(screen.getByText("Cleared 1 item")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Undo" }));
+    expect(await screen.findByText("Coffee beans")).toBeInTheDocument();
   });
 });

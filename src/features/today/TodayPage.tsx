@@ -1,5 +1,5 @@
 import { NavLink } from "react-router-dom";
-import { CalendarCheck2, ChevronRight, MapPin, PartyPopper } from "lucide-react";
+import { CalendarCheck2, CalendarDays, ChevronRight, CircleCheckBig, MapPin, PartyPopper, ShoppingBasket, Sunrise } from "lucide-react";
 import type { PlannerEvent } from "../../data/fixtures";
 import { useGoogleCalendarEvents } from "../calendar/calendarEvents";
 import { useHousehold } from "../household/HouseholdContext";
@@ -100,7 +100,7 @@ function TomorrowSection({ date, emphasised }: { date: string; emphasised: boole
   return (
     <section className={`tomorrow${emphasised ? " emphasised" : ""}`} aria-labelledby="tomorrow-title">
       <div className="card-header">
-        <h2 className="card-title" id="tomorrow-title">Tomorrow</h2>
+        <h2 className="card-title" id="tomorrow-title"><span className="card-icon" aria-hidden="true"><Sunrise size={18} /></span>Tomorrow</h2>
         <NavLink className="text-link" to={`/calendar?date=${date}`}>See calendar<ChevronRight size={16} aria-hidden="true" /></NavLink>
       </div>
       {state === "loading" ? <p className="subtle">Loading…</p> : null}
@@ -146,7 +146,7 @@ function TodayTasks({ date, time }: { date: string; time: string }) {
   return (
     <section className="card today-tasks" aria-labelledby="today-tasks-title">
       <div className="card-header">
-        <h2 className="card-title" id="today-tasks-title">To do <span className="count">{remaining}</span></h2>
+        <h2 className="card-title" id="today-tasks-title"><span className="card-icon" aria-hidden="true"><CircleCheckBig size={18} /></span>To do <span className="count">{remaining}</span></h2>
         <NavLink className="text-link" to="/tasks">All tasks<ChevronRight size={16} aria-hidden="true" /></NavLink>
       </div>
       {error ? <p className="responsibilities-status" role="status">{error}</p> : null}
@@ -179,7 +179,7 @@ function TodayShopping() {
   return (
     <section className="card today-shopping" aria-labelledby="today-shopping-title">
       <div className="card-header">
-        <h2 className="card-title" id="today-shopping-title">Shopping <span className="count">{toBuy}</span></h2>
+        <h2 className="card-title" id="today-shopping-title"><span className="card-icon" aria-hidden="true"><ShoppingBasket size={18} /></span>Shopping <span className="count">{toBuy}</span></h2>
         <NavLink className="text-link" to="/shopping">Open list<ChevronRight size={16} aria-hidden="true" /></NavLink>
       </div>
       <ShoppingAddBar compact />
@@ -231,7 +231,7 @@ export function TodayPage() {
           {next ? <NextUp event={next} now={now} /> : null}
           <section className="card agenda" aria-labelledby="agenda-title">
             <div className="card-header">
-              <h2 className="card-title" id="agenda-title">Today <span className="count">{events.length ? `${events.length} ${events.length === 1 ? "event" : "events"}` : ""}</span></h2>
+              <h2 className="card-title" id="agenda-title"><span className="card-icon" aria-hidden="true"><CalendarDays size={18} /></span>Today <span className="count">{events.length ? `${events.length} ${events.length === 1 ? "event" : "events"}` : ""}</span></h2>
               <NavLink className="text-link" to="/calendar">Calendar<ChevronRight size={16} aria-hidden="true" /></NavLink>
             </div>
             {state === "loading" ? <p className="subtle">Loading your calendar…</p> : null}

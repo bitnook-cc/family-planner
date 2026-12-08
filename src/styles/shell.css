@@ -8,6 +8,23 @@
   min-height: 100dvh;
 }
 
+/* A faint wash of colour behind the canvas: light, never loud. */
+body {
+  background:
+    radial-gradient(900px 420px at 0% -8%, color-mix(in srgb, var(--c-today) 9%, transparent), transparent 70%),
+    radial-gradient(800px 420px at 100% -6%, color-mix(in srgb, var(--c-tasks) 7%, transparent), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* Each area has its own hue. Components read --area / --area-soft / --area-ink. */
+.nav-today, .today-page { --area: var(--c-today); --area-soft: var(--c-today-soft); --area-ink: var(--c-today-ink); }
+.nav-calendar, .calendar-page, .agenda, .weather-card { --area: var(--c-calendar); --area-soft: var(--c-calendar-soft); --area-ink: var(--c-calendar-ink); }
+.nav-tasks, .tasks-page, .today-tasks { --area: var(--c-tasks); --area-soft: var(--c-tasks-soft); --area-ink: var(--c-tasks-ink); }
+.nav-shopping, .shopping-page, .today-shopping { --area: var(--c-shopping); --area-soft: var(--c-shopping-soft); --area-ink: var(--c-shopping-ink); }
+.reminders-page { --area: var(--c-reminders); --area-soft: var(--c-reminders-soft); --area-ink: var(--c-reminders-ink); }
+.nav-settings, .settings-page { --area: var(--c-settings); --area-soft: var(--c-settings-soft); --area-ink: var(--c-settings-ink); }
+
 .app-main {
   min-width: 0;
   padding-bottom: calc(var(--tabbar-height) + var(--safe-bottom) + 88px);
@@ -72,8 +89,12 @@
 }
 
 .nav-link.active .nav-icon {
-  background: var(--accent-soft);
-  color: var(--accent-ink);
+  background: var(--area-soft);
+  color: var(--area-ink);
+}
+
+.nav-link:hover .nav-icon {
+  color: var(--area-ink);
 }
 
 .quick-add {
@@ -88,14 +109,14 @@
   padding: 0;
   border: 0;
   border-radius: 20px;
-  background: var(--accent);
-  color: var(--on-accent);
-  box-shadow: 0 10px 28px color-mix(in srgb, var(--accent) 38%, transparent), 0 2px 6px rgba(0, 0, 0, 0.12);
+  background: var(--brand-gradient, var(--accent));
+  color: #fff;
+  box-shadow: 0 12px 30px color-mix(in srgb, #b45cf6 40%, transparent), 0 2px 6px rgba(0, 0, 0, 0.1);
   transition: transform 0.15s var(--ease), background-color 0.15s var(--ease);
 }
 
 .quick-add:hover {
-  background: var(--accent-strong);
+  filter: saturate(1.15) brightness(1.04);
 }
 
 .quick-add:active {
@@ -123,9 +144,10 @@
     gap: 14px;
     padding: 18px 0 max(18px, var(--safe-bottom));
     border-top: 0;
-    border-right: 1px solid var(--border);
-    background: var(--surface);
-    backdrop-filter: none;
+    border-right: 0;
+    background: color-mix(in srgb, var(--surface) 82%, transparent);
+    box-shadow: 1px 0 0 var(--border);
+    backdrop-filter: blur(18px) saturate(1.4);
   }
 
   .nav-brand {
@@ -145,7 +167,7 @@
     width: 56px;
     height: 56px;
     border-radius: 18px;
-    box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 30%, transparent);
+    box-shadow: 0 8px 22px color-mix(in srgb, #b45cf6 34%, transparent);
   }
 
   .nav-items {
@@ -183,6 +205,11 @@
   padding: var(--page-pad);
 }
 
+/* Grid items default to min-width:auto, which lets wide chip rows push the page sideways. */
+.page > * {
+  min-width: 0;
+}
+
 .page-header {
   display: flex;
   min-height: 56px;
@@ -204,7 +231,7 @@
 
 .page-subtitle {
   margin-bottom: 2px;
-  color: var(--text-2);
+  color: var(--area-ink, var(--text-2));
   font-size: var(--fs-sm);
   font-weight: 600;
 }
@@ -262,7 +289,7 @@
 }
 
 .status-weather svg {
-  color: var(--warning);
+  color: var(--c-shopping);
 }
 
 .status-weather.stale {
@@ -369,14 +396,19 @@
   padding: 16px;
   border: 0;
   border-radius: var(--r-lg);
-  background: var(--surface-2);
+  background: var(--area-soft);
   color: var(--text);
   text-align: left;
-  transition: background-color 0.15s var(--ease), transform 0.1s var(--ease);
+  transition: transform 0.12s var(--ease), box-shadow 0.15s var(--ease);
 }
 
+.capture-event { --area: var(--c-calendar); --area-soft: var(--c-calendar-soft); --area-ink: var(--c-calendar-ink); }
+.capture-task { --area: var(--c-tasks); --area-soft: var(--c-tasks-soft); --area-ink: var(--c-tasks-ink); }
+.capture-shopping { --area: var(--c-shopping); --area-soft: var(--c-shopping-soft); --area-ink: var(--c-shopping-ink); }
+.capture-reminder { --area: var(--c-reminders); --area-soft: var(--c-reminders-soft); --area-ink: var(--c-reminders-ink); }
+
 .capture-option:hover:not(:disabled) {
-  background: var(--surface-3);
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--area) 45%, transparent);
 }
 
 .capture-option:active:not(:disabled) {
@@ -389,18 +421,15 @@
 
 .capture-icon {
   display: grid;
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   place-items: center;
   margin-bottom: 8px;
-  border-radius: 14px;
-  background: var(--surface);
-  color: var(--accent-ink);
+  border-radius: 15px;
+  background: var(--area);
+  color: #fff;
+  box-shadow: 0 6px 14px color-mix(in srgb, var(--area) 35%, transparent);
 }
-
-.capture-event .capture-icon { color: #3b6fd1; }
-.capture-shopping .capture-icon { color: #c06a2b; }
-.capture-reminder .capture-icon { color: #8a55c7; }
 
 .capture-label {
   font-size: var(--fs-md);
@@ -410,4 +439,11 @@
 .capture-hint {
   color: var(--text-2);
   font-size: var(--fs-sm);
+}
+
+@media (max-width: 599px) {
+  /* Secondary page actions that duplicate the floating add button. */
+  .hide-phone {
+    display: none !important;
+  }
 }

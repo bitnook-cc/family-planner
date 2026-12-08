@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import type { KeyboardEvent } from "react";
-import { LoaderCircle, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import {
   autocompleteGooglePlaces,
   getGooglePlaceDetails,
@@ -127,7 +127,7 @@ export function GooglePlaceTypeahead({
   };
 
   return (
-    <div className="google-place-typeahead">
+    <div className="google-place-typeahead field">
       <label htmlFor={id}>{label}</label>
       <div className="google-place-input-wrap">
         <MapPin aria-hidden="true" size={17} />
@@ -154,9 +154,9 @@ export function GooglePlaceTypeahead({
           role="combobox"
           value={value}
         />
-        {searching || selecting ? <LoaderCircle aria-label="Loading locations" className="typeahead-spinner" size={17} /> : null}
+        {searching || selecting ? <span aria-label="Loading locations" className="typeahead-spinner" role="img" /> : null}
         {open && suggestions.length ? (
-          <div className="google-place-suggestions" id={listboxId} role="listbox">
+          <div className="google-place-suggestions suggestions" id={listboxId} role="listbox">
             {suggestions.map((suggestion, index) => (
               <button
                 aria-selected={activeIndex === index}

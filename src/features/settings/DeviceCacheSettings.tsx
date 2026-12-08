@@ -1,11 +1,13 @@
 import { useState } from "react";
+import { HardDrive, Trash2 } from "lucide-react";
+import { ConfirmButton, SettingsCard, SettingsStatus } from "./SettingsCard";
 
 export function DeviceCacheSettings() {
   const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState<string | null>(null);
   async function clear() {
-    if (!window.confirm("Clear cached household data and shopping suggestions on this browser? Google login and your settings PIN stay in place. Unsynced reminder acknowledgements are retained.")) return;
     setBusy(true);
+    setMessage(null);
     try {
       for (const key of Object.keys(localStorage)) {
         // Also clear the inert preference left by the retired picture mode.
@@ -21,5 +23,26 @@ export function DeviceCacheSettings() {
       window.location.reload();
     } catch { setMessage("Cached data could not be cleared. Close other Homebase tabs and retry."); setBusy(false); }
   }
-  return <section className="panel settings-section"><h3>Cached data on this device</h3><p>Household data and shopping suggestions are isolated by household. Cached reads remain available after a temporary outage. Clear them before handing this browser to someone else.</p><button className="secondary-button" disabled={busy} onClick={() => void clear()} type="button">Clear cached data</button><p role="status">{message}</p></section>;
+  return (
+    <SettingsCard
+      className="cache-settings"
+      description="Offline copies of household data and shopping suggestions."
+      icon={<HardDrive size={20} />}
+      title="Data on this device"
+      titleId="device-cache-title"
+    >
+      <div className="settings-actions">
+        <ConfirmButton
+          confirmHint="Sign-in and the settings PIN stay. The app will reload."
+          confirmLabel="Tap again to clear"
+          disabled={busy}
+          icon={<Trash2 size={17} aria-hidden="true" />}
+          onConfirm={clear}
+        >
+          Clear cached data
+        </ConfirmButton>
+      </div>
+      <SettingsStatus error message={message} />
+    </SettingsCard>
+  );
 }

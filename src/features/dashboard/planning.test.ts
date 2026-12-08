@@ -1,11 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { dayEmphasis, scheduledTomorrow, taskMatches, taskOverdue } from "./planning";
+import { scheduledTomorrow, taskMatches, taskOverdue } from "./planning";
 import type { ResponsibilityTask } from "../../integrations/responsibilities";
 const task: ResponsibilityTask = { id: "task", title: "School bag", notes: null, recurrence: "none", dueDate: "2026-09-07", dueTime: "08:00", profileIds: [], completed: false, occurrenceDate: "2026-09-07", scheduledToday: true, timing: "", subtasks: [] };
 describe("adaptive household planning", () => {
-  it("changes emphasis only at stable day boundaries", () => {
-    expect(dayEmphasis(11).phase).toBe("morning"); expect(dayEmphasis(12).phase).toBe("daytime"); expect(dayEmphasis(17).phase).toBe("evening");
-  });
   it("distinguishes overdue and complete work", () => {
     expect(taskOverdue(task, "2026-09-07", "09:00")).toBe(true);
     expect(taskOverdue({ ...task, completed: true }, "2026-09-07", "09:00")).toBe(false);

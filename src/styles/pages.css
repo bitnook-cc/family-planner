@@ -223,6 +223,9 @@
 }
 
 .tomorrow {
+  --area: var(--c-today);
+  --area-soft: var(--c-today-soft);
+  --area-ink: var(--c-today-ink);
   margin-top: 12px;
   padding-top: 16px;
   border-top: 1px solid var(--border);
@@ -302,7 +305,7 @@
 }
 
 .weather-now > svg {
-  color: var(--warning);
+  color: var(--c-shopping);
 }
 
 .weather-now > div:first-of-type {
@@ -366,7 +369,7 @@
 }
 
 .hourly-weather small.wet {
-  color: #3b6fd1;
+  color: var(--c-calendar-ink);
   font-weight: 650;
 }
 
@@ -504,6 +507,23 @@
   font-weight: 700;
 }
 
+.task-group > .group-label::before {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--area);
+  content: "";
+}
+
+.bucket-overdue > .group-label::before {
+  background: var(--danger);
+}
+
+.bucket-upcoming > .group-label::before,
+.bucket-someday > .group-label::before {
+  background: var(--text-3);
+}
+
 .group-label span {
   color: var(--text-3);
   font-weight: 600;
@@ -561,7 +581,7 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 50%;
-  background: conic-gradient(var(--p, var(--accent)) var(--pct), var(--surface-3) 0);
+  background: conic-gradient(var(--p, var(--area, var(--accent))) var(--pct), var(--surface-3) 0);
 }
 
 .routine-ring span {
@@ -789,10 +809,17 @@
   gap: 16px;
 }
 
+/* Masonry-style columns so short categories don't leave gaps. */
 @media (min-width: 720px) {
   .shopping-groups {
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-    align-items: start;
+    display: block;
+    columns: 2 320px;
+    column-gap: 16px;
+  }
+
+  .shopping-groups > .shopping-group {
+    margin-bottom: 16px;
+    break-inside: avoid;
   }
 }
 

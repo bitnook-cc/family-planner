@@ -9,8 +9,8 @@ export const householdProfile: Profile = {
   id: "family",
   name: "Household",
   initial: "H",
-  colour: "#8a6929",
-  tint: "#f5ead0",
+  colour: "#64748b",
+  tint: "#eef1f5",
 };
 
 export function tintForColour(colour: string) {

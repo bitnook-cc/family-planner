@@ -3,11 +3,6 @@ import { isScheduledOn } from "../responsibilities/recurrence";
 import { addDateDays } from "../../lib/time";
 
 export type TaskFilter = "open" | "today" | "overdue" | "upcoming" | "completed" | "all";
-export function dayEmphasis(hour: number) {
-  if (hour < 12) return { phase: "morning", title: "Ready for today", detail: "Check what’s due and what’s coming up before heading out." };
-  if (hour < 17) return { phase: "daytime", title: "Keep today on track", detail: "Your next event, open responsibilities, and time to leave." };
-  return { phase: "evening", title: "Wind down, look ahead", detail: "Finish the essentials and take a moment to prepare for tomorrow." };
-}
 export function taskOverdue(task: ResponsibilityTask, date: string, time: string) {
   if (task.completed) return false;
   if (task.recurrence !== "none") return task.scheduledToday && Boolean(task.dueTime && task.dueTime < time);
