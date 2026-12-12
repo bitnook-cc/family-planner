@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { AuthContext } from "../auth/AuthContext";
 import { CalendarReplicaContext } from "./CalendarReplicaContext";
@@ -12,12 +13,16 @@ function renderBoundary({
   includeConnection = true,
   replicaState = "ready",
   hasReplica = true,
+  reconnectNeeded = false,
+  connect = vi.fn(async () => undefined),
 }: {
   defaultCalendarId?: string;
   state?: "idle" | "loading" | "ready" | "error";
   includeConnection?: boolean;
   replicaState?: CalendarReplicaState;
   hasReplica?: boolean;
+  reconnectNeeded?: boolean;
+  connect?: () => Promise<void>;
 } = {}) {
   return render(
     <AuthContext.Provider
@@ -45,7 +50,7 @@ function renderBoundary({
             defaultCalendarId,
           } : null,
           error: null,
-          connect: vi.fn(async () => undefined),
+          connect,
           createCalendar: vi.fn(async () => undefined),
           disconnect: vi.fn(async () => undefined),
           refresh: vi.fn(async () => undefined),
@@ -58,6 +63,7 @@ function renderBoundary({
           snapshot: null,
           hasReplica,
           error: null,
+          reconnectNeeded,
           ensureRange: vi.fn(async () => undefined),
           refresh: vi.fn(async () => undefined),
         }}>
@@ -107,6 +113,23 @@ describe("CalendarSetupBoundary", () => {
   it("keeps the planner visible during a later connection refresh", () => {
     renderBoundary({ defaultCalendarId: "family", state: "loading" });
 
+    expect(screen.getByRole("heading", { name: "Planner dashboard" })).toBeInTheDocument();
+  });
+
+  it("offers to reconnect straight away when Google access has expired", async () => {
+    const connect = vi.fn(async () => undefined);
+    renderBoundary({ defaultCalendarId: "family", replicaState: "error", hasReplica: false, reconnectNeeded: true, connect });
+
+    expect(screen.getByRole("heading", { name: "Reconnect Google Calendar" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Planner dashboard" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Reconnect Google Calendar" }));
+    expect(connect).toHaveBeenCalledTimes(1);
+  });
+
+  it("lets the family carry on without the calendar for now", async () => {
+    renderBoundary({ defaultCalendarId: "family", replicaState: "error", hasReplica: false, reconnectNeeded: true });
+
+    await userEvent.click(screen.getByRole("button", { name: "Not now" }));
     expect(screen.getByRole("heading", { name: "Planner dashboard" })).toBeInTheDocument();
   });
 });

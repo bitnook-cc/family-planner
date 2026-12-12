@@ -24,6 +24,8 @@ export interface CalendarReplicaContextValue {
   snapshot: CalendarReplicaSnapshot | null;
   hasReplica: boolean;
   error: string | null;
+  /** Google refused the stored calendar access: an adult must reconnect. */
+  reconnectNeeded: boolean;
   ensureRange: (timeMin: string, timeMax: string) => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -33,6 +35,7 @@ export const CalendarReplicaContext = createContext<CalendarReplicaContextValue>
   snapshot: null,
   hasReplica: false,
   error: null,
+  reconnectNeeded: false,
   ensureRange: async () => undefined,
   refresh: async () => undefined,
 });

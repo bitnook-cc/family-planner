@@ -63,6 +63,8 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
   const snapshotRef = useRef<CalendarReplicaSnapshot | null>(null);
   const activeRangeRef = useRef<SyncRange | null>(null);
   const inFlightRef = useRef(new Map<string, Promise<void>>());
+  const reconnectNeededRef = useRef<string | null>(null);
+  const [reconnectNeeded, setReconnectNeeded] = useState(false);
   const [snapshot, setSnapshot] = useState<CalendarReplicaSnapshot | null>(null);
   const [state, setState] = useState<CalendarReplicaState>(
     status === "unconfigured" ? "ready" : "idle",
@@ -77,8 +79,15 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
   const syncRange = useCallback(async (
     range: SyncRange,
     showLoadingWithoutReplica = false,
+    force = false,
   ) => {
     if (!scopeKey || !household || !calendarId) return;
+    // While Google access needs reconnecting every call fails the same way:
+    // only the initial sync or an explicit refresh may try again.
+    if (reconnectNeededRef.current && !force) {
+      debugLog("calendar-sync", "skipped: Google Calendar needs reconnecting");
+      return;
+    }
     const requestScope = scopeKey;
     const requestKey = `${requestScope}:${range.timeMin}:${range.timeMax}`;
     const existing = inFlightRef.current.get(requestKey);
@@ -131,6 +140,8 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
             ),
           ].slice(0, MAX_REPLICA_WINDOWS),
         };
+        reconnectNeededRef.current = null;
+        setReconnectNeeded(false);
         remember(next);
         await writeCalendarReplica(next);
         if (scopeKeyRef.current !== requestScope) return;
@@ -142,6 +153,8 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
         const cached = currentReplica(snapshotRef.current, household.id, calendarId);
         // The server explains expired Google access ("…choose Reconnect"); show that as is.
         const reconnect = caught instanceof Error && caught.message.includes("Reconnect") ? caught.message : null;
+        reconnectNeededRef.current = reconnect;
+        setReconnectNeeded(Boolean(reconnect));
         setState(cached?.windows.length ? "offline" : "error");
         setError(reconnect ?? (cached?.windows.length
           ? "Calendar sync failed: showing the last synced events."
@@ -164,16 +177,18 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
     if (available?.windows.some((window) => replicaWindowContains(window, timeMin, timeMax))) {
       return;
     }
-    await syncRange({ timeMin, timeMax }, !available?.windows.length);
+    // Never the full-screen loader here: views call this on mount, and
+    // unmounting them behind a spinner would make them call it again.
+    await syncRange({ timeMin, timeMax });
   }, [syncRange]);
 
   const refresh = useCallback(async () => {
-    await syncRange(activeRangeRef.current ?? rollingSyncRange(), !snapshotRef.current?.windows.length);
+    await syncRange(activeRangeRef.current ?? rollingSyncRange(), false, true);
   }, [syncRange]);
 
   const backgroundSync = useCallback(async () => {
     const rolling = rollingSyncRange();
-    await syncRange(rolling, !snapshotRef.current?.windows.length);
+    await syncRange(rolling);
     const active = activeRangeRef.current;
     if (active && (active.timeMin < rolling.timeMin || active.timeMax > rolling.timeMax)) {
       await syncRange(active);
@@ -183,6 +198,11 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     scopeKeyRef.current = scopeKey;
   }, [scopeKey]);
+
+  // A new calendar status (for example after Reconnect) may have fixed access.
+  useEffect(() => {
+    reconnectNeededRef.current = null;
+  }, [connection]);
 
   useEffect(() => {
     let active = true;
@@ -210,7 +230,7 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
         remember(cached);
         setState("ready");
       }
-      await syncRange(rollingSyncRange(), !cached?.windows.length);
+      await syncRange(rollingSyncRange(), !cached?.windows.length, true);
     });
 
     return () => {
@@ -274,7 +294,7 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<CalendarReplicaContextValue>(() => {
     if (demoSnapshot) {
-      return { state: "ready", snapshot: demoSnapshot, hasReplica: true, error: null, ensureRange, refresh };
+      return { state: "ready", snapshot: demoSnapshot, hasReplica: true, error: null, reconnectNeeded: false, ensureRange, refresh };
     }
     const scopedSnapshot = household && calendarId
       ? currentReplica(snapshot, household.id, calendarId)
@@ -287,10 +307,11 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
       snapshot: scopedSnapshot,
       hasReplica: Boolean(scopedSnapshot?.windows.length),
       error,
+      reconnectNeeded,
       ensureRange,
       refresh,
     };
-  }, [calendarId, demoSnapshot, ensureRange, error, household, refresh, scopeKey, snapshot, state]);
+  }, [calendarId, demoSnapshot, ensureRange, error, household, reconnectNeeded, refresh, scopeKey, snapshot, state]);
 
   return (
     <CalendarReplicaContext.Provider value={value}>

@@ -10,6 +10,7 @@ import {
 } from "./CalendarReplicaProvider";
 import { useGoogleCalendarEvents } from "./calendarEvents";
 import { GoogleCalendarContext } from "./GoogleCalendarContext";
+import { useCalendarReplica } from "./CalendarReplicaContext";
 
 const mocks = vi.hoisted(() => ({
   getEvents: vi.fn(),
@@ -139,7 +140,41 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+/** Mirrors CalendarSetupBoundary: hides the app while the replica is loading. */
+function StartupGate({ children }: { children: React.ReactNode }) {
+  const { state, hasReplica } = useCalendarReplica();
+  if (!hasReplica && (state === "idle" || state === "loading")) return <p>Loading your homebase…</p>;
+  return children;
+}
+
 describe("CalendarReplicaProvider", () => {
+  it("does not loop when sync keeps failing and nothing is cached", async () => {
+    mocks.readReplica.mockResolvedValue(null);
+    mocks.getEvents.mockRejectedValue(new Error("Google Calendar access has expired. Open Settings and choose Reconnect."));
+
+    render(
+      <Providers>
+        <StartupGate>
+          <ReplicaConsumer timeMin={new Date("2026-09-01T00:00:00Z")} timeMax={new Date("2026-09-02T00:00:00Z")} />
+          <ReplicaConsumer timeMin={new Date("2026-09-03T00:00:00Z")} timeMax={new Date("2026-09-04T00:00:00Z")} />
+        </StartupGate>
+      </Providers>,
+    );
+
+    await waitFor(() => expect(screen.getAllByTestId("replica-state")[0]).toHaveTextContent("error"));
+    expect(screen.getAllByText(/choose Reconnect/)[0]).toBeInTheDocument();
+    for (let round = 0; round < 5; round += 1) {
+      await act(async () => {
+        window.dispatchEvent(new Event("focus"));
+        await flushPromises();
+      });
+    }
+    // One initial sync; the views' range requests and focus retries are held
+    // back until the calendar connection changes (for example after Reconnect).
+    expect(mocks.getEvents).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Loading your homebase…")).not.toBeInTheDocument();
+  });
+
   it("shows an offline result instead of an endless startup spinner without a cache", async () => {
     Object.defineProperty(window.navigator, "onLine", { configurable: true, value: false });
     mocks.readReplica.mockResolvedValue(null);

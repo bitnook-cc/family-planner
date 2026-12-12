@@ -1509,3 +1509,17 @@ button.profile-row:hover {
   flex: 0 0 auto;
   margin-top: 2px;
 }
+
+/* Reconnect screen when Google refuses the stored calendar access. */
+.setup-reconnect-icon {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-inline: auto;
+  border-radius: 18px;
+  background: var(--c-calendar-soft);
+  color: var(--c-calendar-ink);
+}
+.setup-card:has(.setup-reconnect-icon) { text-align: center; }
+.setup-card:has(.setup-reconnect-icon) > .btn { width: 100%; }
