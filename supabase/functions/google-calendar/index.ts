@@ -11,6 +11,7 @@ import {
 import {
   CalendarApiError,
   createGoogleCalendar,
+  GoogleTokenError,
   googleAuthorizationUrl,
   listGoogleCalendars,
 } from "../_shared/google.ts";
@@ -222,6 +223,12 @@ Deno.serve(async (request) => {
   } catch (error) {
     if (error instanceof CalendarApiError) return json(request, { error: error.status === 412 ? "This event changed in Google Calendar. Reload it before saving." : "Google Calendar could not complete this request." }, error.status);
     console.error(error instanceof Error ? error.message : "Calendar function failed");
+    if (error instanceof GoogleTokenError && error.needsReconnect) {
+      return json(request, {
+        error: "Google Calendar access has expired. Open Settings and choose Reconnect.",
+        reconnect: true,
+      }, 409);
+    }
     return json(request, { error: "Calendar service unavailable" }, 502);
   }
 });

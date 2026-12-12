@@ -131,13 +131,15 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
         if (scopeKeyRef.current !== requestScope) return;
         setState("ready");
         setError(null);
-      } catch {
+      } catch (caught) {
         if (scopeKeyRef.current !== requestScope) return;
         const cached = currentReplica(snapshotRef.current, household.id, calendarId);
+        // The server explains expired Google access ("…choose Reconnect"); show that as is.
+        const reconnect = caught instanceof Error && caught.message.includes("Reconnect") ? caught.message : null;
         setState(cached?.windows.length ? "offline" : "error");
-        setError(cached?.windows.length
+        setError(reconnect ?? (cached?.windows.length
           ? "Calendar sync failed: showing the last synced events."
-          : "Google Calendar events could not be synced.");
+          : "Google Calendar events could not be synced."));
       }
     })();
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CalendarApiError, deleteGoogleCalendarEvent, insertGoogleCalendarEvent, listGoogleCalendarChanges, mutateGoogleCalendarEvent, putGoogleCalendarEvent, watchGoogleCalendarEvents } from "./google";
+import { CalendarApiError, GoogleTokenError, deleteGoogleCalendarEvent, insertGoogleCalendarEvent, listGoogleCalendarChanges, mutateGoogleCalendarEvent, putGoogleCalendarEvent, watchGoogleCalendarEvents } from "./google";
 
 afterEach(() => vi.restoreAllMocks());
 const event = { id: "a12345", summary: "School", start: { date: "2026-09-01" }, end: { date: "2026-09-03" } };
@@ -67,5 +67,13 @@ describe("Google Calendar mirror and push helpers", () => {
     expect(String(fetch.mock.calls[0][0])).toContain("home%40example.test/events/watch");
     expect(JSON.parse(String(fetch.mock.calls[0][1]?.body))).toMatchObject({ type: "web_hook", token: "secret", params: { ttl: "60" } });
     expect(result).toEqual({ id: "c1", resourceId: "r1", expiresAt: new Date(1800000000000) });
+  });
+});
+
+describe("GoogleTokenError", () => {
+  it("asks for a reconnect when Google rejects the stored grant", () => {
+    expect(new GoogleTokenError(400, "invalid_grant").needsReconnect).toBe(true);
+    expect(new GoogleTokenError(400, "invalid_grant").message).toBe("Google token exchange failed (400: invalid_grant)");
+    expect(new GoogleTokenError(500, null).needsReconnect).toBe(false);
   });
 });

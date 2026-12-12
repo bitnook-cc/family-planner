@@ -84,8 +84,25 @@ async function tokenRequest(parameters: URLSearchParams) {
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: parameters,
   });
-  if (!response.ok) throw new Error(`Google token exchange failed (${response.status})`);
+  if (!response.ok) {
+    const body = await response.json().catch(() => null) as { error?: unknown } | null;
+    throw new GoogleTokenError(response.status, typeof body?.error === "string" ? body.error : null);
+  }
   return (await response.json()) as GoogleTokenResponse;
+}
+
+/**
+ * Google refused to issue a token. `invalid_grant` means the stored
+ * authorisation expired or was revoked: the adult must reconnect Google.
+ */
+export class GoogleTokenError extends Error {
+  constructor(public status: number, public code: string | null) {
+    super(`Google token exchange failed (${status}${code ? `: ${code}` : ""})`);
+  }
+
+  get needsReconnect() {
+    return this.code === "invalid_grant" || this.code === "unauthorized_client" || this.status === 401;
+  }
 }
 
 export function exchangeAuthorizationCode(code: string) {
