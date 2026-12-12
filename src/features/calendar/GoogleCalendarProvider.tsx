@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { debugCaller, debugLog, useDebugChange, useDebugMount } from "../../lib/debug";
 import { supabase } from "../../integrations/supabase/client";
 import type { ReactNode } from "react";
 import { readLocal, writeLocal } from "../../lib/localCache";
@@ -34,6 +35,7 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     if (status !== "signedIn" || !household) return;
+    debugLog("calendar-status", "refresh", debugCaller());
     setState("loading");
     setError(null);
     try {
@@ -70,10 +72,13 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
   }, [cacheKey, household, householdState, status]);
 
   useEffect(() => {
-    const reload = () => void refresh();
+    const reload = (event?: Event) => {
+      debugLog("calendar-status", `refresh on ${event?.type ?? "5-minute timer"}`);
+      void refresh();
+    };
     window.addEventListener("online", reload);
     window.addEventListener("focus", reload);
-    const timer = window.setInterval(reload, 5 * 60_000);
+    const timer = window.setInterval(() => reload(), 5 * 60_000);
     return () => { window.removeEventListener("online", reload); window.removeEventListener("focus", reload); window.clearInterval(timer); };
   }, [refresh]);
 
@@ -100,6 +105,11 @@ export function GoogleCalendarProvider({ children }: { children: ReactNode }) {
       void client.removeChannel(channel);
     };
   }, [household, status, taskMirror]);
+
+  useDebugMount("GoogleCalendarProvider");
+  useDebugChange("calendar-status.state", state);
+  useDebugChange("calendar-status.error", error);
+  useDebugChange("calendar-status.replicaKey", connection?.replicaKey ?? null);
 
   const value = useMemo<GoogleCalendarContextValue>(
     () => ({

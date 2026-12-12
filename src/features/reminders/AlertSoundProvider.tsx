@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDebugMount } from "../../lib/debug";
 import type { ReactNode } from "react";
 import { BellRing, Check, Volume2, VolumeX } from "lucide-react";
 import { Avatar, personStyle } from "../../components/people";
@@ -127,6 +128,7 @@ function AlertOverlay({
 }
 
 export function AlertSoundProvider({ children }: { children: ReactNode }) {
+  useDebugMount("AlertSoundProvider");
   const { household } = useHousehold();
   const { tasks } = useResponsibilities();
   const [soundEnabled, setSoundEnabledState] = useState(readSoundPreference);

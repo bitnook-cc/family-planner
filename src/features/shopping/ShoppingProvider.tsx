@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDebugMount } from "../../lib/debug";
 import type { ReactNode } from "react";
 import { initialShopping } from "../../data/fixtures";
 import {
@@ -37,6 +38,7 @@ function mergeCompletedHistory(history: ShoppingHistoryItem[], items: ShoppingIt
 }
 
 export function ShoppingProvider({ children }: { children: ReactNode }) {
+  useDebugMount("ShoppingProvider");
   const { status, user } = useAuth();
   const { household } = useHousehold();
   const demo = status === "unconfigured";

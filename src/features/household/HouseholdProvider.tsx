@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { debugCaller, debugLog, useDebugChange, useDebugMount } from "../../lib/debug";
 import type { ReactNode } from "react";
 import {
   createHouseholdInvitation,
@@ -41,6 +42,7 @@ const demoHouseholdProfiles: HouseholdProfileRecord[] = Object.values(demoProfil
   }));
 
 export function HouseholdProvider({ children }: { children: ReactNode }) {
+  useDebugMount("HouseholdProvider");
   const { status, user } = useAuth();
   const demo = status === "unconfigured";
   const [state, setState] = useState<HouseholdState>(demo ? "ready" : "loading");
@@ -62,6 +64,7 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(async () => {
     if (!user || status !== "signedIn") return;
+    debugLog("household", "refresh", debugCaller());
     setState("loading");
     try {
       applySnapshot(await getHouseholdSnapshot(user));
@@ -102,6 +105,9 @@ export function HouseholdProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (user && household && state === "ready") writeLocal(`homebase:bootstrap:${user.id}`, { household, profiles, invitations });
   }, [household, invitations, profiles, state, user]);
+
+  useDebugChange("household.state", state);
+  useDebugChange("household.id", household?.id ?? null);
 
   const value = useMemo<HouseholdContextValue>(
     () => ({

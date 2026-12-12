@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { debugEnabled, debugFetch } from "../../lib/debug";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
 const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
@@ -12,5 +13,6 @@ export const supabase = isSupabaseConfigured
         persistSession: true,
         autoRefreshToken: true,
       },
+      ...(debugEnabled ? { global: { fetch: debugFetch } } : {}),
     })
   : null;

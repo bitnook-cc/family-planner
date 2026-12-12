@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useDebugChange, useDebugMount } from "./lib/debug";
 import { CalendarDays, CircleCheckBig, House, Settings2, ShoppingBasket } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
@@ -71,6 +72,8 @@ export function App() {
   const { refresh: refreshCalendar } = useCalendarReplica();
   const [capture, setCapture] = useState<CaptureKind | null>(null);
   useAppearance();
+  useDebugMount("App");
+  useDebugChange("route", location.pathname + location.search);
 
   return (
     <ToastProvider>

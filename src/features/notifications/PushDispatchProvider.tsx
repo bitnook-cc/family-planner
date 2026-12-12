@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useDebugMount } from "../../lib/debug";
 import type { ReactNode } from "react";
 import {
   dispatchPushNotifications,
@@ -10,6 +11,7 @@ import { useHousehold } from "../household/HouseholdContext";
 const foregroundDispatchInterval = 60_000;
 
 export function PushDispatchProvider({ children }: { children: ReactNode }) {
+  useDebugMount("PushDispatchProvider");
   const { status } = useAuth();
   const { household } = useHousehold();
 

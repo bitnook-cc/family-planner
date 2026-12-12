@@ -1,4 +1,5 @@
 import { demoDataEnabled, demoWeather } from "../../data/demoData";
+import { useDebugMount } from "../../lib/debug";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { getWeatherForecast } from "../../integrations/weather";
@@ -19,6 +20,7 @@ function cacheMatchesLocation(
 }
 
 export function WeatherProvider({ children }: { children: ReactNode }) {
+  useDebugMount("WeatherProvider");
   const { status } = useAuth();
   const { household } = useHousehold();
   const location = household?.weatherLocation ?? null;

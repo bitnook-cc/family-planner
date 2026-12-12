@@ -96,3 +96,37 @@ button:disabled {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Diagnostics overlay (?debug=1). Deliberately plain and above everything. */
+.debug-overlay {
+  position: fixed;
+  left: 8px;
+  bottom: 8px;
+  z-index: 1000;
+  width: min(440px, calc(100vw - 16px));
+  max-height: 46vh;
+  overflow: auto;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgb(10 10 20 / 0.88);
+  color: #e8e8f0;
+  font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.3);
+}
+.debug-overlay header { display: flex; align-items: center; gap: 8px; }
+.debug-overlay header span { flex: 1; opacity: 0.7; }
+.debug-overlay button {
+  min-height: 0;
+  padding: 3px 8px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  box-shadow: none;
+}
+.debug-overlay ol { margin: 0; padding: 0; list-style: none; }
+.debug-overlay li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.debug-overlay time { opacity: 0.6; }
+.debug-overlay-label { margin: 6px 0 2px; opacity: 0.6; text-transform: uppercase; letter-spacing: 0.06em; font-size: 10px; }
+.debug-overlay-collapsed { width: auto; max-height: none; cursor: pointer; }

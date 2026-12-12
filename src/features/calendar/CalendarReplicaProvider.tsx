@@ -1,4 +1,5 @@
 import { demoCalendarSnapshot, demoDataEnabled } from "../../data/demoData";
+import { debugCaller, debugLog, useDebugChange, useDebugMount } from "../../lib/debug";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { getGoogleCalendarEvents } from "../../integrations/googleCalendar";
@@ -104,7 +105,11 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
         );
         if (scopeKeyRef.current !== requestScope) return;
 
-        if (result.calendarId !== calendarId) { await refreshConnection(); return; }
+        if (result.calendarId !== calendarId) {
+          debugLog("calendar-sync", "replica key mismatch: refreshing calendar status", { server: result.calendarId, local: calendarId });
+          await refreshConnection();
+          return;
+        }
 
         const syncedAt = new Date().toISOString();
         const latest = currentReplica(snapshotRef.current, household.id, calendarId);
@@ -132,6 +137,7 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
         setState("ready");
         setError(null);
       } catch (caught) {
+        debugLog("calendar-sync", "sync failed", caught instanceof Error ? caught.message : String(caught));
         if (scopeKeyRef.current !== requestScope) return;
         const cached = currentReplica(snapshotRef.current, household.id, calendarId);
         // The server explains expired Google access ("…choose Reconnect"); show that as is.
@@ -152,6 +158,7 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
   }, [calendarId, household, refreshConnection, remember, scopeKey]);
 
   const ensureRange = useCallback(async (timeMin: string, timeMax: string) => {
+    debugLog("calendar-sync", "ensureRange", { timeMin, timeMax, caller: debugCaller() });
     activeRangeRef.current = { timeMin, timeMax };
     const available = snapshotRef.current;
     if (available?.windows.some((window) => replicaWindowContains(window, timeMin, timeMax))) {
@@ -190,6 +197,7 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
       }
 
       const requestScope = scopeKey;
+      debugLog("calendar-sync", "initial sync for scope", { scopeKey, calendarId });
       snapshotRef.current = null;
       activeRangeRef.current = null;
       setSnapshot(null);
@@ -212,11 +220,14 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!scopeKey) return;
-    const syncNow = () => void backgroundSync();
+    const syncNow = (event?: Event) => {
+      debugLog("calendar-sync", `background sync on ${event?.type ?? "fallback timer"}`);
+      void backgroundSync();
+    };
     const syncWhenVisible = () => {
       if (document.visibilityState === "visible") syncNow();
     };
-    const interval = window.setInterval(syncNow, CALENDAR_SYNC_INTERVAL_MS);
+    const interval = window.setInterval(() => syncNow(), CALENDAR_SYNC_INTERVAL_MS);
     window.addEventListener("focus", syncNow);
     window.addEventListener("online", syncNow);
     document.addEventListener("visibilitychange", syncWhenVisible);
@@ -234,6 +245,7 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
     let timer: number | undefined;
     const syncSoon = () => {
       window.clearTimeout(timer);
+      debugLog("calendar-sync", "realtime change signal received");
       timer = window.setTimeout(() => void backgroundSync(), CALENDAR_SIGNAL_DEBOUNCE_MS);
     };
     const channel = client.channel(`calendar-sync:${household.id}`)
@@ -255,6 +267,10 @@ export function CalendarReplicaProvider({ children }: { children: ReactNode }) {
       : null,
     [household, status],
   );
+
+  useDebugMount("CalendarReplicaProvider");
+  useDebugChange("calendar-sync.state", state);
+  useDebugChange("calendar-sync.scope", scopeKey);
 
   const value = useMemo<CalendarReplicaContextValue>(() => {
     if (demoSnapshot) {

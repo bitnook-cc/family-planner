@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDebugMount } from "../../lib/debug";
 import type { ReactNode } from "react";
 import { initialRecurringTasks, initialRoutineSubtasks, initialTasks } from "../../data/fixtures";
 import {
@@ -215,6 +216,7 @@ function setTaskState(tasks: ResponsibilityTask[], targetIds: Set<string>, compl
 }
 
 export function ResponsibilitiesProvider({ children }: { children: ReactNode }) {
+  useDebugMount("ResponsibilitiesProvider");
   const { status, user } = useAuth();
   const { household } = useHousehold();
   const demo = status === "unconfigured";

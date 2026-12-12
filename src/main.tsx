@@ -17,12 +17,20 @@ import { AlertSoundProvider } from "./features/reminders/AlertSoundProvider";
 import { ResponsibilitiesProvider } from "./features/responsibilities/ResponsibilitiesProvider";
 import { ShoppingProvider } from "./features/shopping/ShoppingProvider";
 import { WeatherProvider } from "./features/weather/WeatherProvider";
+import { DebugOverlay } from "./components/DebugOverlay";
+import { debugLog, useDebugChange } from "./lib/debug";
 import "./styles/index.css";
 
-registerSW({ immediate: true });
+registerSW({
+  immediate: true,
+  onRegisteredSW: (url) => debugLog("service-worker", `registered ${url}`),
+  onOfflineReady: () => debugLog("service-worker", "offline ready"),
+  onRegisterError: (error: unknown) => debugLog("service-worker", "registration failed", String(error)),
+});
 
 function AccountHousehold({ children }: { children: ReactNode }) {
   const { user } = useAuth();
+  useDebugChange("household tree key", user?.id ?? "demo");
   return <HouseholdProvider key={user?.id ?? "demo"}>{children}</HouseholdProvider>;
 }
 
@@ -54,6 +62,7 @@ createRoot(document.getElementById("root")!).render(
           </AuthBoundary>
         </AuthProvider>
         <Analytics />
+        <DebugOverlay />
       </PwaInstallProvider>
     </BrowserRouter>
   </StrictMode>,

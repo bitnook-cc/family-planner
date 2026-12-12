@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { debugLog, useDebugChange, useDebugMount } from "../../lib/debug";
 import type { ReactNode } from "react";
 import type { User } from "@supabase/supabase-js";
 import { disablePushNotifications } from "../../integrations/pushNotifications";
@@ -22,6 +23,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (cached) void Promise.resolve().then(() => { if (active) { setUser(cached); setStatus("signedIn"); } });
     }
     void supabase.auth.getSession().then(({ data }) => {
+      debugLog("auth", `initial session ${data.session ? "found" : "missing"}`);
       if (!active) return;
       if (!data.session && !navigator.onLine && readLocal<User>("homebase:last-user")) return;
       setUser(data.session?.user ?? null);
@@ -33,7 +35,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(cached); setStatus(cached ? "signedIn" : "signedOut");
     });
 
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      debugLog("auth", `event ${event}`, { hasSession: Boolean(session), online: navigator.onLine });
       if (!session && !navigator.onLine && readLocal<User>("homebase:last-user")) return;
       setUser(session?.user ?? null);
       setStatus(session ? "signedIn" : "signedOut");
@@ -55,6 +58,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.removeEventListener("online", validate);
     };
   }, []);
+
+  useDebugMount("AuthProvider");
+  useDebugChange("auth.status", status);
+  useDebugChange("auth.user", user?.id ?? null);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -110,6 +117,7 @@ export function AuthBoundary({ children }: { children: ReactNode }) {
   const { status, signInWithGoogle } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
+  useDebugChange("auth screen", status === "unconfigured" || status === "signedIn" ? "app" : status);
 
   if (status === "unconfigured" || status === "signedIn") return children;
 

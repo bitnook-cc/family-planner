@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useDebugChange, useDebugMount } from "../../lib/debug";
 import { Check, LockKeyhole, RotateCw } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { useHousehold } from "../household/HouseholdContext";
@@ -20,6 +21,15 @@ export function CalendarSetupBoundary({ children }: { children: ReactNode }) {
   const { state: householdState, error: householdError, refresh: refreshHousehold } = useHousehold();
   const { connection, state } = useGoogleCalendar();
   const { state: replicaState, hasReplica } = useCalendarReplica();
+  const screen = status === "unconfigured" ? "app (demo)"
+    : householdState === "error" ? "household error"
+      : householdState === "loading" ? "loading: household"
+        : (state === "idle" || state === "loading") && !connection ? `loading: calendar status (${state})`
+          : Boolean(connection?.defaultCalendarId) && !hasReplica && (replicaState === "idle" || replicaState === "loading") ? `loading: calendar events (${replicaState})`
+            : connection?.connected && connection.defaultCalendarId ? "app"
+              : "calendar setup";
+  useDebugMount("CalendarSetupBoundary");
+  useDebugChange("screen", screen);
 
   if (status === "unconfigured") return children;
   if (householdState === "error") {
