@@ -19,8 +19,11 @@ function useOnline() {
   return online;
 }
 
-/** Household clock, current weather and an offline marker. */
-export function StatusCluster({ large = false }: { large?: boolean }) {
+/**
+ * Household clock, current weather and an offline marker. The Today board can
+ * hide the clock or weather while it shows them as widgets.
+ */
+export function StatusCluster({ large = false, hideWeather = false, hideClock = false }: { large?: boolean; hideWeather?: boolean; hideClock?: boolean }) {
   const { household } = useHousehold();
   const { weather, state } = useWeather();
   const online = useOnline();
@@ -39,7 +42,7 @@ export function StatusCluster({ large = false }: { large?: boolean }) {
           <span>Offline</span>
         </span>
       ) : null}
-      {weather ? (
+      {weather && !hideWeather ? (
         <span
           role="img"
           aria-label={`${Math.round(weather.current.temperature)} degrees, ${weather.current.condition}. High ${Math.round(weather.today.high)}, low ${Math.round(weather.today.low)}.`}
@@ -56,10 +59,10 @@ export function StatusCluster({ large = false }: { large?: boolean }) {
           ) : null}
         </span>
       ) : null}
-      <time className="status-clock" dateTime={now.toISOString()} aria-label={`Current time ${time}`}>
+      {hideClock ? null : <time className="status-clock" dateTime={now.toISOString()} aria-label={`Current time ${time}`}>
         {clock}
         {period ? <small>{period}</small> : null}
-      </time>
+      </time>}
     </div>
   );
 }

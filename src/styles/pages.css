@@ -3,9 +3,9 @@
  * ------------------------------------------------------------------------- */
 
 /* Today is a 4 × 4 board that fills the screen on tablets and larger, so the
-   page never scrolls. Widgets sit at their packed places (--x, --y) and cover
-   --w columns and --h rows; lists inside show what fits and end with
-   "+N more". Phones get a simple stack in the same order. */
+   page never scrolls. Widgets sit at their cells (--x, --y) and cover --w
+   columns and --h rows; lists inside show what fits and end with "+N more".
+   Phones get a simple stack in reading order, except while customizing. */
 .dashboard-grid {
   display: grid;
   gap: 16px;
@@ -13,16 +13,19 @@
 }
 
 .widget {
+  position: relative;
   display: grid;
   min-width: 0;
   min-height: 0;
 }
 
-.widget:empty {
-  display: none;
+.widget-content {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
 }
 
-.widget > .card {
+.widget-content > .card {
   display: flex;
   min-width: 0;
   min-height: 0;
@@ -62,7 +65,7 @@
     grid-row: var(--y) / span var(--h);
   }
 
-  .widget > .card {
+  .widget-content > .card {
     height: 100%;
     padding: var(--space-4);
     overflow: hidden;
@@ -90,6 +93,344 @@
   .today-page {
     --today-chrome: 32px;
   }
+}
+
+/* Customizing always shows the real board, phones included. */
+.today-page.customizing {
+  --today-chrome: calc(var(--tabbar-height) + var(--safe-bottom) + 88px);
+  height: calc(100dvh - var(--today-chrome));
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.dashboard-grid.customizing {
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+}
+
+.dashboard-grid.customizing .widget {
+  container-type: size;
+  grid-column: var(--x) / span var(--w);
+  grid-row: var(--y) / span var(--h);
+}
+
+.dashboard-grid.customizing .widget-content {
+  overflow: hidden;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.dashboard-grid.customizing .widget-content > .card {
+  height: 100%;
+}
+
+.dashboard-empty-cell {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  grid-column: var(--x) / span 1;
+  grid-row: var(--y) / span 1;
+  border: 2px dashed var(--border-strong);
+  border-radius: var(--r-lg);
+  background: transparent;
+  color: var(--text-3);
+  transition: background-color 0.15s var(--ease), color 0.15s var(--ease);
+}
+
+.dashboard-empty-cell:not(:disabled):hover {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+
+.dashboard-empty-cell:disabled {
+  opacity: 0.6;
+}
+
+/* The editing layer sits over the (inert) widget. */
+.widget-edit {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.widget-move {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  place-items: center;
+  padding: 8px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.widget.dragging {
+  z-index: 3;
+}
+
+.widget.dragging .widget-move {
+  cursor: grabbing;
+}
+
+.widget.dragging .widget-edit {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
+  box-shadow: inset 0 0 0 3px var(--accent), var(--shadow-3);
+}
+
+.widget.invalid .widget-edit {
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
+  box-shadow: inset 0 0 0 3px var(--danger);
+}
+
+.widget-edit-label {
+  display: inline-flex;
+  max-width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-2);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.widget-edit-label small {
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.widget-remove {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  width: 40px;
+  min-width: 0;
+  height: 40px;
+  min-height: 0;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-2);
+  box-shadow: var(--shadow-2);
+}
+
+.widget-remove:hover {
+  color: var(--danger);
+}
+
+/* A corner grip: big enough for a finger. */
+.widget-resize {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 48px;
+  min-width: 0;
+  height: 48px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0 0 var(--r-lg) 0;
+  background:
+    linear-gradient(135deg, transparent 50%, var(--accent) 50%) no-repeat right 6px bottom 6px / 22px 22px;
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.widget-move:focus-visible,
+.widget-resize:focus-visible,
+.widget-remove:focus-visible {
+  outline: 3px solid var(--focus, var(--accent));
+  outline-offset: -3px;
+}
+
+.customize-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.widget-catalogue {
+  width: min(100%, 440px);
+}
+
+.widget-catalogue-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 8px 24px calc(24px + var(--safe-bottom));
+}
+
+.widget-catalogue-option {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 650;
+  text-align: left;
+}
+
+.widget-catalogue-option:hover {
+  background: var(--accent-soft);
+}
+
+.widget-catalogue-icon {
+  display: grid;
+  color: var(--accent-ink);
+}
+
+/* Weather widget: the reading, and the next hours once there's room. */
+.weather-widget {
+  --area: var(--c-calendar);
+  --area-soft: var(--c-calendar-soft);
+  --area-ink: var(--c-calendar-ink);
+  justify-content: center;
+}
+
+.weather-widget.stale {
+  opacity: 0.7;
+}
+
+.weather-widget-now {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 12px;
+}
+
+.weather-widget-now > svg {
+  flex: none;
+  color: var(--c-shopping);
+}
+
+.weather-widget-temp {
+  font-size: clamp(2rem, 22cqmin, 3.5rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.weather-widget-detail {
+  display: grid;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.weather-widget-detail > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.weather-widget-insight,
+.weather-widget-hours,
+.weather-widget-source {
+  display: none;
+}
+
+.weather-widget-insight {
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--info-soft);
+  font-size: var(--fs-sm);
+}
+
+.weather-widget-hours {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.weather-widget-hours > div {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 0;
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  font-size: var(--fs-sm);
+}
+
+.weather-widget-hours span,
+.weather-widget-hours small {
+  color: var(--text-2);
+  font-size: var(--fs-xs);
+}
+
+.weather-widget-hours small.wet {
+  color: var(--c-calendar-ink);
+  font-weight: 650;
+}
+
+.weather-widget-source {
+  color: var(--text-3);
+  font-size: var(--fs-xs);
+}
+
+@container (min-height: 260px) and (min-width: 300px) {
+  .weather-widget {
+    justify-content: flex-start;
+  }
+
+  .weather-widget-hours,
+  .weather-widget-source {
+    display: grid;
+  }
+}
+
+@container (min-height: 380px) and (min-width: 300px) {
+  .weather-widget-insight {
+    display: block;
+  }
+}
+
+/* Clock widget: as large as its cell allows. */
+.clock-widget {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.clock-widget-time {
+  font-size: clamp(2.5rem, 30cqmin, 9rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.clock-widget-time small {
+  margin-left: 4px;
+  color: var(--text-2);
+  font-size: 0.35em;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+
+.clock-widget-date {
+  color: var(--text-2);
+  font-size: clamp(0.85rem, 7cqmin, 1.4rem);
+  font-weight: 600;
 }
 
 /* A wall-mounted tablet trades the header's breathing room for board space. */
@@ -323,94 +664,6 @@
 .preview-calendar { --tone-soft: var(--c-calendar-soft); --tone-ink: var(--c-calendar-ink); }
 .preview-tasks { --tone-soft: var(--c-tasks-soft); --tone-ink: var(--c-tasks-ink); }
 .preview-shopping { --tone-soft: var(--c-shopping-soft); --tone-ink: var(--c-shopping-ink); }
-
-.dashboard-widget-rows {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.dashboard-widget-rows li {
-  display: flex;
-  min-height: 56px;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  border-top: 1px solid var(--border);
-}
-
-.dashboard-widget-rows li.hidden-widget .dashboard-widget-name {
-  color: var(--text-3);
-}
-
-.dashboard-widget-name {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 650;
-}
-
-.dashboard-widget-controls {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.settings-warning {
-  padding: 8px 12px;
-  border-radius: var(--r-sm);
-  background: var(--warning-soft);
-  color: var(--warning);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-}
-
-.widget-size {
-  position: relative;
-}
-
-.widget-size-button {
-  min-height: 36px;
-  padding: 0 12px;
-  font-size: var(--fs-sm);
-  font-variant-numeric: tabular-nums;
-}
-
-.widget-size-board {
-  position: absolute;
-  z-index: 5;
-  top: calc(100% + 6px);
-  right: 0;
-  display: grid;
-  gap: 4px;
-  grid-template-columns: repeat(4, 32px);
-  padding: 8px;
-  border-radius: var(--r-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-3);
-}
-
-.widget-size-board button {
-  width: 32px;
-  min-width: 0;
-  height: 32px;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: var(--surface-3);
-}
-
-.widget-size-board button.covered {
-  background: var(--accent);
-}
-
-.widget-size-board button:hover {
-  box-shadow: inset 0 0 0 2px var(--accent-ink);
-}
-
 
 .agenda {
   display: grid;

@@ -1,72 +1,73 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  addWidget,
+  canPlace,
   defaultLayouts,
+  emptyCells,
   isDefaultLayout,
   layoutStorageKey,
   loadLayout,
+  missingWidgets,
   normalizeLayout,
-  packLayout,
-  resizeWidget,
+  placeWidget,
+  readingOrder,
+  removeWidget,
   saveLayout,
-  setWidgetHidden,
-  stepWidget,
 } from "./dashboardLayout";
 
-const order = (layout: { id: string }[]) => layout.map((placement) => placement.id);
+const ids = (layout: { id: string }[]) => layout.map((placement) => placement.id);
 
 describe("dashboard layout", () => {
   beforeEach(() => localStorage.clear());
 
-  it("starts from the default for each orientation and survives broken saved data", () => {
+  it("starts from a default that fills the board, and survives broken saved data", () => {
     expect(loadLayout("landscape")).toEqual(defaultLayouts.landscape);
-    expect(loadLayout("portrait")).toEqual(defaultLayouts.portrait);
+    expect(emptyCells(defaultLayouts.landscape)).toEqual([]);
     localStorage.setItem(layoutStorageKey("landscape"), "{not json");
     expect(loadLayout("landscape")).toEqual(defaultLayouts.landscape);
   });
 
-  it("keeps a saved layout, dropping unknown widgets and adding new ones at the end", () => {
+  it("keeps valid widgets once each and drops overlapping or off-board ones", () => {
     const layout = normalizeLayout([
-      { id: "shopping", w: 4, h: 1, hidden: false },
-      { id: "photos", w: 1, h: 1, hidden: false },
-      { id: "shopping", w: 1, h: 1, hidden: true },
-      { id: "tasks", w: 9, h: 0, hidden: true },
+      { id: "clock", x: 0, y: 0, w: 1, h: 1 },
+      { id: "photos", x: 1, y: 0, w: 1, h: 1 },
+      { id: "clock", x: 3, y: 3, w: 1, h: 1 },
+      { id: "weather", x: 0, y: 0, w: 2, h: 1 },
+      { id: "tasks", x: 3, y: 0, w: 2, h: 1 },
+      { id: "shopping", x: 1, y: 1, w: 1, h: 1 },
     ], "landscape");
-    expect(layout[0]).toEqual({ id: "shopping", w: 4, h: 1, hidden: false });
-    // Sizes off the 4 × 4 board fall back to the widget's default.
-    expect(layout[1]).toEqual({ id: "tasks", w: 2, h: 3, hidden: true });
-    expect(order(layout)).toEqual(["shopping", "tasks", "calendar"]);
+    expect(layout).toEqual([
+      { id: "clock", x: 0, y: 0, w: 1, h: 1 },
+      { id: "shopping", x: 1, y: 1, w: 1, h: 1 },
+    ]);
   });
 
-  it("steps, resizes, hides and shows widgets", () => {
-    let layout = stepWidget(defaultLayouts.landscape, "shopping", -1);
-    expect(order(layout)).toEqual(["calendar", "shopping", "tasks"]);
-    expect(stepWidget(layout, "calendar", -1)).toBe(layout);
-    layout = resizeWidget(layout, "tasks", 4, 3);
-    expect(layout.find((placement) => placement.id === "tasks")).toMatchObject({ w: 4, h: 3 });
-    layout = setWidgetHidden(layout, "tasks", true);
-    expect(packLayout(layout).placed.map((placement) => placement.id)).toEqual(["calendar", "shopping"]);
-    layout = setWidgetHidden(layout, "tasks", false);
-    expect(order(layout)).toEqual(["calendar", "shopping", "tasks"]);
+  it("moves and resizes only into free cells on the board", () => {
+    const layout = defaultLayouts.landscape;
+    expect(placeWidget(layout, "shopping", { x: 2, y: 3, w: 1, h: 1 })).toContainEqual({ id: "shopping", x: 2, y: 3, w: 1, h: 1 });
+    // Onto another widget, or past the edge.
+    expect(placeWidget(layout, "shopping", { x: 0, y: 3, w: 2, h: 1 })).toBeNull();
+    expect(placeWidget(layout, "shopping", { x: 3, y: 3, w: 2, h: 1 })).toBeNull();
+    expect(canPlace(layout, { x: 0, y: 0, w: 2, h: 4 }, "calendar")).toBe(true);
   });
 
-  it("packs both defaults to fill the board exactly", () => {
-    const landscape = packLayout(defaultLayouts.landscape);
-    expect(landscape.emptyCells).toBe(0);
-    expect(landscape.placed.map(({ id, x, y }) => [id, x, y])).toEqual([["calendar", 0, 0], ["tasks", 2, 0], ["shopping", 2, 3]]);
-    const portrait = packLayout(defaultLayouts.portrait);
-    expect(portrait.emptyCells).toBe(0);
-    expect(portrait.placed.map(({ id, x, y }) => [id, x, y])).toEqual([["calendar", 0, 0], ["tasks", 2, 0], ["shopping", 2, 3]]);
-  });
-
-  it("reports widgets that no longer fit instead of growing the board", () => {
-    const layout = resizeWidget(defaultLayouts.landscape, "tasks", 3, 2);
-    const packed = packLayout(layout);
-    expect(packed.overflow.map((placement) => placement.id)).toEqual(["tasks"]);
-    expect(packed.placed.map((placement) => placement.id)).toEqual(["calendar", "shopping"]);
+  it("adds a widget as large as the free space allows", () => {
+    let layout = removeWidget(defaultLayouts.landscape, "tasks");
+    expect(missingWidgets(layout)).toEqual(["tasks", "weather", "clock"]);
+    layout = addWidget(layout, "weather", 2, 0)!;
+    expect(layout.at(-1)).toEqual({ id: "weather", x: 2, y: 0, w: 2, h: 1 });
+    layout = addWidget(layout, "clock", 3, 1)!;
+    expect(layout.at(-1)).toEqual({ id: "clock", x: 3, y: 1, w: 1, h: 1 });
+    // Taken cell, or already on the board.
+    expect(addWidget(layout, "tasks", 0, 0)).toBeNull();
+    expect(addWidget(layout, "clock", 2, 1)).toBeNull();
+    layout = addWidget(layout, "tasks", 2, 1)!;
+    expect(layout.at(-1)).toEqual({ id: "tasks", x: 2, y: 1, w: 1, h: 2 });
+    expect(ids(readingOrder(layout))).toEqual(["calendar", "weather", "tasks", "clock", "shopping"]);
   });
 
   it("saves per orientation and resets to the default", () => {
-    const changed = resizeWidget(defaultLayouts.portrait, "calendar", 4, 1);
+    const changed = removeWidget(defaultLayouts.portrait, "shopping");
     saveLayout("portrait", changed);
     expect(loadLayout("portrait")).toEqual(changed);
     expect(loadLayout("landscape")).toEqual(defaultLayouts.landscape);

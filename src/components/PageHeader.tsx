@@ -11,12 +11,17 @@ export function PageHeader({
   actions,
   large = false,
   titleId,
+  hideWeather = false,
+  hideClock = false,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
   actions?: ReactNode;
   large?: boolean;
   titleId?: string;
+  /** Set by the Today board when it shows the weather or clock as widgets. */
+  hideWeather?: boolean;
+  hideClock?: boolean;
 }) {
   return (
     <header className={`page-header${large ? " large" : ""}`}>
@@ -25,7 +30,7 @@ export function PageHeader({
         <h1 id={titleId}>{title}</h1>
       </div>
       {actions ? <div className="page-actions">{actions}</div> : null}
-      <StatusCluster large={large} />
+      <StatusCluster hideClock={hideClock} hideWeather={hideWeather} large={large} />
     </header>
   );
 }

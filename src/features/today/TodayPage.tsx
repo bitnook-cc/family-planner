@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { NavLink } from "react-router-dom";
-import { CalendarCheck2, CalendarDays, Car, ChevronRight, CircleCheckBig, MapPin, PartyPopper, Plus, ShoppingBasket, X } from "lucide-react";
+import { NavLink, useSearchParams } from "react-router-dom";
+import { CalendarCheck2, CalendarDays, Car, ChevronRight, CircleCheckBig, Clock, CloudSun, MapPin, PartyPopper, Plus, RotateCcw, ShoppingBasket, X } from "lucide-react";
 import type { PlannerEvent } from "../../data/fixtures";
 import { useGoogleCalendarEvents } from "../calendar/calendarEvents";
 import { useHousehold } from "../household/HouseholdContext";
@@ -19,11 +19,13 @@ import type { PersonFocus } from "./personFocus";
 import { useLinger } from "../../lib/useLinger";
 import { useDialog } from "../../lib/useDialog";
 import { DashboardGrid } from "./DashboardGrid";
+import type { WidgetDefinition } from "./DashboardGrid";
+import { ClockWidget, WeatherWidget } from "./InfoWidgets";
 import { useDashboardLayout, useOrientation } from "./useDashboardLayout";
 import { FitList } from "./FitList";
-import type { WidgetId } from "./dashboardLayout";
+import { defaultLayouts, hasWidget, isDefaultLayout, saveLayout } from "./dashboardLayout";
+import type { DashboardLayout, Orientation, WidgetId } from "./dashboardLayout";
 import { addDateDays, useNow, zonedInstant, zonedParts } from "../../lib/time";
-import type { ReactNode } from "react";
 
 /** How far ahead the calendar widget looks once today is covered. */
 const daysAhead = 7;
@@ -286,23 +288,62 @@ export function TodayPage() {
   const { members } = usePlannerProfiles();
   const [person, setPerson] = usePersonFocus(members.map((member) => member.id));
   const now = clock.getTime();
-  const layout = useDashboardLayout(useOrientation());
+  const orientation = useOrientation();
+  const saved = useDashboardLayout(orientation);
+  const [params, setParams] = useSearchParams();
+  const customizing = params.has("customize");
+  // Changes stay a draft until Done, so Cancel leaves the board as it was.
+  const [draft, setDraft] = useState<{ orientation: Orientation; layout: DashboardLayout } | null>(null);
+  const layout = customizing && draft?.orientation === orientation ? draft.layout : saved;
   const title = new Intl.DateTimeFormat("en-AU", { timeZone: timezone, weekday: "long", day: "numeric", month: "long" }).format(clock);
 
-  const widgets: Record<WidgetId, ReactNode> = {
-    calendar: <CalendarWidget date={date} now={now} person={person} timezone={timezone} />,
-    tasks: <TasksWidget date={date} person={person} time={time} />,
-    shopping: <ShoppingWidget />,
+  const finish = (save: boolean) => {
+    if (save && draft?.orientation === orientation) saveLayout(orientation, draft.layout);
+    setDraft(null);
+    setParams({}, { replace: true });
+  };
+
+  const widgets: Record<WidgetId, WidgetDefinition> = {
+    calendar: { label: "Calendar", icon: <CalendarDays size={20} aria-hidden="true" />, content: <CalendarWidget date={date} now={now} person={person} timezone={timezone} /> },
+    tasks: { label: "To do", icon: <CircleCheckBig size={20} aria-hidden="true" />, content: <TasksWidget date={date} person={person} time={time} /> },
+    shopping: { label: "Shopping", icon: <ShoppingBasket size={20} aria-hidden="true" />, content: <ShoppingWidget /> },
+    weather: { label: "Weather", icon: <CloudSun size={20} aria-hidden="true" />, content: <WeatherWidget /> },
+    clock: { label: "Clock", icon: <Clock size={20} aria-hidden="true" />, content: <ClockWidget /> },
   };
 
   return (
-    <div className="page today-page">
-      <PageHeader
-        actions={members.length > 1 ? <PersonFocusPicker onChange={setPerson} person={person} /> : null}
-        large
-        title={title}
+    <div className={`page today-page${customizing ? " customizing" : ""}`}>
+      {customizing ? (
+        <PageHeader
+          actions={(
+            <div className="customize-actions">
+              <button className="btn btn-ghost" disabled={isDefaultLayout(layout, orientation)} onClick={() => setDraft({ orientation, layout: defaultLayouts[orientation] })} type="button">
+                <RotateCcw size={16} aria-hidden="true" />Reset
+              </button>
+              <button className="btn btn-secondary" onClick={() => finish(false)} type="button">Cancel</button>
+              <button className="btn" onClick={() => finish(true)} type="button">Done</button>
+            </div>
+          )}
+          hideClock
+          hideWeather
+          subtitle={`${orientation === "landscape" ? "Landscape" : "Portrait"} layout · drag to move, drag a corner to resize, tap + to add`}
+          title="Customize dashboard"
+        />
+      ) : (
+        <PageHeader
+          actions={members.length > 1 ? <PersonFocusPicker onChange={setPerson} person={person} /> : null}
+          hideClock={hasWidget(layout, "clock")}
+          hideWeather={hasWidget(layout, "weather")}
+          large
+          title={title}
+        />
+      )}
+      <DashboardGrid
+        customizing={customizing}
+        layout={layout}
+        onChange={(next) => setDraft({ orientation, layout: next })}
+        widgets={widgets}
       />
-      <DashboardGrid layout={layout} widgets={widgets} />
     </div>
   );
 }
