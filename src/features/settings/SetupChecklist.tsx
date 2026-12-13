@@ -82,7 +82,7 @@ export function SetupChecklist() {
           Hide
         </button>
       </div>
-      <div className="setup-progress" aria-hidden="true"><span style={{ width: `${(done / steps.length) * 100}%` }} /></div>
+      <div className="setup-checklist-progress" aria-hidden="true"><span style={{ width: `${(done / steps.length) * 100}%` }} /></div>
       <ul className="setup-steps">
         {steps.map((step) => (
           <li key={step.id}>

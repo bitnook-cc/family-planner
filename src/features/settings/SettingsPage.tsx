@@ -1,15 +1,17 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { BellRing, CalendarDays, KeyRound, LockKeyhole, LogOut, UserRound } from "lucide-react";
+import { BellRing, CalendarDays, KeyRound, Link2, LockKeyhole, LogOut, Smartphone, UserRound } from "lucide-react";
 import { PageHeader } from "../../components/PageHeader";
 import { useAuth } from "../auth/AuthContext";
-import { CalendarConnectionPanel } from "../calendar/CalendarConnectionPanel";
+import { CalendarListPanel } from "../calendar/CalendarListPanel";
+import { GoogleAccountPanel } from "../calendar/GoogleAccountPanel";
+import { useGoogleCalendar } from "../calendar/GoogleCalendarContext";
+import { PhoneOptionsPanel } from "../calendar/PhoneOptionsPanel";
 import { HouseholdProfilesPanel } from "../household/HouseholdProfilesPanel";
 import { useAlertSound } from "../reminders/AlertSoundContext";
 import { WeatherSettings } from "../weather/WeatherSettings";
 import { PwaInstallSettings } from "./PwaInstallSettings";
 import { PushNotificationSettings } from "./PushNotificationSettings";
-import { CalendarSourcesPanel } from "../calendar/CalendarSourcesPanel";
 import { HouseholdPreferences } from "../household/HouseholdPreferences";
 import { DeviceCacheSettings } from "./DeviceCacheSettings";
 import { WallDisplaySettings } from "../display/WallDisplay";
@@ -282,6 +284,8 @@ function SettingsContent({
   onLock: () => void;
 }) {
   const [active, setActive] = useActiveSection();
+  const { connection } = useGoogleCalendar();
+  const calendarReady = Boolean(connection?.connected && connection.defaultCalendarId);
 
   return (
     <div className="page settings-page">
@@ -325,15 +329,31 @@ function SettingsContent({
         <h2>Connections and account</h2>
         <div className="settings-cards">
           <SettingsCard
-            description="Events sync with Google Calendar."
+            description="Tap a calendar to say whose it is."
             icon={<CalendarDays size={20} />}
-            title="Google Calendar" tone="calendar"
+            title="Calendars" tone="calendar"
             titleId="calendar-settings-title"
             wide
           >
-            <CalendarConnectionPanel variant="settings" />
-            <CalendarSourcesPanel />
+            <CalendarListPanel />
           </SettingsCard>
+          <SettingsCard
+            icon={<Link2 size={20} />}
+            title="Google account" tone="calendar"
+            titleId="google-account-title"
+          >
+            <GoogleAccountPanel />
+          </SettingsCard>
+          {calendarReady ? (
+            <SettingsCard
+              description="Through Google Calendar, on everyone’s own devices."
+              icon={<Smartphone size={20} />}
+              title="Phones & watches" tone="calendar"
+              titleId="phones-settings-title"
+            >
+              <PhoneOptionsPanel />
+            </SettingsCard>
+          ) : null}
           <AccountSettings />
         </div>
       </section>

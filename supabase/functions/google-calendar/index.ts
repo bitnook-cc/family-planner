@@ -174,7 +174,7 @@ Deno.serve(async (request) => {
         expires_at: new Date(Date.now() + 10 * 60_000).toISOString(),
       });
       if (error) throw error;
-      return json(request, { authorizationUrl: googleAuthorizationUrl(state) });
+      return json(request, { authorizationUrl: googleAuthorizationUrl(state, user.email ?? undefined) });
     }
 
     if (body?.action === "setDefault") {

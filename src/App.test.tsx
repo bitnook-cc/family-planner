@@ -92,7 +92,8 @@ describe("Homebase", () => {
     await user.click(screen.getByRole("link", { name: "Settings" }));
     expect(screen.getByRole("heading", { name: "Settings" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
-    expect(screen.getByRole("region", { name: "Google Calendar connection" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Calendars" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Google account" })).toBeInTheDocument();
     expect(screen.queryByRole("heading", { name: "Picture mode" })).not.toBeInTheDocument();
     expect(screen.queryByText(/Connect Google Photos/i)).not.toBeInTheDocument();
   });

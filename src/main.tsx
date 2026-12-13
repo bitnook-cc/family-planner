@@ -10,6 +10,7 @@ import { useAuth } from "./features/auth/AuthContext";
 import { CalendarSetupBoundary } from "./features/calendar/CalendarSetupBoundary";
 import { CalendarReplicaProvider } from "./features/calendar/CalendarReplicaProvider";
 import { GoogleCalendarProvider } from "./features/calendar/GoogleCalendarProvider";
+import { takeGoogleReturn } from "./features/calendar/googleReturn";
 import { HouseholdProvider } from "./features/household/HouseholdProvider";
 import { PwaInstallProvider } from "./features/install/PwaInstallProvider";
 import { PushDispatchProvider } from "./features/notifications/PushDispatchProvider";
@@ -33,6 +34,10 @@ function AccountHousehold({ children }: { children: ReactNode }) {
   useDebugChange("household tree key", user?.id ?? "demo");
   return <HouseholdProvider key={user?.id ?? "demo"}>{children}</HouseholdProvider>;
 }
+
+// Read (and strip) ?google=… from Google's consent screen before the router sees it.
+const googleReturn = takeGoogleReturn();
+if (googleReturn) debugLog("google return", googleReturn.status === "error" ? googleReturn.reason : "connected");
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

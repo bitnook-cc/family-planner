@@ -5,6 +5,7 @@ import type { LucideIcon } from "lucide-react";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { CalendarPage } from "./features/calendar/CalendarPage";
 import { EventEditor } from "./features/calendar/EventEditor";
+import { GoogleReturnToast } from "./features/calendar/GoogleReturnToast";
 import { useCalendarReplica } from "./features/calendar/CalendarReplicaContext";
 import { QuickCapture } from "./features/dashboard/QuickCapture";
 import type { CaptureKind } from "./features/dashboard/QuickCapture";
@@ -94,6 +95,7 @@ export function App() {
         </main>
         {capture === "task" ? <TaskEditor onClose={() => setCapture(null)} /> : null}
         <NewTaskShortcut />
+        <GoogleReturnToast />
         {capture === "shopping" ? <ShoppingItemEditor onClose={() => setCapture(null)} /> : null}
         {capture === "event" ? (
           <EventEditor

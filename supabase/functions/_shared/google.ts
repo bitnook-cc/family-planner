@@ -65,7 +65,7 @@ function requiredEnvironment(name: string) {
   return value;
 }
 
-export function googleAuthorizationUrl(state: string) {
+export function googleAuthorizationUrl(state: string, loginHint?: string) {
   const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   url.searchParams.set("client_id", requiredEnvironment("GOOGLE_OAUTH_CLIENT_ID"));
   url.searchParams.set("redirect_uri", requiredEnvironment("GOOGLE_OAUTH_REDIRECT_URI"));
@@ -75,6 +75,8 @@ export function googleAuthorizationUrl(state: string) {
   url.searchParams.set("include_granted_scopes", "true");
   url.searchParams.set("prompt", "consent");
   url.searchParams.set("state", state);
+  // The adult is already signed in to Homebase with Google: skip the account chooser.
+  if (loginHint) url.searchParams.set("login_hint", loginHint);
   return url.toString();
 }
 

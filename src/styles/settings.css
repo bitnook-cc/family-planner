@@ -483,13 +483,301 @@ button.profile-row:hover {
 }
 
 /* ---------------------------------------------------------------------------
- * Google Calendar connection
+ * Calendars: setup choices, Settings list, Google account
  * ------------------------------------------------------------------------- */
 
-.calendar-connection {
+.calendar-choice,
+.calendar-checklist {
+  display: grid;
+  gap: 14px;
+}
+
+.choice-list {
   display: grid;
   min-width: 0;
-  gap: 16px;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice-card {
+  position: relative;
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: box-shadow 0.15s var(--ease), background-color 0.15s var(--ease);
+}
+
+.setup-card label.choice-card,
+.settings-section label.choice-card {
+  display: flex;
+  color: var(--text);
+  font-size: var(--fs-md);
+  font-weight: 400;
+}
+
+.choice-card:hover {
+  background: var(--surface-2);
+}
+
+.choice-card > input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.choice-card:has(input:checked) {
+  background: var(--c-calendar-soft);
+  box-shadow: inset 0 0 0 2px var(--c-calendar);
+}
+
+.choice-card:has(input:focus-visible) {
+  outline: 3px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  outline-offset: 2px;
+}
+
+.choice-dot {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  margin: 0 5px;
+  border-radius: 50%;
+  background: var(--p, var(--c-calendar));
+}
+
+.choice-icon {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--c-calendar);
+  color: #fff;
+}
+
+.choice-text {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 2px;
+}
+
+.choice-text strong {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+
+.choice-text small {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.choice-check {
+  flex: 0 0 auto;
+  color: var(--c-calendar-ink);
+  opacity: 0;
+}
+
+.choice-card:has(input:checked) .choice-check {
+  opacity: 1;
+}
+
+.choice-box {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 2px var(--border-strong);
+}
+
+.choice-card:has(input:checked) .choice-box {
+  background: var(--c-calendar);
+  box-shadow: none;
+}
+
+.choice-card:has(input:checked) .choice-box::after {
+  width: 6px;
+  height: 11px;
+  margin-top: -2px;
+  border: solid #fff;
+  border-width: 0 2.5px 2.5px 0;
+  content: "";
+  transform: rotate(45deg);
+}
+
+.choice-name {
+  padding: 2px 4px 6px 52px;
+}
+
+.choice-item {
+  display: grid;
+  gap: 10px;
+}
+
+.choice-item.selected {
+  padding-bottom: 6px;
+}
+
+.choice-people {
+  display: grid;
+  gap: 8px;
+  padding-left: 46px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.calendar-people .people-chip {
+  min-height: 40px;
+  padding-right: 14px;
+}
+
+.calendar-people .people-chip .avatar {
+  width: 28px;
+  height: 28px;
+}
+
+.calendar-choice > .btn-lg,
+.choice-actions > .btn-lg {
+  flex: 1;
+}
+
+.calendar-choice > .btn-lg {
+  width: 100%;
+}
+
+.calendar-list-panel {
+  display: grid;
+  gap: 14px;
+}
+
+.calendar-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.calendar-row {
+  border-top: 1px solid var(--border);
+}
+
+.calendar-row:first-child {
+  border-top: 0;
+}
+
+.calendar-row-head {
+  display: flex;
+  width: 100%;
+  min-height: 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.calendar-row-head .row-meta {
+  white-space: normal;
+}
+
+.calendar-row-chevron {
+  flex: 0 0 auto;
+  color: var(--text-3);
+  transition: transform 0.15s var(--ease);
+}
+
+.calendar-row.open .calendar-row-chevron {
+  transform: rotate(180deg);
+}
+
+.calendar-row-body {
+  display: grid;
+  gap: 14px;
+  padding: 0 4px 16px 28px;
+}
+
+.calendar-row-people {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.calendar-row-people legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.source-dot {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--p, var(--c-calendar));
+}
+
+.calendar-switch-confirm {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: var(--r-md);
+  background: var(--c-calendar-soft);
+}
+
+.calendar-switch-confirm > span {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.calendar-add {
+  display: grid;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.calendar-add > .btn-ghost {
+  justify-self: start;
+}
+
+.calendar-create-form {
+  display: grid;
+  gap: 6px;
+}
+
+.calendar-list-panel > .text-link {
+  justify-self: start;
+  gap: 6px;
+}
+
+.google-account,
+.phone-options {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
 }
 
 .connection-status {
@@ -545,15 +833,12 @@ button.profile-row:hover {
   font-size: var(--fs-sm);
 }
 
-.calendar-connection-controls {
-  display: grid;
-  gap: 16px;
+.google-account .settings-actions .spacer {
+  flex: 1;
 }
 
-.calendar-connection .calendar-create-form,
-.settings-section .calendar-create-form {
-  display: grid;
-  gap: 6px;
+.btn-ghost.danger-text {
+  color: var(--danger);
 }
 
 .inline-form {
@@ -592,77 +877,8 @@ button.profile-row:hover {
   margin-top: 4px;
 }
 
-.calendar-connection-error svg {
+.settings-error svg {
   flex: 0 0 auto;
-}
-
-.calendar-sources {
-  display: grid;
-  gap: 10px;
-  padding-top: 18px;
-  border-top: 1px solid var(--border);
-}
-
-.source-list {
-  margin-top: 2px;
-}
-
-.source-row {
-  display: grid;
-  gap: 10px;
-  padding: 12px 0;
-  border-top: 1px solid var(--border);
-}
-
-.source-list > .source-row:first-child {
-  border-top: 0;
-}
-
-.source-row-head {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.source-dot {
-  width: 12px;
-  height: 12px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: var(--p, var(--c-calendar));
-}
-
-.source-row .row-meta {
-  flex-wrap: wrap;
-  white-space: normal;
-}
-
-.source-people {
-  padding-left: 24px;
-}
-
-.source-people .people-chip {
-  min-height: 40px;
-  padding-right: 14px;
-}
-
-.source-people .people-chip .avatar {
-  width: 28px;
-  height: 28px;
-}
-
-.source-hide {
-  min-height: 40px;
-  padding: 0 12px;
-}
-
-.source-add {
-  margin-top: 4px;
-}
-
-.calendar-sources .text-link {
-  justify-self: start;
-  gap: 6px;
 }
 
 /* ---------------------------------------------------------------------------
@@ -941,10 +1157,6 @@ button.profile-row:hover {
 
 .setup-privacy svg {
   flex: 0 0 auto;
-}
-
-.calendar-connection-setup .calendar-connection-actions > .btn-lg {
-  flex: 1;
 }
 
 @media (max-width: 479px) {
@@ -1420,14 +1632,14 @@ button.profile-row:hover {
   color: var(--c-settings-ink);
 }
 
-.setup-progress {
+.setup-checklist-progress {
   height: 6px;
   overflow: hidden;
   border-radius: 999px;
   background: var(--surface-2);
 }
 
-.setup-progress span {
+.setup-checklist-progress span {
   display: block;
   height: 100%;
   border-radius: inherit;
