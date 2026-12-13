@@ -44,6 +44,9 @@ export function possessive(name: string) {
 
 const storageKey = "homebase:today-focus:v1";
 export const focusIdleMs = 10 * 60_000;
+/** The wall tablet is passed between people, so it goes back to Everyone sooner. */
+export const wallFocusIdleMs = 2 * 60_000;
+const idleLimit = () => (document.documentElement.classList.contains("wall-mode") ? wallFocusIdleMs : focusIdleMs);
 
 interface StoredFocus { person: string; lastActive: number }
 
@@ -64,8 +67,8 @@ function writeStored(person: PersonFocus, lastActive: number) {
 
 /**
  * Today's person focus. Kept for this browser session only, and it resets to
- * Everyone after ten minutes without any interaction because the wall tablet
- * is shared.
+ * Everyone after ten minutes without any interaction (two in wall mode)
+ * because the tablet is shared.
  */
 export function usePersonFocus(validIds: string[]) {
   const [person, setPerson] = useState<PersonFocus>(() => readStored(Date.now()));
@@ -89,10 +92,10 @@ export function usePersonFocus(validIds: string[]) {
         writeStored(focused, lastActive.current);
       }
     };
-    const check = () => { if (Date.now() - lastActive.current >= focusIdleMs) choose(null); };
+    const check = () => { if (Date.now() - lastActive.current >= idleLimit()) choose(null); };
     const events = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
     for (const name of events) window.addEventListener(name, touch, { passive: true });
-    const timer = window.setInterval(check, 30_000);
+    const timer = window.setInterval(check, 15_000);
     return () => {
       for (const name of events) window.removeEventListener(name, touch);
       window.clearInterval(timer);

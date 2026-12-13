@@ -2,42 +2,112 @@
  * Today
  * ------------------------------------------------------------------------- */
 
-.today-grid {
+/* Today is a 4 × 4 board that fills the screen on tablets and larger, so the
+   page never scrolls. Widgets sit at their packed places (--x, --y) and cover
+   --w columns and --h rows; lists inside show what fits and end with
+   "+N more". Phones get a simple stack in the same order. */
+.dashboard-grid {
   display: grid;
-  align-items: start;
-  gap: 20px;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
 }
 
-.today-main,
-.today-side {
+.widget {
   display: grid;
   min-width: 0;
+  min-height: 0;
+}
+
+.widget:empty {
+  display: none;
+}
+
+.widget > .card {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fit-list {
+  position: relative;
+  display: grid;
+  max-height: 30rem;
   align-content: start;
-  gap: 20px;
+  overflow: hidden;
 }
 
-@media (min-width: 720px) {
-  .today-grid {
-    grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr);
+.fit-list > [data-clipped] {
+  visibility: hidden;
+}
+
+@media (min-width: 700px) and (min-height: 560px) {
+  .today-page {
+    --today-chrome: calc(var(--tabbar-height) + var(--safe-bottom) + 88px);
+    height: calc(100dvh - var(--today-chrome));
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .dashboard-grid {
+    height: 100%;
+    min-height: 0;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+  }
+
+  .widget {
+    container-type: size;
+    grid-column: var(--x) / span var(--w);
+    grid-row: var(--y) / span var(--h);
+  }
+
+  .widget > .card {
+    height: 100%;
+    padding: var(--space-4);
+    overflow: hidden;
+  }
+
+  /* Denser rows on the board, so more of the day fits. */
+  .widget .agenda-item {
+    min-height: 50px;
+    padding-block: 4px;
+  }
+
+  .widget .next-up {
+    padding: 12px 16px;
+  }
+
+  .fit-list {
+    max-height: none;
+    flex: 1 1 0;
+    min-height: 0;
   }
 }
 
-@media (min-width: 1400px) {
-  .today-grid {
-    grid-template-columns: minmax(0, 1.6fr) minmax(360px, 1fr);
+/* With the side rail there's no tab bar or floating button to leave room for. */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 560px), (min-width: 1280px) and (min-height: 560px) {
+  .today-page {
+    --today-chrome: 32px;
   }
+}
+
+/* A wall-mounted tablet trades the header's breathing room for board space. */
+.wall-mode .today-page {
+  gap: 12px;
 }
 
 .next-up {
   position: relative;
   display: grid;
-  gap: 6px;
-  padding: 22px 24px;
+  flex: none;
+  gap: 4px;
+  padding: 16px 20px;
   overflow: hidden;
-  border-radius: var(--r-lg);
-  background: linear-gradient(135deg, var(--p-tint), var(--surface) 75%);
+  border-radius: var(--r-md);
+  background: linear-gradient(135deg, var(--p-tint), var(--surface) 80%);
   color: var(--text);
-  box-shadow: var(--shadow-1), inset 4px 0 0 var(--p);
+  box-shadow: inset 4px 0 0 var(--p);
   text-decoration: none;
 }
 
@@ -47,28 +117,300 @@
   font-weight: 700;
 }
 
-.next-up h2 {
-  padding-right: 120px;
-  font-size: clamp(1.5rem, 3vw, 2.25rem);
+.next-up-title {
+  overflow: hidden;
+  padding-right: 110px;
+  font-size: clamp(1.35rem, 2.6vw, 2rem);
   font-weight: 750;
   letter-spacing: -0.025em;
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .next-up-meta {
   display: flex;
-  flex-wrap: wrap;
+  min-width: 0;
   align-items: center;
   gap: 6px;
   color: var(--text-2);
   font-size: var(--fs-md);
   font-weight: 550;
+  white-space: nowrap;
+}
+
+.next-up-place {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.next-up-leave {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-sm);
+  font-weight: 650;
+}
+
+.next-up-leave.urgent {
+  background: var(--danger);
+  color: #fff;
 }
 
 .next-up .avatar-stack {
   position: absolute;
-  top: 22px;
-  right: 24px;
+  top: 16px;
+  right: 20px;
 }
+
+.agenda-day {
+  margin: 10px 0 2px;
+  padding-left: 4px;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.agenda-earlier {
+  padding: 2px 4px 6px;
+  color: var(--text-3);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Shopping on the dashboard: the count and an add button, nothing more. */
+.shopping-tile {
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.shopping-tile-count {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.shopping-tile-count svg {
+  color: var(--area-ink);
+}
+
+.shopping-tile-count strong {
+  font-size: var(--fs-3xl);
+  font-variant-numeric: tabular-nums;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.shopping-tile-count span {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.shopping-tile-add {
+  display: grid;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  place-items: center;
+  border: 0;
+  border-radius: 20px;
+  background: var(--area);
+  color: #fff;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--area) 30%, transparent);
+}
+
+.shopping-tile-add:active {
+  transform: scale(0.95);
+}
+
+.shopping-tile-add:disabled {
+  opacity: 0.5;
+}
+
+@container (max-width: 200px) {
+  .shopping-tile {
+    flex-direction: column !important;
+    align-items: stretch;
+    justify-content: center;
+  }
+
+  .shopping-tile-add {
+    width: 100%;
+    height: 52px;
+  }
+}
+
+.shopping-quick-add {
+  --area: var(--c-shopping);
+  --area-soft: var(--c-shopping-soft);
+  --area-ink: var(--c-shopping-ink);
+  width: min(100%, 520px);
+}
+
+/* The dialog's own form rules are for editors; this is the plain add bar. */
+.shopping-quick-add-body {
+  display: grid;
+  gap: 16px;
+  padding: 8px 0 calc(24px + var(--safe-bottom));
+}
+
+.shopping-quick-add .add-bar {
+  flex: none;
+  flex-direction: row;
+  gap: 10px;
+  padding: 6px 6px 6px 14px;
+  overflow: visible;
+}
+
+.shopping-quick-add-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* Settings: arranging the dashboard */
+.dashboard-preview {
+  display: grid;
+  width: 100%;
+  max-width: 320px;
+  aspect-ratio: 16 / 10;
+  gap: 6px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(4, minmax(0, 1fr));
+  padding: 8px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--border);
+}
+
+.dashboard-preview.portrait {
+  max-width: 200px;
+  aspect-ratio: 3 / 4;
+}
+
+.dashboard-preview-widget {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  overflow: hidden;
+  grid-column: var(--x) / span var(--w);
+  grid-row: var(--y) / span var(--h);
+  border-radius: var(--r-sm);
+  background: var(--tone-soft);
+  color: var(--tone-ink);
+  font-size: var(--fs-xs);
+  font-weight: 650;
+  text-align: center;
+}
+
+.preview-calendar { --tone-soft: var(--c-calendar-soft); --tone-ink: var(--c-calendar-ink); }
+.preview-tasks { --tone-soft: var(--c-tasks-soft); --tone-ink: var(--c-tasks-ink); }
+.preview-shopping { --tone-soft: var(--c-shopping-soft); --tone-ink: var(--c-shopping-ink); }
+
+.dashboard-widget-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dashboard-widget-rows li {
+  display: flex;
+  min-height: 56px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  border-top: 1px solid var(--border);
+}
+
+.dashboard-widget-rows li.hidden-widget .dashboard-widget-name {
+  color: var(--text-3);
+}
+
+.dashboard-widget-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 650;
+}
+
+.dashboard-widget-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-warning {
+  padding: 8px 12px;
+  border-radius: var(--r-sm);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.widget-size {
+  position: relative;
+}
+
+.widget-size-button {
+  min-height: 36px;
+  padding: 0 12px;
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.widget-size-board {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(4, 32px);
+  padding: 8px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-3);
+}
+
+.widget-size-board button {
+  width: 32px;
+  min-width: 0;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--surface-3);
+}
+
+.widget-size-board button.covered {
+  background: var(--accent);
+}
+
+.widget-size-board button:hover {
+  box-shadow: inset 0 0 0 2px var(--accent-ink);
+}
+
 
 .agenda {
   display: grid;
@@ -222,59 +564,6 @@
   font-size: var(--fs-sm);
 }
 
-.tomorrow {
-  --area: var(--c-today);
-  --area-soft: var(--c-today-soft);
-  --area-ink: var(--c-today-ink);
-  margin-top: 12px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
-
-.tomorrow.emphasised {
-  margin: 12px -8px -8px;
-  padding: 16px 8px 8px;
-  border-top: 0;
-  border-radius: var(--r-md);
-  background: var(--surface-2);
-}
-
-.tomorrow .card-header {
-  margin-bottom: 6px;
-}
-
-.tomorrow-list {
-  display: grid;
-  gap: 2px;
-  margin: 0 0 6px;
-  padding: 0;
-  list-style: none;
-}
-
-.tomorrow-list li {
-  display: grid;
-  min-height: 40px;
-  grid-template-columns: 72px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 18px;
-  padding: 0 4px;
-}
-
-.tomorrow-time {
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  text-align: right;
-}
-
-.tomorrow-title {
-  overflow: hidden;
-  font-weight: 550;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .today-tasks .routine,
 .today-tasks .list + .routine {
   margin-top: 12px;
@@ -286,141 +575,6 @@
 
 .empty.compact {
   padding: 18px 12px;
-}
-
-.today-shopping .shopping-add {
-  margin-bottom: 6px;
-}
-
-/* Weather card */
-.weather-card {
-  display: grid;
-  gap: 14px;
-}
-
-.weather-now {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.weather-now > svg {
-  color: var(--c-shopping);
-}
-
-.weather-now > div:first-of-type {
-  display: grid;
-  flex: 1;
-}
-
-.weather-temp {
-  font-size: var(--fs-3xl);
-  font-weight: 750;
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-
-.weather-condition {
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-  font-weight: 550;
-}
-
-.weather-range {
-  display: grid;
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-  font-weight: 600;
-  text-align: right;
-}
-
-.weather-insight {
-  padding: 10px 12px;
-  border-radius: var(--r-sm);
-  background: var(--info-soft);
-  font-size: var(--fs-sm);
-}
-
-.hourly-weather {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 4px;
-}
-
-.hourly-weather > div {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding: 8px 0;
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-  font-size: var(--fs-sm);
-}
-
-.hourly-weather span {
-  color: var(--text-2);
-  font-size: var(--fs-xs);
-  font-weight: 600;
-}
-
-.hourly-weather small {
-  color: var(--text-3);
-  font-size: var(--fs-xs);
-}
-
-.hourly-weather small.wet {
-  color: var(--c-calendar-ink);
-  font-weight: 650;
-}
-
-.weather-attribution {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  color: var(--text-3);
-  font-size: var(--fs-xs);
-}
-
-.weather-attribution a {
-  color: inherit;
-}
-
-/* Travel */
-.travel-panel {
-  display: grid;
-  gap: 10px;
-}
-
-.travel-panel > p {
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-}
-
-.travel-plan {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: var(--r-md);
-  background: var(--surface-2);
-}
-
-.travel-plan p,
-.travel-plan small {
-  display: block;
-  color: var(--text-2);
-  font-size: var(--fs-sm);
-}
-
-.travel-plan a {
-  font-size: var(--fs-sm);
-  font-weight: 650;
-  white-space: nowrap;
-}
-
-.travel-panel .secondary-button {
-  justify-self: start;
 }
 
 .settings-footnote {
@@ -955,7 +1109,8 @@
 @media (max-width: 599px) {
   .person-focus {
     order: 3;
-    width: 100%;
+    min-width: 0;
+    flex: 1;
     overflow-x: auto;
   }
 }

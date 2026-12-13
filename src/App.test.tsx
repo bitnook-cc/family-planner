@@ -50,11 +50,14 @@ describe("Homebase", () => {
   it("shows Google Calendar content on the adaptive today dashboard", () => {
     renderApp();
 
-    expect(
-      screen.getByRole("heading", { level: 2, name: "Family planning session" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Happening now")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Tomorrow" })).toBeInTheDocument();
+    // The event that's on now leads the calendar widget.
+    expect(screen.getByRole("link", { name: /^Now.*: Family planning session$/ })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Calendar" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: /^To do/ })).toBeInTheDocument();
+    // Shopping is just a count and an add button on the dashboard.
+    expect(screen.getByRole("link", { name: /^Shopping list, \d+ items? to buy$/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add to shopping" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Arrange dashboard" })).not.toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Primary navigation" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /sign out/i })).not.toBeInTheDocument();
   });

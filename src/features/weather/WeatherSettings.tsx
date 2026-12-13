@@ -4,6 +4,7 @@ import type { GooglePlaceDetails } from "../../integrations/googlePlaces";
 import { useHousehold } from "../household/HouseholdContext";
 import { GooglePlaceTypeahead } from "../places/GooglePlaceTypeahead";
 import { SettingsCard, SettingsStatus } from "../settings/SettingsCard";
+import { useWeather } from "./WeatherContext";
 
 export function WeatherSettings() {
   const { household, updateWeatherLocation } = useHousehold();
@@ -12,6 +13,7 @@ export function WeatherSettings() {
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const current = household?.weatherLocation;
+  const { weather } = useWeather();
 
   const choose = async (location: GooglePlaceDetails) => {
     setSaving(true);
@@ -73,6 +75,11 @@ export function WeatherSettings() {
       />
       <SettingsStatus message={message} />
       <SettingsStatus error message={error} />
+      {weather ? (
+        <p className="settings-footnote">
+          Forecast from <a href={weather.attribution.url} rel="noreferrer" target="_blank">{weather.attribution.label}</a>
+        </p>
+      ) : null}
     </SettingsCard>
   );
 }

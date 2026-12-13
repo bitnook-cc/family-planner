@@ -15,6 +15,7 @@ import { PushNotificationSettings } from "./PushNotificationSettings";
 import { HouseholdPreferences } from "../household/HouseholdPreferences";
 import { DeviceCacheSettings } from "./DeviceCacheSettings";
 import { WallDisplaySettings } from "../display/WallDisplay";
+import { DashboardSettings } from "../today/DashboardSettings";
 import { TravelSettings } from "../travel/TravelSettings";
 import { AppearanceSettings } from "../shell/appearance";
 import { ConfirmButton, SettingsCard, SettingsStatus } from "./SettingsCard";
@@ -363,6 +364,7 @@ function SettingsContent({
         <div className="settings-cards">
           <AppearanceSettings />
           <WallDisplaySettings />
+          <DashboardSettings />
           <AlertSoundSettings />
           <PushNotificationSettings />
           <PwaInstallSettings />
