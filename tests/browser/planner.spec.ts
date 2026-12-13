@@ -1,21 +1,23 @@
 import { test, expect } from "@playwright/test";
 
-test("the last dashboard item clears fixed capture and navigation", async ({ page }) => {
+test("dashboard widgets fit the screen and clear fixed capture and navigation", async ({ page }) => {
   await page.goto("/");
-  const item = page.locator(".today-side > :last-child");
-  await item.scrollIntoViewIfNeeded();
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  const itemBox = await item.boundingBox();
+  const widgets = page.locator(".dashboard-grid > .widget");
+  await expect(widgets.first()).toBeVisible();
+  // The board fills the screen without scrolling.
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight + 1)).toBeTruthy();
   const captureBox = await page.getByRole("button", { name: "Quick add", exact: true }).boundingBox();
   const navBox = await page.getByRole("navigation", { name: "Primary navigation" }).boundingBox();
-  expect(itemBox).not.toBeNull();
   expect(captureBox).not.toBeNull();
-  const clear = (box: NonNullable<typeof captureBox>) => itemBox!.x + itemBox!.width <= box.x ||
-    itemBox!.x >= box.x + box.width ||
-    itemBox!.y + itemBox!.height <= box.y ||
-    itemBox!.y >= box.y + box.height;
-  expect(clear(captureBox!)).toBeTruthy();
-  expect(clear(navBox!)).toBeTruthy();
+  expect(navBox).not.toBeNull();
+  type Box = NonNullable<typeof captureBox>;
+  const clear = (a: Box, b: Box) => a.x + a.width <= b.x || a.x >= b.x + b.width || a.y + a.height <= b.y || a.y >= b.y + b.height;
+  for (const widget of await widgets.all()) {
+    const box = await widget.boundingBox();
+    expect(box).not.toBeNull();
+    expect(clear(box!, captureBox!)).toBeTruthy();
+    expect(clear(box!, navBox!)).toBeTruthy();
+  }
 });
 
 test("capture editors remain reachable in a short viewport", async ({ page }) => {
@@ -47,11 +49,12 @@ test("quick capture stays on the current tab and traps then restores keyboard fo
   await expect(page).toHaveURL(/\/shopping$/);
 });
 
-test("dashboard tomorrow link and task filters are usable", async ({ page }) => {
+test("dashboard calendar link and task filters are usable", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Tomorrow", exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "See calendar", exact: true }).click();
-  await expect(page).toHaveURL(/\/calendar\?date=\d{4}-\d{2}-\d{2}/);
+  const calendar = page.getByRole("region", { name: "Calendar" });
+  await expect(calendar).toBeVisible();
+  await calendar.getByRole("link", { name: "Open", exact: true }).click();
+  await expect(page).toHaveURL(/\/calendar/);
   await page.goto("/tasks");
   await page.getByRole("button", { name: "Search tasks" }).click();
   await page.getByRole("searchbox", { name: "Search tasks" }).fill("no-matching-task-xyz");
