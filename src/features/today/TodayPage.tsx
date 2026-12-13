@@ -21,10 +21,10 @@ import { useDialog } from "../../lib/useDialog";
 import { DashboardGrid } from "./DashboardGrid";
 import type { WidgetDefinition } from "./DashboardGrid";
 import { ClockWidget, WeatherWidget } from "./InfoWidgets";
-import { useDashboardLayout, useOrientation } from "./useDashboardLayout";
+import { useBoardSize, useDashboardLayout } from "./useDashboardLayout";
 import { FitList } from "./FitList";
-import { defaultLayouts, hasWidget, isDefaultLayout, saveLayout } from "./dashboardLayout";
-import type { DashboardLayout, Orientation, WidgetId } from "./dashboardLayout";
+import { defaultLayout, hasWidget, isDefaultLayout, sameBoard, saveLayout } from "./dashboardLayout";
+import type { BoardSize, DashboardLayout, WidgetId } from "./dashboardLayout";
 import { addDateDays, useNow, zonedInstant, zonedParts } from "../../lib/time";
 
 /** How far ahead the calendar widget looks once today is covered. */
@@ -288,17 +288,19 @@ export function TodayPage() {
   const { members } = usePlannerProfiles();
   const [person, setPerson] = usePersonFocus(members.map((member) => member.id));
   const now = clock.getTime();
-  const orientation = useOrientation();
-  const saved = useDashboardLayout(orientation);
+  const board = useBoardSize();
+  const saved = useDashboardLayout(board);
   const [params, setParams] = useSearchParams();
   const customizing = params.has("customize");
   // Changes stay a draft until Done, so Cancel leaves the board as it was.
-  const [draft, setDraft] = useState<{ orientation: Orientation; layout: DashboardLayout } | null>(null);
-  const layout = customizing && draft?.orientation === orientation ? draft.layout : saved;
+  // A draft belongs to one board size; rotating the screen shows that size's layout.
+  const [draft, setDraft] = useState<{ board: BoardSize; layout: DashboardLayout } | null>(null);
+  const drafting = customizing && draft && sameBoard(draft.board, board) ? draft : null;
+  const layout = drafting ? drafting.layout : saved;
   const title = new Intl.DateTimeFormat("en-AU", { timeZone: timezone, weekday: "long", day: "numeric", month: "long" }).format(clock);
 
   const finish = (save: boolean) => {
-    if (save && draft?.orientation === orientation) saveLayout(orientation, draft.layout);
+    if (save && drafting) saveLayout(board, drafting.layout);
     setDraft(null);
     setParams({}, { replace: true });
   };
@@ -317,7 +319,7 @@ export function TodayPage() {
         <PageHeader
           actions={(
             <div className="customize-actions">
-              <button className="btn btn-ghost" disabled={isDefaultLayout(layout, orientation)} onClick={() => setDraft({ orientation, layout: defaultLayouts[orientation] })} type="button">
+              <button className="btn btn-ghost" disabled={isDefaultLayout(layout, board)} onClick={() => setDraft({ board, layout: defaultLayout(board) })} type="button">
                 <RotateCcw size={16} aria-hidden="true" />Reset
               </button>
               <button className="btn btn-secondary" onClick={() => finish(false)} type="button">Cancel</button>
@@ -326,7 +328,7 @@ export function TodayPage() {
           )}
           hideClock
           hideWeather
-          subtitle={`${orientation === "landscape" ? "Landscape" : "Portrait"} layout · drag to move, drag a corner to resize, tap + to add`}
+          subtitle={`${board.cols} × ${board.rows} board for this screen · drag to move, drag the corner to resize, tap + to add`}
           title="Customize dashboard"
         />
       ) : (
@@ -339,9 +341,10 @@ export function TodayPage() {
         />
       )}
       <DashboardGrid
+        board={board}
         customizing={customizing}
         layout={layout}
-        onChange={(next) => setDraft({ orientation, layout: next })}
+        onChange={(next) => setDraft({ board, layout: next })}
         widgets={widgets}
       />
     </div>

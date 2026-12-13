@@ -4,8 +4,10 @@ import { useState } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 import { DashboardGrid } from "./DashboardGrid";
 import type { WidgetDefinition } from "./DashboardGrid";
-import { defaultLayouts, widgetIds } from "./dashboardLayout";
-import type { DashboardLayout, WidgetId } from "./dashboardLayout";
+import { defaultLayout, widgetIds } from "./dashboardLayout";
+import type { BoardSize, DashboardLayout, WidgetId } from "./dashboardLayout";
+
+const square: BoardSize = { cols: 4, rows: 4 };
 
 const labels: Record<WidgetId, string> = { calendar: "Calendar", tasks: "To do", shopping: "Shopping", weather: "Weather", clock: "Clock" };
 const widgets = Object.fromEntries(widgetIds.map((id) => [id, {
@@ -16,18 +18,18 @@ const widgets = Object.fromEntries(widgetIds.map((id) => [id, {
 
 const current: { layout: DashboardLayout } = { layout: [] };
 function Harness({ customizing }: { customizing: boolean }) {
-  const [layout, setLayout] = useState<DashboardLayout>(defaultLayouts.landscape);
+  const [layout, setLayout] = useState<DashboardLayout>(defaultLayout(square));
   const update = (next: DashboardLayout) => {
     current.layout = next;
     setLayout(next);
   };
-  return <DashboardGrid customizing={customizing} layout={layout} onChange={update} widgets={widgets} />;
+  return <DashboardGrid board={square} customizing={customizing} layout={layout} onChange={update} widgets={widgets} />;
 }
 
 const placement = (id: WidgetId) => current.layout.find((candidate) => candidate.id === id);
 
 describe("DashboardGrid", () => {
-  beforeEach(() => { current.layout = defaultLayouts.landscape; });
+  beforeEach(() => { current.layout = defaultLayout(square); });
 
   it("shows plain widgets outside customize mode", () => {
     render(<Harness customizing={false} />);
@@ -46,7 +48,7 @@ describe("DashboardGrid", () => {
     expect(placement("shopping")).toMatchObject({ x: 2, w: 1 });
     fireEvent.keyDown(screen.getByRole("button", { name: "Move Shopping" }), { key: "ArrowRight" });
     expect(placement("shopping")).toMatchObject({ x: 3, y: 3 });
-    // To do can't grow into Shopping's cell.
+    // To do can't grow into Shopping's cell: there's nowhere left for Shopping to go.
     fireEvent.keyDown(screen.getByRole("button", { name: "Resize To do" }), { key: "ArrowDown" });
     expect(placement("tasks")).toMatchObject({ h: 3 });
     expect(screen.getByRole("status")).toHaveTextContent("No room there");
@@ -76,5 +78,27 @@ describe("DashboardGrid", () => {
     fireEvent.pointerMove(handle, { pointerId: 1, clientX: 0, clientY: -3 });
     fireEvent.pointerUp(handle, { pointerId: 1, clientX: 0, clientY: -3 });
     expect(placement("shopping")).toMatchObject({ x: 2, y: 0 });
+  });
+
+  it("previews a drag live and pushes widgets out of the way", () => {
+    const { container } = render(<Harness customizing />);
+    const shownHeight = (id: WidgetId) => (container.querySelector(`[data-widget="${id}"]`) as HTMLElement).style.getPropertyValue("--h");
+    fireEvent.keyDown(screen.getByRole("button", { name: "Resize Shopping" }), { key: "ArrowLeft" });
+
+    // Drag To do's corner up two cells. The board shows the result before it's dropped.
+    const corner = screen.getByRole("button", { name: "Resize To do" });
+    fireEvent.pointerDown(corner, { pointerId: 1, clientX: 0, clientY: 0 });
+    fireEvent.pointerMove(corner, { pointerId: 1, clientX: 0, clientY: -2 });
+    expect(shownHeight("tasks")).toBe("1");
+    expect(placement("tasks")).toMatchObject({ h: 3 });
+    fireEvent.pointerUp(corner, { pointerId: 1, clientX: 0, clientY: -2 });
+    expect(placement("tasks")).toMatchObject({ y: 0, h: 1 });
+
+    // Move Shopping up onto To do: To do takes the row Shopping left.
+    const move = screen.getByRole("button", { name: "Move Shopping" });
+    for (let step = 0; step < 3; step += 1) fireEvent.keyDown(move, { key: "ArrowUp" });
+    expect(placement("shopping")).toMatchObject({ x: 2, y: 0 });
+    expect(placement("tasks")).toMatchObject({ x: 2, y: 1 });
+    expect(screen.getByRole("status")).toHaveTextContent("Shopping moved. To do made room.");
   });
 });

@@ -3,8 +3,8 @@ import type { CSSProperties, KeyboardEvent, PointerEvent as ReactPointerEvent, R
 import { Move, Plus, X } from "lucide-react";
 import { ModalBackdrop } from "../dashboard/ModalBackdrop";
 import { useDialog } from "../../lib/useDialog";
-import { addWidget, boardSize, canPlace, emptyCells, missingWidgets, placeWidget, readingOrder, removeWidget } from "./dashboardLayout";
-import type { DashboardLayout, Rect, WidgetId } from "./dashboardLayout";
+import { addWidget, emptyCells, missingWidgets, placeWidget, readingOrder, removeWidget } from "./dashboardLayout";
+import type { BoardSize, DashboardLayout, Rect, WidgetId } from "./dashboardLayout";
 
 export interface WidgetDefinition {
   label: string;
@@ -22,20 +22,23 @@ function cellStyle(rect: Rect) {
 }
 
 /**
- * The Today board. On tablets and larger the widgets sit at their cells on a
- * 4 × 4 grid that fills the screen; on phones they stack in reading order.
+ * The Today board: widgets sit at their cells on a grid sized for the screen
+ * (see boardSizeFor). On very short screens they stack in reading order.
  *
- * While customizing, each widget can be dragged to move it, resized from its
- * corner, or removed, and empty cells add widgets. Arrow keys on the move and
- * resize handles do the same one cell at a time. Changes that would overlap
- * another widget or leave the board snap back.
+ * While customizing, each widget can be dragged anywhere on its face to move
+ * it, resized from its corner, or removed, and empty cells add widgets. Arrow
+ * keys on the move and resize handles do the same one cell at a time. Widgets
+ * in the way make room, and the board shows the result live while dragging;
+ * a change that can't fit everything snaps back.
  */
 export function DashboardGrid({
+  board,
   layout,
   widgets,
   customizing = false,
   onChange,
 }: {
+  board: BoardSize;
   layout: DashboardLayout;
   widgets: Record<WidgetId, WidgetDefinition>;
   customizing?: boolean;
@@ -47,12 +50,19 @@ export function DashboardGrid({
   const [adding, setAdding] = useState<{ x: number; y: number } | null>(null);
   const [announcement, setAnnouncement] = useState("");
   const missing = missingWidgets(layout);
+  // While dragging, show where everything would end up.
+  const preview = draft ? placeWidget(layout, draft.id, draft.rect, board) : null;
+  const shown = preview ?? layout;
 
   const commit = (id: WidgetId, rect: Rect, verb: string) => {
-    const next = placeWidget(layout, id, rect);
+    const next = placeWidget(layout, id, rect, board);
     if (next) {
       onChange?.(next);
-      setAnnouncement(`${widgets[id].label} ${verb}.`);
+      const moved = next.filter((placement) => {
+        const before = layout.find((candidate) => candidate.id === placement.id);
+        return placement.id !== id && (before?.x !== placement.x || before?.y !== placement.y);
+      });
+      setAnnouncement(`${widgets[id].label} ${verb}.${moved.length ? ` ${moved.map((placement) => widgets[placement.id].label).join(" and ")} made room.` : ""}`);
     } else {
       setAnnouncement(`No room there. ${widgets[id].label} stays where it was.`);
     }
@@ -63,20 +73,20 @@ export function DashboardGrid({
     const dy = Math.round((clientY - current.pointerY) / current.stepY);
     const { rect } = current;
     if (current.mode === "move") {
-      return { ...rect, x: clamp(rect.x + dx, 0, boardSize - rect.w), y: clamp(rect.y + dy, 0, boardSize - rect.h) };
+      return { ...rect, x: clamp(rect.x + dx, 0, board.cols - rect.w), y: clamp(rect.y + dy, 0, board.rows - rect.h) };
     }
-    return { ...rect, w: clamp(rect.w + dx, 1, boardSize - rect.x), h: clamp(rect.h + dy, 1, boardSize - rect.y) };
+    return { ...rect, w: clamp(rect.w + dx, 1, board.cols - rect.x), h: clamp(rect.h + dy, 1, board.rows - rect.y) };
   };
 
   const start = (id: WidgetId, mode: Gesture["mode"]) => (event: ReactPointerEvent<HTMLElement>) => {
-    const board = grid.current;
+    const element = grid.current;
     const placement = layout.find((candidate) => candidate.id === id);
-    if (!board || !placement) return;
+    if (!element || !placement) return;
     event.preventDefault();
     event.stopPropagation();
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    const box = board.getBoundingClientRect();
-    const style = getComputedStyle(board);
+    const box = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
     const gapX = Number.parseFloat(style.columnGap) || 0;
     const gapY = Number.parseFloat(style.rowGap) || 0;
     gesture.current = {
@@ -85,8 +95,8 @@ export function DashboardGrid({
       pointerX: event.clientX,
       pointerY: event.clientY,
       rect: placement,
-      stepX: (box.width + gapX) / boardSize || 1,
-      stepY: (box.height + gapY) / boardSize || 1,
+      stepX: (box.width + gapX) / board.cols || 1,
+      stepY: (box.height + gapY) / board.rows || 1,
     };
     setDraft({ id, rect: placement });
   };
@@ -127,7 +137,7 @@ export function DashboardGrid({
 
   const add = (id: WidgetId) => {
     if (!adding) return;
-    const next = addWidget(layout, id, adding.x, adding.y);
+    const next = addWidget(layout, id, adding.x, adding.y, board);
     setAdding(null);
     if (next) {
       onChange?.(next);
@@ -136,8 +146,12 @@ export function DashboardGrid({
   };
 
   return (
-    <div className={`dashboard-grid${customizing ? " customizing" : ""}`} ref={grid}>
-      {customizing ? emptyCells(layout).map((cell) => (
+    <div
+      className={`dashboard-grid${customizing ? " customizing" : ""}`}
+      ref={grid}
+      style={{ "--cols": board.cols, "--rows": board.rows } as CSSProperties}
+    >
+      {customizing ? emptyCells(shown, board).map((cell) => (
         <button
           aria-label={missing.length ? `Add a widget at column ${cell.x + 1}, row ${cell.y + 1}` : "Empty cell"}
           className="dashboard-empty-cell"
@@ -150,13 +164,15 @@ export function DashboardGrid({
           {missing.length ? <Plus size={22} aria-hidden="true" /> : null}
         </button>
       )) : null}
-      {readingOrder(layout).map((placement) => {
+      {readingOrder(layout).map((original) => {
+        const placement = shown.find((candidate) => candidate.id === original.id) ?? original;
         const widget = widgets[placement.id];
-        const rect = draft?.id === placement.id ? draft.rect : placement;
-        const invalid = draft?.id === placement.id && !canPlace(layout, rect, placement.id);
+        const dragging = draft?.id === placement.id;
+        const rect = dragging ? draft.rect : placement;
+        const invalid = dragging && !preview;
         return (
           <div
-            className={`widget${draft?.id === placement.id ? " dragging" : ""}${invalid ? " invalid" : ""}`}
+            className={`widget${dragging ? " dragging" : ""}${invalid ? " invalid" : ""}`}
             data-widget={placement.id}
             key={placement.id}
             style={cellStyle(rect)}

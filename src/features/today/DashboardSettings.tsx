@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { CalendarDays, CircleCheckBig, Clock, CloudSun, LayoutGrid, ShoppingBasket } from "lucide-react";
 import { SettingsCard } from "../settings/SettingsCard";
-import { useDashboardLayout, useOrientation } from "./useDashboardLayout";
+import { useBoardSize, useDashboardLayout } from "./useDashboardLayout";
 import type { WidgetId } from "./dashboardLayout";
 
 const widgetInfo: Record<WidgetId, { label: string; icon: ReactNode }> = {
@@ -19,18 +19,23 @@ const widgetInfo: Record<WidgetId, { label: string; icon: ReactNode }> = {
  * editing controls the rest of the time.
  */
 export function DashboardSettings() {
-  const orientation = useOrientation();
-  const layout = useDashboardLayout(orientation);
+  const board = useBoardSize();
+  const layout = useDashboardLayout(board);
   const navigate = useNavigate();
   return (
     <SettingsCard
       className="dashboard-settings"
-      description={`Move, resize and add widgets on the Today board. This device keeps a layout for each orientation; you're changing the ${orientation} one.`}
+      description={`Move, resize and add widgets on the Today board. Bigger screens get more cells; this screen has a ${board.cols} × ${board.rows} board, and each size keeps its own layout.`}
       icon={<LayoutGrid size={20} />}
       title="Dashboard"
       titleId="dashboard-settings-title"
     >
-      <div aria-label={`Current ${orientation} layout`} className={`dashboard-preview ${orientation}`} role="img">
+      <div
+        aria-label={`Current ${board.cols} × ${board.rows} layout`}
+        className="dashboard-preview"
+        role="img"
+        style={{ "--cols": board.cols, "--rows": board.rows, aspectRatio: `${board.cols * 3} / ${board.rows * 2}` } as CSSProperties}
+      >
         {layout.map((placement) => (
           <span
             className={`dashboard-preview-widget preview-${placement.id}`}
