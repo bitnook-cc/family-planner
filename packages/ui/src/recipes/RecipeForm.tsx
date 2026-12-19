@@ -126,8 +126,9 @@ export function RecipeForm({ existing, onSave, onCancel }: {
 
       <div className="card recipe-form-card">
         <label className="field">Tags
-          <input onChange={(event) => set("tags", event.target.value)} placeholder="dinner, batch, vegetarian" value={form.tags} />
+          <input aria-describedby="tags-hint" onChange={(event) => set("tags", event.target.value)} placeholder="dinner, indian, chicken, curry" value={form.tags} />
         </label>
+        <p className="field-hint" id="tags-hint">Separate tags with commas. Meals, cuisines, proteins, diets, dishes and cooking methods (like dinner, indian, chicken, vegetarian, curry, slow-cooker) become filters in the recipe list.</p>
         <label className="field">Source link
           <input inputMode="url" onChange={(event) => set("sourceUrl", event.target.value)} placeholder="https://…" type="url" value={form.sourceUrl} />
         </label>

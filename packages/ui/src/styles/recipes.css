@@ -90,3 +90,47 @@
   margin: 0;
   padding-left: 1.2em;
 }
+
+/* Recipe filters: toggles and a dropdown per tag type, under the search */
+
+.recipe-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.recipe-filter-select {
+  width: auto;
+  min-height: 40px;
+  padding: 0 34px 0 14px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background-color: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.recipe-filter-select:focus {
+  box-shadow: inset 0 0 0 1.5px var(--area, var(--accent));
+}
+
+.recipe-filter-select.active {
+  background-color: var(--area-soft, var(--accent-soft));
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--area, var(--accent)) 55%, transparent);
+  color: var(--area-ink, var(--accent-ink));
+}
+
+.recipe-filters-clear {
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  background: none;
+  color: var(--area-ink, var(--accent));
+  font-size: var(--fs-sm);
+  font-weight: 650;
+  cursor: pointer;
+}

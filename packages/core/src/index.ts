@@ -19,3 +19,5 @@ export type { RecipeRow } from "./recipes/rows";
 export { recipeMatches } from "./recipes/search";
 export { loadStarterRecipes, starterToRecipe } from "./recipes/starterRecipes";
 export type { StarterRecipe } from "./recipes/starterRecipes";
+export { filterGroups, hasFilters, isQuick, matchesFilters, noFilters, quickMinutes, tagGroup, tagGroups, tagLabel } from "./recipes/filters";
+export type { FilterGroup, RecipeFilters, TagGroupId } from "./recipes/filters";

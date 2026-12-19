@@ -1,9 +1,9 @@
-import { startTransition, useMemo, useState } from "react";
+import { startTransition, useState } from "react";
 import { Navigate, NavLink, useNavigate, useSearchParams } from "react-router-dom";
 import { BookOpen, ChevronLeft, ChevronRight, Clock, Plus, Search, ShoppingBasket, Snowflake, Users, X } from "lucide-react";
-import { useUnitSystem } from "@homebase/ui";
-import { formatMinutes, recipeMatches, totalMinutes } from "@homebase/core";
-import type { PlannedShoppingLine, Recipe } from "@homebase/core";
+import { RecipeFilterBar, useUnitSystem } from "@homebase/ui";
+import { formatMinutes, matchesFilters, noFilters, recipeMatches, totalMinutes } from "@homebase/core";
+import type { PlannedShoppingLine, Recipe, RecipeFilters } from "@homebase/core";
 import { PageHeader } from "../../components/PageHeader";
 import { useToast } from "../../components/Toast";
 import { mealLabels } from "../../integrations/mealPlan";
@@ -221,13 +221,8 @@ function RecipeBrowser({ onOpen, onNew, pickingFor, onCancelPick }: {
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [tag, setTag] = useState<string | null>(null);
-  const tags = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const value of recipes.flatMap((recipe) => recipe.tags)) counts.set(value, (counts.get(value) ?? 0) + 1);
-    return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([value]) => value);
-  }, [recipes]);
-  const shown = recipes.filter((recipe) => recipeMatches(recipe, query) && (!tag || recipe.tags.includes(tag)));
+  const [filters, setFilters] = useState<RecipeFilters>(noFilters);
+  const shown = recipes.filter((recipe) => recipeMatches(recipe, query) && matchesFilters(recipe, filters));
   const app = recipesUrl();
 
   const addCollection = async () => {
@@ -278,11 +273,7 @@ function RecipeBrowser({ onOpen, onNew, pickingFor, onCancelPick }: {
       </label>
         {pickingFor ? null : <button className="btn" disabled={!canWrite} onClick={onNew} type="button"><Plus size={18} aria-hidden="true" />New recipe</button>}
       </div>
-      <div className="chip-row" role="group" aria-label="Filter recipes">
-        {tags.map((value) => (
-          <button aria-pressed={tag === value} className="chip" key={value} onClick={() => setTag(tag === value ? null : value)} type="button">{value}</button>
-        ))}
-      </div>
+      <RecipeFilterBar filters={filters} onChange={setFilters} recipes={recipes} />
       <p className="subtle meal-count" role="status">
         {shown.length === recipes.length ? `${recipes.length} ${recipes.length === 1 ? "recipe" : "recipes"}` : shown.length ? `${shown.length} of ${recipes.length} recipes` : "No recipes match."}
       </p>

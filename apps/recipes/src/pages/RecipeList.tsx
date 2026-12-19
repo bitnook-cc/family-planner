@@ -1,24 +1,18 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, Clock, Plus, Search, Snowflake, Users } from "lucide-react";
 import { RecipePhoto } from "../RecipePhoto";
 import { useRecipes } from "../recipesContext";
-import { formatMinutes, recipeMatches, totalMinutes } from "@homebase/core";
-
-const freezerFilter = "Freezer-friendly";
+import { formatMinutes, matchesFilters, noFilters, recipeMatches, totalMinutes } from "@homebase/core";
+import type { RecipeFilters } from "@homebase/core";
+import { RecipeFilterBar } from "@homebase/ui";
 
 export function RecipeList() {
   const { recipes, loading, error, reload, addStarters } = useRecipes();
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<string | null>(null);
-  // Most-used tags first, so the useful filters lead the row.
-  const tags = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const tag of recipes.flatMap((recipe) => recipe.tags)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
-    return [...counts].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([tag]) => tag);
-  }, [recipes]);
+  const [filters, setFilters] = useState<RecipeFilters>(noFilters);
   const startWithStarters = async () => {
     setAdding(true);
     setAddError(null);
@@ -30,8 +24,7 @@ export function RecipeList() {
       setAdding(false);
     }
   };
-  const shown = recipes.filter((recipe) => recipeMatches(recipe, query)
-    && (filter === null || (filter === freezerFilter ? recipe.freezerFriendly : recipe.tags.includes(filter))));
+  const shown = recipes.filter((recipe) => recipeMatches(recipe, query) && matchesFilters(recipe, filters));
 
   return (
     <div className="recipes-page">
@@ -43,13 +36,7 @@ export function RecipeList() {
         <Search size={18} aria-hidden="true" />
         <input aria-label="Search recipes" onChange={(event) => setQuery(event.target.value)} placeholder="Search by name, tag or ingredient" type="search" value={query} />
       </label>
-      {recipes.length ? (
-        <div className="chip-row" role="group" aria-label="Filter recipes">
-          {[freezerFilter, ...tags].map((tag) => (
-            <button aria-pressed={filter === tag} className="chip" key={tag} onClick={() => setFilter(filter === tag ? null : tag)} type="button">{tag}</button>
-          ))}
-        </div>
-      ) : null}
+      {recipes.length ? <RecipeFilterBar filters={filters} onChange={setFilters} recipes={recipes} /> : null}
       {error ? <p className="auth-error" role="alert">{error} <button className="link-button" onClick={reload} type="button">Try again</button></p> : null}
       {loading ? <p className="recipes-status" role="status">Loading recipes…</p> : null}
       {!loading && !error && !recipes.length ? (
@@ -63,7 +50,7 @@ export function RecipeList() {
       ) : null}
       {!loading && recipes.length > 0 ? (
         <p className="muted recipes-count" role="status">
-          {shown.length === recipes.length ? `${recipes.length} recipes` : shown.length ? `${shown.length} of ${recipes.length} recipes` : "No recipes match."}
+          {shown.length === recipes.length ? `${recipes.length} ${recipes.length === 1 ? "recipe" : "recipes"}` : shown.length ? `${shown.length} of ${recipes.length} recipes` : "No recipes match."}
         </p>
       ) : null}
       <ul className="recipe-grid">

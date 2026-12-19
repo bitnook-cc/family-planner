@@ -210,4 +210,22 @@ describe("Meals", () => {
     expect(within(sheet).getByText("1 lb beef mince")).toBeInTheDocument();
     expect(within(sheet).getByRole("link", { name: "US customary units" })).toHaveAttribute("href", "/settings#recipe-units");
   });
+
+  it("filters recipes by quick, cuisine and the other tag types", async () => {
+    const user = userEvent.setup();
+    renderMeals("/meals/recipes");
+    const filters = within(screen.getByRole("group", { name: "Filter recipes" }));
+    await user.click(filters.getByRole("button", { name: "Quick" }));
+    expect(screen.getByText("1 of 2 recipes")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Overnight oats/ })).toBeInTheDocument();
+    await user.click(filters.getByRole("button", { name: "Quick" }));
+    await user.selectOptions(filters.getByRole("combobox", { name: "Cuisine" }), "italian");
+    expect(screen.getByRole("button", { name: /Beef ragu/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Overnight oats/ })).not.toBeInTheDocument();
+    await user.selectOptions(filters.getByRole("combobox", { name: "Meal" }), "breakfast");
+    expect(screen.getByText("No recipes match.")).toBeInTheDocument();
+    await user.click(filters.getByRole("button", { name: "Clear filters" }));
+    expect(screen.getByText("2 recipes")).toBeInTheDocument();
+    expect(filters.getByRole("combobox", { name: "Cuisine" })).toHaveValue("");
+  });
 });

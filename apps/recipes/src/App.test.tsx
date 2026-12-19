@@ -23,7 +23,7 @@ describe("Recipes app", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(1);
     expect(screen.getByRole("link", { name: /Overnight oats/ })).toBeInTheDocument();
     await user.clear(screen.getByRole("searchbox", { name: "Search recipes" }));
-    await user.click(screen.getByRole("button", { name: "Freezer-friendly" }));
+    await user.click(screen.getByRole("button", { name: "Freezes" }));
     expect(screen.queryByRole("link", { name: /Overnight oats/ })).not.toBeInTheDocument();
   });
 

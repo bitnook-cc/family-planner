@@ -18,14 +18,18 @@ test("a recipe goes from new to the shopping list", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Browser lasagne", level: 1 })).toBeVisible();
 });
 
-test("the demo starts with the starter collection, searchable by tag", async ({ page }) => {
+test("the demo starts with the starter collection, searchable and filterable", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText(/^\d+ recipes$/)).toBeVisible();
   await page.getByRole("searchbox", { name: "Search recipes" }).fill("vegetarian quick");
   await expect(page.getByText(/^\d+ of \d+ recipes$/)).toBeVisible();
   await page.getByRole("searchbox", { name: "Search recipes" }).fill("");
-  await page.getByRole("group", { name: "Filter recipes" }).getByRole("button", { name: "slow-cooked" }).click();
+  const filters = page.getByRole("group", { name: "Filter recipes" });
+  await filters.getByRole("combobox", { name: "Cooking" }).selectOption("slow-cooked");
   await expect(page.getByText(/^\d+ of \d+ recipes$/)).toBeVisible();
+  await filters.getByRole("button", { name: "Quick" }).click();
+  await filters.getByRole("button", { name: "Clear filters" }).click();
+  await expect(page.getByText(/^\d+ recipes$/)).toBeVisible();
 });
 
 test("pages fit the screen without sideways scrolling", async ({ page }) => {
