@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { UnitSystem } from "./data/units";
+import type { UnitSystem } from "@homebase/core";
 
 const unitsKey = "homebase-recipes:units";
 const changed = "homebase-recipes:preferences-changed";

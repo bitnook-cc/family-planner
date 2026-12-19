@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { CalendarDays, CircleCheckBig, Clock, CloudSun, LayoutGrid, ShoppingBasket } from "lucide-react";
+import { CalendarDays, CircleCheckBig, Clock, CloudSun, LayoutGrid, ShoppingBasket, UtensilsCrossed } from "lucide-react";
 import { SettingsCard } from "../settings/SettingsCard";
 import { useBoardSize, useDashboardLayout } from "./useDashboardLayout";
 import type { WidgetId } from "./dashboardLayout";
@@ -9,6 +9,7 @@ const widgetInfo: Record<WidgetId, { label: string; icon: ReactNode }> = {
   calendar: { label: "Calendar", icon: <CalendarDays size={16} aria-hidden="true" /> },
   tasks: { label: "To do", icon: <CircleCheckBig size={16} aria-hidden="true" /> },
   shopping: { label: "Shopping", icon: <ShoppingBasket size={16} aria-hidden="true" /> },
+  meals: { label: "Meals", icon: <UtensilsCrossed size={16} aria-hidden="true" /> },
   weather: { label: "Weather", icon: <CloudSun size={16} aria-hidden="true" /> },
   clock: { label: "Clock", icon: <Clock size={16} aria-hidden="true" /> },
 };

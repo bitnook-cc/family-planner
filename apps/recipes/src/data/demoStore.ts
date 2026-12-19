@@ -1,5 +1,4 @@
-import { normalizeShoppingName } from "@homebase/core";
-import { loadStarterRecipes } from "./starterRecipes";
+import { loadStarterRecipes, normalizeShoppingName } from "@homebase/core";
 import type { Recipe, RecipeStore, ShoppingLine } from "./types";
 
 const recipesKey = "homebase-recipes:demo:recipes:v2";

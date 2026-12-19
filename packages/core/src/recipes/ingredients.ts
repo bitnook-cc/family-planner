@@ -1,4 +1,6 @@
-import { categoriseShoppingItem, normalizeShoppingName, parseShoppingLine } from "@homebase/core";
+import { categoriseShoppingItem } from "../shopping/categorise";
+import { normalizeShoppingName } from "../shopping/names";
+import { parseShoppingLine } from "../shopping/parsing";
 import type { Ingredient, ShoppingLine } from "./types";
 import { convertAmount, convertTemperatures } from "./units";
 import type { UnitSystem } from "./units";
@@ -106,8 +108,10 @@ export function shoppingLinesFor(ingredients: Ingredient[], factor: number, open
   const onList = new Set(openTitles.map(normalizeShoppingName));
   const merged = new Map<string, PlannedShoppingLine>();
   for (const ingredient of ingredients) {
-    // Converting first lets "1 cup milk" and "250 ml milk" add up.
-    const { quantity, unit } = convertAmount({ quantity: scaleQuantity(ingredient.quantity, factor), unit: ingredient.unit }, system);
+    // Converting first lets "1 cup milk" and "250 ml milk" add up; metric adds up
+    // in g and ml, and shows kg and l once the totals are in.
+    const converted = convertAmount({ quantity: scaleQuantity(ingredient.quantity, factor), unit: ingredient.unit }, system);
+    const { quantity, unit } = system === "metric" ? toBaseMetric(converted) : converted;
     const key = `${normalizeShoppingName(ingredient.name)}|${unit ?? ""}`;
     const existing = merged.get(key);
     if (existing) {
@@ -123,7 +127,15 @@ export function shoppingLinesFor(ingredients: Ingredient[], factor: number, open
       onList: onList.has(normalizeShoppingName(ingredient.name)),
     });
   }
-  return [...merged.values()];
+  const lines = [...merged.values()];
+  return system === "metric" ? lines.map((line) => ({ ...line, ...convertAmount({ quantity: line.quantity, unit: line.unit }, "metric") })) : lines;
+}
+
+function toBaseMetric(amount: { quantity: number | null; unit: string | null }) {
+  if (amount.quantity === null) return amount;
+  if (amount.unit === "kg") return { quantity: Math.round(amount.quantity * 1000 * 1000) / 1000, unit: "g" };
+  if (amount.unit === "l") return { quantity: Math.round(amount.quantity * 1000 * 1000) / 1000, unit: "ml" };
+  return amount;
 }
 
 export function totalMinutes(recipe: { prepMinutes: number | null; cookMinutes: number | null }) {

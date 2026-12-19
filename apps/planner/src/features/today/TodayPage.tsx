@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, useSearchParams } from "react-router-dom";
-import { CalendarCheck2, CalendarDays, Car, ChevronRight, CircleCheckBig, Clock, CloudSun, MapPin, PartyPopper, Plus, RotateCcw, ShoppingBasket, X } from "lucide-react";
+import { CalendarCheck2, CalendarDays, Car, ChevronRight, CircleCheckBig, Clock, CloudSun, MapPin, PartyPopper, Plus, RotateCcw, ShoppingBasket, UtensilsCrossed, X } from "lucide-react";
 import type { PlannerEvent } from "../../data/fixtures";
 import { useGoogleCalendarEvents } from "../calendar/calendarEvents";
 import { useHousehold } from "../household/HouseholdContext";
@@ -21,6 +21,7 @@ import { DashboardGrid } from "./DashboardGrid";
 import type { WidgetDefinition } from "./DashboardGrid";
 import { ClockWidget, WeatherWidget } from "./InfoWidgets";
 import { useBoardSize, useDashboardLayout } from "./useDashboardLayout";
+import { MealsWidget } from "../meals/MealsWidget";
 import { FitList } from "./FitList";
 import { defaultLayout, hasWidget, isDefaultLayout, sameBoard, saveLayout } from "./dashboardLayout";
 import type { BoardSize, DashboardLayout, WidgetId } from "./dashboardLayout";
@@ -308,6 +309,7 @@ export function TodayPage() {
     calendar: { label: "Calendar", icon: <CalendarDays size={20} aria-hidden="true" />, content: <CalendarWidget date={date} now={now} person={person} timezone={timezone} /> },
     tasks: { label: "To do", icon: <CircleCheckBig size={20} aria-hidden="true" />, content: <TasksWidget date={date} person={person} time={time} /> },
     shopping: { label: "Shopping", icon: <ShoppingBasket size={20} aria-hidden="true" />, content: <ShoppingWidget /> },
+    meals: { label: "Meals", icon: <UtensilsCrossed size={20} aria-hidden="true" />, content: <MealsWidget today={date} /> },
     weather: { label: "Weather", icon: <CloudSun size={20} aria-hidden="true" />, content: <WeatherWidget /> },
     clock: { label: "Clock", icon: <Clock size={20} aria-hidden="true" />, content: <ClockWidget /> },
   };

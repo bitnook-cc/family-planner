@@ -16,6 +16,7 @@ import { PwaInstallProvider } from "./features/install/PwaInstallProvider";
 import { PushDispatchProvider } from "./features/notifications/PushDispatchProvider";
 import { AlertSoundProvider } from "./features/reminders/AlertSoundProvider";
 import { ResponsibilitiesProvider } from "./features/responsibilities/ResponsibilitiesProvider";
+import { MealsProvider } from "./features/meals/MealsProvider";
 import { ShoppingProvider } from "./features/shopping/ShoppingProvider";
 import { WeatherProvider } from "./features/weather/WeatherProvider";
 import { DebugOverlay } from "./components/DebugOverlay";
@@ -49,6 +50,7 @@ createRoot(document.getElementById("root")!).render(
               <PushDispatchProvider>
                 <ResponsibilitiesProvider>
                   <ShoppingProvider>
+                    <MealsProvider>
                     <GoogleCalendarProvider>
                       <CalendarReplicaProvider>
                         <WeatherProvider>
@@ -60,6 +62,7 @@ createRoot(document.getElementById("root")!).render(
                         </WeatherProvider>
                       </CalendarReplicaProvider>
                     </GoogleCalendarProvider>
+                    </MealsProvider>
                   </ShoppingProvider>
                 </ResponsibilitiesProvider>
               </PushDispatchProvider>

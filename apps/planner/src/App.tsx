@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useDebugChange, useDebugMount } from "./lib/debug";
-import { CalendarDays, CircleCheckBig, House, Settings2, ShoppingBasket } from "lucide-react";
+import { CalendarDays, CircleCheckBig, House, Settings2, ShoppingBasket, UtensilsCrossed } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { CalendarPage } from "./features/calendar/CalendarPage";
@@ -11,6 +11,7 @@ import { QuickCapture } from "./features/dashboard/QuickCapture";
 import type { CaptureKind } from "./features/dashboard/QuickCapture";
 import { WallDisplay } from "./features/display/WallDisplay";
 import { useHousehold } from "./features/household/HouseholdContext";
+import { MealsPage } from "./features/meals/MealsPage";
 import { SettingsPage } from "./features/settings/SettingsPage";
 import { ShoppingItemEditor } from "./features/shopping/ShoppingItemEditor";
 import { ShoppingPage } from "./features/shopping/ShoppingPage";
@@ -35,6 +36,7 @@ const navigation: NavItem[] = [
   { to: "/calendar", label: "Calendar", icon: CalendarDays },
   { to: "/tasks", label: "Tasks", icon: CircleCheckBig, match: ["/tasks"] },
   { to: "/shopping", label: "Shopping", icon: ShoppingBasket },
+  { to: "/meals", label: "Meals", icon: UtensilsCrossed },
   { to: "/settings", label: "Settings", icon: Settings2 },
 ];
 
@@ -89,6 +91,7 @@ export function App() {
             <Route path="/tasks" element={<TasksPage key={location.search} />} />
             <Route path="/reminders" element={<Navigate replace to="/tasks" />} />
             <Route path="/shopping" element={<ShoppingPage />} />
+            <Route path="/meals" element={<MealsPage />} />
             <Route path="/share" element={<ShareTarget key={location.search} />} />
             <Route path="*" element={<Navigate replace to="/" />} />
           </Routes>

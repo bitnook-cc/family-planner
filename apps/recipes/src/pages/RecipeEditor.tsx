@@ -3,7 +3,7 @@ import type { FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { useRecipes } from "../recipesContext";
-import { formatIngredient, ingredientsToText, parseIngredients } from "../data/ingredients";
+import { formatIngredient, ingredientsToText, parseIngredients } from "@homebase/core";
 import type { Recipe, RecipeDraft } from "../data/types";
 
 function optionalNumber(value: string, max: number) {

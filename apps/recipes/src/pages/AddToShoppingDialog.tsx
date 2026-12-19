@@ -2,10 +2,9 @@ import { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import { ModalBackdrop, useDialog } from "@homebase/ui";
 import { useRecipes } from "../recipesContext";
-import { formatIngredient, shoppingLinesFor } from "../data/ingredients";
-import type { PlannedShoppingLine } from "../data/ingredients";
+import { formatIngredient, shoppingLinesFor } from "@homebase/core";
+import type { PlannedShoppingLine, UnitSystem } from "@homebase/core";
 import type { Recipe } from "../data/types";
-import type { UnitSystem } from "../data/units";
 
 /** Pick which of a recipe's ingredients to put on the household shopping list. */
 export function AddToShoppingDialog({ recipe, servings, factor, units, onClose, onDone }: {

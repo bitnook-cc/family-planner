@@ -3,8 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Clock, ExternalLink, Minus, Pencil, Plus, ShoppingBasket, Snowflake, Trash2, Users } from "lucide-react";
 import { RecipePhoto } from "../RecipePhoto";
 import { useRecipes } from "../recipesContext";
-import { formatIngredient, formatMethod, formatMinutes } from "../data/ingredients";
-import { unitSystems } from "../data/units";
+import { formatIngredient, formatMethod, formatMinutes, unitSystems } from "@homebase/core";
 import { useUnitSystem } from "../preferences";
 import { AddToShoppingDialog } from "./AddToShoppingDialog";
 

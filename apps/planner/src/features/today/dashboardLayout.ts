@@ -7,7 +7,7 @@
  * its own layout, per device, so a tablet has one for landscape and one for
  * portrait.
  */
-export const widgetIds = ["calendar", "tasks", "shopping", "weather", "clock"] as const;
+export const widgetIds = ["calendar", "tasks", "shopping", "meals", "weather", "clock"] as const;
 export type WidgetId = (typeof widgetIds)[number];
 
 export interface BoardSize {
@@ -76,6 +76,7 @@ export const preferredSize: Record<WidgetId, { w: number; h: number }> = {
   calendar: { w: 2, h: 4 },
   tasks: { w: 2, h: 3 },
   shopping: { w: 1, h: 1 },
+  meals: { w: 2, h: 2 },
   weather: { w: 2, h: 1 },
   clock: { w: 1, h: 1 },
 };

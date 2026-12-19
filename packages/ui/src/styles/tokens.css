@@ -43,6 +43,9 @@
   --c-shopping: #f5a300;
   --c-shopping-soft: #fff4dc;
   --c-shopping-ink: #a86a00;
+  --c-meals: #16a36a;
+  --c-meals-soft: #e3f6ec;
+  --c-meals-ink: #0f7a4f;
   --c-reminders: #ec4899;
   --c-reminders-soft: #fde8f3;
   --c-reminders-ink: #c42479;
@@ -129,6 +132,9 @@
     --c-shopping: #ffbd3d;
     --c-shopping-soft: rgba(255, 189, 61, 0.15);
     --c-shopping-ink: #ffcf73;
+    --c-meals: #34d399;
+    --c-meals-soft: rgba(52, 211, 153, 0.15);
+    --c-meals-ink: #6ee7b7;
     --c-reminders: #f472b6;
     --c-reminders-soft: rgba(244, 114, 182, 0.16);
     --c-reminders-ink: #f9a8d4;
@@ -177,6 +183,9 @@
   --c-shopping: #ffbd3d;
   --c-shopping-soft: rgba(255, 189, 61, 0.15);
   --c-shopping-ink: #ffcf73;
+  --c-meals: #34d399;
+  --c-meals-soft: rgba(52, 211, 153, 0.15);
+  --c-meals-ink: #6ee7b7;
   --c-reminders: #f472b6;
   --c-reminders-soft: rgba(244, 114, 182, 0.16);
   --c-reminders-ink: #f9a8d4;

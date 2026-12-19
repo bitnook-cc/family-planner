@@ -9,7 +9,7 @@ import type { BoardSize, DashboardLayout, WidgetId } from "./dashboardLayout";
 
 const square: BoardSize = { cols: 4, rows: 4 };
 
-const labels: Record<WidgetId, string> = { calendar: "Calendar", tasks: "To do", shopping: "Shopping", weather: "Weather", clock: "Clock" };
+const labels: Record<WidgetId, string> = { calendar: "Calendar", tasks: "To do", shopping: "Shopping", meals: "Meals", weather: "Weather", clock: "Clock" };
 const widgets = Object.fromEntries(widgetIds.map((id) => [id, {
   label: labels[id],
   icon: null,
@@ -63,7 +63,7 @@ describe("DashboardGrid", () => {
     await user.click(screen.getByRole("button", { name: "Remove Shopping" }));
     await user.click(screen.getByRole("button", { name: "Add a widget at column 3, row 4" }));
     const dialog = screen.getByRole("dialog", { name: "Add a widget" });
-    expect(within(dialog).getAllByRole("button").map((button) => button.textContent)).toEqual(["", "Shopping", "Weather", "Clock"]);
+    expect(within(dialog).getAllByRole("button").map((button) => button.textContent)).toEqual(["", "Shopping", "Meals", "Weather", "Clock"]);
     await user.click(within(dialog).getByRole("button", { name: "Weather" }));
     expect(placement("weather")).toEqual({ id: "weather", x: 2, y: 3, w: 2, h: 1 });
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

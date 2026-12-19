@@ -93,7 +93,7 @@ describe("dashboard layout", () => {
 
   it("adds a widget as large as the free space allows", () => {
     let layout = removeWidget(defaultLayout(square), "tasks");
-    expect(missingWidgets(layout)).toEqual(["tasks", "weather", "clock"]);
+    expect(missingWidgets(layout)).toEqual(["tasks", "meals", "weather", "clock"]);
     layout = addWidget(layout, "weather", 2, 0, square)!;
     expect(layout.at(-1)).toEqual({ id: "weather", x: 2, y: 0, w: 2, h: 1 });
     layout = addWidget(layout, "clock", 3, 1, square)!;

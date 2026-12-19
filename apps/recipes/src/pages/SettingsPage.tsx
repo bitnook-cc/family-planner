@@ -1,7 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import { formatIngredient } from "../data/ingredients";
-import { convertTemperatures, unitSystems } from "../data/units";
+import { convertTemperatures, formatIngredient, unitSystems } from "@homebase/core";
 import { setUnitSystem, useUnitSystem } from "../preferences";
 
 const example = [

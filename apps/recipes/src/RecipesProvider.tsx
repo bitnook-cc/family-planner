@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import type { Recipe, RecipeDraft, RecipeStore } from "./data/types";
 import { RecipesContext } from "./recipesContext";
-import { loadStarterRecipes } from "./data/starterRecipes";
+import { loadStarterRecipes } from "@homebase/core";
 import type { RecipesValue } from "./recipesContext";
 
 const byTitle = (a: Recipe, b: Recipe) => a.title.localeCompare(b.title, "en-AU", { sensitivity: "base" });

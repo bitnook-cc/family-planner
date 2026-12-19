@@ -22,6 +22,7 @@ body {
 .nav-calendar, .calendar-page, .agenda, .weather-card { --area: var(--c-calendar); --area-soft: var(--c-calendar-soft); --area-ink: var(--c-calendar-ink); }
 .nav-tasks, .tasks-page, .today-tasks { --area: var(--c-tasks); --area-soft: var(--c-tasks-soft); --area-ink: var(--c-tasks-ink); }
 .nav-shopping, .shopping-page, .today-shopping { --area: var(--c-shopping); --area-soft: var(--c-shopping-soft); --area-ink: var(--c-shopping-ink); }
+.nav-meals, .meals-page, .today-meals { --area: var(--c-meals); --area-soft: var(--c-meals-soft); --area-ink: var(--c-meals-ink); }
 .nav-settings, .settings-page { --area: var(--c-settings); --area-soft: var(--c-settings-soft); --area-ink: var(--c-settings-ink); }
 
 .app-main {

@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it } from "vitest";
 import { App } from "./App";
 import { createDemoStore } from "./data/demoStore";
-import { loadStarterRecipes } from "./data/starterRecipes";
+import { loadStarterRecipes } from "@homebase/core";
 import { fixtureRecipes } from "./test/fixtureRecipes";
 import type { RecipeStore, ShoppingLine } from "./data/types";
 

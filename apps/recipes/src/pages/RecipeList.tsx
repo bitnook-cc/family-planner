@@ -3,23 +3,9 @@ import { Link } from "react-router-dom";
 import { BookOpen, Clock, Plus, Search, Snowflake, Users } from "lucide-react";
 import { RecipePhoto } from "../RecipePhoto";
 import { useRecipes } from "../recipesContext";
-import { formatMinutes, totalMinutes } from "../data/ingredients";
-import type { Recipe } from "../data/types";
+import { formatMinutes, recipeMatches, totalMinutes } from "@homebase/core";
 
 const freezerFilter = "Freezer-friendly";
-
-/** Lowercase, with ß as ss and accents dropped, so "knodel" finds "Knödel" and "griess" finds "Grieß". */
-function searchable(text: string) {
-  return text.toLowerCase().replace(/ß/g, "ss").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-}
-
-function matches(recipe: Recipe, query: string) {
-  const text = searchable([recipe.title, recipe.summary, ...recipe.tags, ...recipe.ingredients.map((ingredient) => ingredient.name)].join(" "));
-  // "oe" for "ö" and the like, as typed on keyboards without umlauts.
-  const words = searchable(query.replace(/ae/gi, "ä").replace(/oe/gi, "ö").replace(/ue/gi, "ü")).split(/\s+/).filter(Boolean);
-  const plain = searchable(query).split(/\s+/).filter(Boolean);
-  return plain.every((word) => text.includes(word)) || words.every((word) => text.includes(word));
-}
 
 export function RecipeList() {
   const { recipes, loading, error, reload, addStarters } = useRecipes();
@@ -44,7 +30,7 @@ export function RecipeList() {
       setAdding(false);
     }
   };
-  const shown = recipes.filter((recipe) => matches(recipe, query)
+  const shown = recipes.filter((recipe) => recipeMatches(recipe, query)
     && (filter === null || (filter === freezerFilter ? recipe.freezerFriendly : recipe.tags.includes(filter))));
 
   return (
