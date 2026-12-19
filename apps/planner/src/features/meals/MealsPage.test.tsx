@@ -1,7 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { Recipe } from "@homebase/core";
 import { App } from "../../App";
 import type { MealPlanEntry } from "../../integrations/mealPlan";
@@ -36,13 +36,13 @@ const plan: MealPlanEntry[] = [
   { id: "p2", day: today, meal: "lunch", recipeId: null, title: "Leftovers", servings: null, note: null },
 ];
 
-function renderMeals(path = "/meals", entries = plan) {
+function renderMeals(path = "/meals", entries = plan, demoRecipes = recipes) {
   return render(
     <MemoryRouter initialEntries={[path]}>
       <HouseholdProvider>
         <ResponsibilitiesProvider>
           <ShoppingProvider>
-            <MealsProvider demoEntries={entries} demoRecipes={recipes}>
+            <MealsProvider demoEntries={entries} demoRecipes={demoRecipes}>
               <App />
             </MealsProvider>
           </ShoppingProvider>
@@ -53,6 +53,8 @@ function renderMeals(path = "/meals", entries = plan) {
 }
 
 describe("Meals", () => {
+  afterEach(() => localStorage.clear());
+
   it("shows the week's plan and removes a meal", async () => {
     const user = userEvent.setup();
     renderMeals();
@@ -66,7 +68,7 @@ describe("Meals", () => {
   it("browses recipes and plans one for tomorrow", async () => {
     const user = userEvent.setup();
     renderMeals("/meals", []);
-    await user.click(screen.getByRole("button", { name: "Recipes" }));
+    await user.click(within(screen.getByRole("navigation", { name: "Meals" })).getByRole("link", { name: "Recipes" }));
     await user.type(screen.getByRole("searchbox", { name: "Search recipes" }), "oats");
     expect(screen.getByText("1 of 2 recipes")).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /Overnight oats/ }));
@@ -77,8 +79,39 @@ describe("Meals", () => {
     await user.selectOptions(within(dialog).getByRole("combobox", { name: "Day" }), addDateDays(today, 1));
     await user.click(within(dialog).getByRole("button", { name: "Add to plan" }));
     expect(await screen.findByText("Overnight oats is planned for tomorrow.")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Week" }));
+    await user.click(within(screen.getByRole("navigation", { name: "Meals" })).getByRole("link", { name: "Plan" }));
     expect(screen.getByRole("button", { name: "Overnight oats" })).toBeInTheDocument();
+  });
+
+  it("browses the recipes to plan one for a day", async () => {
+    const user = userEvent.setup();
+    renderMeals("/meals", []);
+    const tomorrow = addDateDays(today, 1);
+    await user.click(screen.getAllByRole("button", { name: /^Add a meal on/ })[0]);
+    let dialog = screen.getByRole("dialog", { name: "Add to meal plan" });
+    await user.type(within(dialog).getByRole("searchbox", { name: "Find a recipe" }), "lasagne");
+    expect(within(dialog).getByText("No recipes match “lasagne”.")).toBeInTheDocument();
+    await user.selectOptions(within(dialog).getByRole("combobox", { name: "Day" }), tomorrow);
+    await user.click(within(dialog).getByRole("button", { name: "Browse recipes" }));
+    expect(screen.getByText(/Pick a recipe for/).textContent).toBe("Pick a recipe for tomorrow");
+    await user.click(screen.getByRole("button", { name: /Overnight oats/ }));
+    await user.click(within(screen.getByRole("dialog", { name: "Overnight oats" })).getByRole("button", { name: "Add to plan" }));
+    dialog = screen.getByRole("dialog", { name: "Add to meal plan" });
+    expect(within(dialog).getByRole("combobox", { name: "Day" })).toHaveValue(tomorrow);
+    await user.click(within(dialog).getByRole("button", { name: "Add to plan" }));
+    expect(await screen.findByText("Overnight oats is planned for tomorrow.")).toBeInTheDocument();
+    // Back on the week, with the meal on it.
+    expect(screen.getByRole("region", { name: "Meal plan" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Overnight oats" })).toBeInTheDocument();
+  });
+
+  it("offers the starter collection when there are no recipes", async () => {
+    const user = userEvent.setup();
+    renderMeals("/meals/recipes", [], []);
+    expect(screen.getByText("No recipes yet")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add starter recipes" }));
+    expect(await screen.findByText("Added 91 recipes.")).toBeInTheDocument();
+    expect(screen.getByText("91 recipes")).toBeInTheDocument();
   });
 
   it("plans something that isn't a recipe", async () => {
@@ -93,7 +126,7 @@ describe("Meals", () => {
 
   it("scales a recipe and adds its ingredients to shopping, skipping what's on the list", async () => {
     const user = userEvent.setup();
-    renderMeals("/meals?view=recipes&recipe=ragu");
+    renderMeals("/meals/recipes?recipe=ragu");
     const sheet = screen.getByRole("dialog", { name: "Beef ragu" });
     await user.click(within(sheet).getByRole("button", { name: "More servings" }));
     await user.click(within(sheet).getByRole("button", { name: "More servings" }));
@@ -124,5 +157,56 @@ describe("Meals", () => {
     const widget = await screen.findByRole("region", { name: "Meals" });
     expect(within(widget).getByText("Today")).toBeInTheDocument();
     expect(within(widget).getByRole("link", { name: /Beef ragu/ })).toHaveAttribute("href", "/meals?recipe=ragu");
+  });
+
+  it("writes a new recipe", async () => {
+    const user = userEvent.setup();
+    renderMeals("/meals/recipes");
+    await user.click(screen.getByRole("button", { name: "New recipe" }));
+    expect(screen.getByRole("heading", { name: "New recipe" })).toBeInTheDocument();
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Pea soup");
+    await user.type(screen.getByRole("textbox", { name: /^Ingredients/ }), "500 g split peas{enter}1 onion, diced");
+    expect(screen.getByText("2 ingredients recognised")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Save recipe" }));
+    const sheet = await screen.findByRole("dialog", { name: "Pea soup" });
+    expect(within(sheet).getByText("500 g split peas")).toBeInTheDocument();
+    expect(screen.getByText("3 recipes")).toBeInTheDocument();
+  });
+
+  it("edits a recipe, and the plan shows its new name", async () => {
+    const user = userEvent.setup();
+    renderMeals("/meals/recipes?recipe=ragu");
+    await user.click(within(screen.getByRole("dialog", { name: "Beef ragu" })).getByRole("button", { name: "Edit" }));
+    const name = screen.getByRole("textbox", { name: "Name" });
+    expect(name).toHaveValue("Beef ragu");
+    await user.clear(name);
+    await user.type(name, "Sunday ragu");
+    await user.click(screen.getByRole("button", { name: "Save recipe" }));
+    expect(await screen.findByRole("dialog", { name: "Sunday ragu" })).toBeInTheDocument();
+    await user.click(within(screen.getByRole("dialog", { name: "Sunday ragu" })).getByRole("button", { name: "Close" }));
+    await user.click(within(screen.getByRole("navigation", { name: "Meals" })).getByRole("link", { name: "Plan" }));
+    expect(screen.getByRole("button", { name: "Sunday ragu" })).toBeInTheDocument();
+  });
+
+  it("deletes a recipe after a second tap, keeping its planned meal", async () => {
+    const user = userEvent.setup();
+    renderMeals("/meals/recipes?recipe=ragu");
+    const sheet = screen.getByRole("dialog", { name: "Beef ragu" });
+    await user.click(within(sheet).getByRole("button", { name: "Delete" }));
+    await user.click(within(sheet).getByRole("button", { name: "Tap again to delete" }));
+    expect(await screen.findByText("Beef ragu was deleted.")).toBeInTheDocument();
+    expect(screen.getByText("1 recipe")).toBeInTheDocument();
+    await user.click(within(screen.getByRole("navigation", { name: "Meals" })).getByRole("link", { name: "Plan" }));
+    // Still planned, no longer a link to a recipe.
+    expect(screen.getByText("Beef ragu", { selector: "span" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Beef ragu" })).not.toBeInTheDocument();
+  });
+
+  it("shows recipes in the units chosen in Settings", async () => {
+    localStorage.setItem("homebase-recipes:units", "us");
+    renderMeals("/meals/recipes?recipe=ragu");
+    const sheet = screen.getByRole("dialog", { name: "Beef ragu" });
+    expect(within(sheet).getByText("1 lb beef mince")).toBeInTheDocument();
+    expect(within(sheet).getByRole("link", { name: "US customary units" })).toHaveAttribute("href", "/settings#recipe-units");
   });
 });

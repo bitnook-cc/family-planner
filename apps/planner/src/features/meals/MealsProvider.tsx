@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 import { loadStarterRecipes } from "@homebase/core";
-import type { Recipe } from "@homebase/core";
+import type { Recipe, RecipeDraft } from "@homebase/core";
 import { demoDataEnabled } from "../../data/demoData";
-import { createMealPlanEntry, deleteMealPlanEntry, getMealPlan, getRecipes } from "../../integrations/mealPlan";
+import { addRecipes, createMealPlanEntry, deleteMealPlanEntry, deleteRecipe, saveRecipe as storeRecipe, getMealPlan, getRecipes } from "../../integrations/mealPlan";
 import type { MealPlanEntry, MealPlanInput } from "../../integrations/mealPlan";
 import { supabase } from "../../integrations/supabase/client";
 import { addDateDays, zonedParts } from "../../lib/time";
@@ -12,6 +12,8 @@ import { useHousehold } from "../household/HouseholdContext";
 import { MealsContext } from "./MealsContext";
 import type { MealsContextValue, MealsState } from "./MealsContext";
 import { demoMealPlan, weekStart } from "./mealPlanning";
+
+const byTitle = (left: Recipe, right: Recipe) => left.title.localeCompare(right.title);
 
 /** How far back the plan is loaded: this week and the four before it. */
 const historyDays = 28;
@@ -118,6 +120,38 @@ export function MealsProvider({ children, demoRecipes, demoEntries }: {
     }
   }, [demo, householdId]);
 
+  const addStarters = useCallback(async () => {
+    const starters = await loadStarterRecipes();
+    const added = demo ? starters : await (() => {
+      if (!householdId || !user) throw new Error("Household is unavailable");
+      return addRecipes(householdId, user, starters);
+    })();
+    setRecipes((current) => [...current, ...added].sort(byTitle));
+    return added.length;
+  }, [demo, householdId, user]);
+
+  const saveRecipe = useCallback(async (draft: RecipeDraft) => {
+    let saved: Recipe;
+    if (demo) {
+      const { id, ...fields } = draft;
+      saved = { ...fields, id: id ?? `local-${crypto.randomUUID()}`, updatedAt: new Date().toISOString() };
+    } else {
+      if (!householdId || !user) throw new Error("Household is unavailable");
+      saved = await storeRecipe(householdId, user, draft);
+    }
+    setRecipes((current) => [...current.filter((recipe) => recipe.id !== saved.id), saved].sort(byTitle));
+    return saved;
+  }, [demo, householdId, user]);
+
+  const removeRecipe = useCallback(async (id: string) => {
+    if (!demo) {
+      if (!householdId) throw new Error("Household is unavailable");
+      await deleteRecipe(householdId, id);
+    }
+    setRecipes((current) => current.filter((recipe) => recipe.id !== id));
+    setEntries((current) => current.map((entry) => (entry.recipeId === id ? { ...entry, recipeId: null } : entry)));
+  }, [demo, householdId]);
+
   const value = useMemo<MealsContextValue>(() => ({
     state,
     recipes,
@@ -126,8 +160,11 @@ export function MealsProvider({ children, demoRecipes, demoEntries }: {
     canWrite: demo || signedIn,
     planMeal,
     removeMeal,
+    addStarters,
+    saveRecipe,
+    removeRecipe,
     refresh: load,
-  }), [demo, entries, error, load, planMeal, recipes, removeMeal, signedIn, state]);
+  }), [addStarters, demo, entries, error, load, planMeal, recipes, removeMeal, removeRecipe, saveRecipe, signedIn, state]);
 
   return <MealsContext.Provider value={value}>{children}</MealsContext.Provider>;
 }

@@ -68,6 +68,12 @@ To apply pending database migrations before deploying all functions:
 .\scripts\update-supabase.ps1 -IncludeDatabase
 ```
 
+To give a household the starter recipe collection (the 91 recipes the demo uses), run the following. It uses the same `.env` credentials, skips recipes the household already has, and lists the households if there is more than one. Add `--dry-run` to see what it would add first. The Meals tab and the Recipes app also offer an **Add starter recipes** button while a household has no recipes.
+
+```powershell
+pnpm seed:recipes -- --household "<household name>"
+```
+
 Run validation inside the container:
 
 ```sh

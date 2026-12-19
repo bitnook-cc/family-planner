@@ -1,5 +1,5 @@
 import { shoppingLinesFor } from "@homebase/core";
-import type { Ingredient, PlannedShoppingLine, Recipe } from "@homebase/core";
+import type { Ingredient, PlannedShoppingLine, Recipe, UnitSystem } from "@homebase/core";
 import { addDateDays } from "../../lib/time";
 import { meals } from "../../integrations/mealPlan";
 import type { Meal, MealPlanEntry } from "../../integrations/mealPlan";
@@ -41,7 +41,7 @@ export function suggestedMeal(recipe: Recipe): Meal {
  * Shopping lines for every planned recipe in `days`: each scaled to the
  * entry's servings, then merged, in metric.
  */
-export function shoppingLinesForPlan(entries: MealPlanEntry[], recipes: Recipe[], days: string[], openTitles: string[]): PlannedShoppingLine[] {
+export function shoppingLinesForPlan(entries: MealPlanEntry[], recipes: Recipe[], days: string[], openTitles: string[], units: UnitSystem = "metric"): PlannedShoppingLine[] {
   const byId = new Map(recipes.map((recipe) => [recipe.id, recipe]));
   const scaled: Ingredient[] = [];
   for (const entry of entries) {
@@ -52,7 +52,7 @@ export function shoppingLinesForPlan(entries: MealPlanEntry[], recipes: Recipe[]
       scaled.push({ ...ingredient, quantity: ingredient.quantity === null ? null : Math.round(ingredient.quantity * factor * 1000) / 1000 });
     }
   }
-  return shoppingLinesFor(scaled, 1, openTitles, "metric");
+  return shoppingLinesFor(scaled, 1, openTitles, units);
 }
 
 /** A few meals this week for the demo, from the starter collection. */

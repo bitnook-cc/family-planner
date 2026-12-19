@@ -1,0 +1,92 @@
+/* Recipe form and units settings, shared by the Recipes app and the planner */
+
+.recipe-form {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.recipe-form-card {
+  display: grid;
+  gap: 16px;
+  padding: var(--space-5);
+}
+
+.recipe-form .inline-check {
+  display: flex;
+  min-height: var(--touch);
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+
+.recipe-freezer-check {
+  align-self: end;
+  font-weight: 600;
+}
+
+.ingredient-preview summary {
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ingredient-preview ul {
+  margin: 8px 0 0;
+  padding-left: 1.2em;
+  color: var(--text-2);
+}
+
+.recipe-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.unit-settings {
+  display: grid;
+  gap: 16px;
+}
+
+.unit-options {
+  display: grid;
+  gap: 8px;
+}
+
+.unit-option {
+  display: flex;
+  min-height: var(--touch);
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  cursor: pointer;
+}
+
+.unit-option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.unit-option > span {
+  display: grid;
+  gap: 2px;
+}
+
+.unit-option small {
+  color: var(--text-2);
+}
+
+.unit-example {
+  display: grid;
+  gap: 6px;
+  padding: 12px 16px;
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+}
+
+.unit-example ul {
+  margin: 0;
+  padding-left: 1.2em;
+}

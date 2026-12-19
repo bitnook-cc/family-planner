@@ -16,6 +16,7 @@ import { HouseholdPreferences } from "../household/HouseholdPreferences";
 import { DeviceCacheSettings } from "./DeviceCacheSettings";
 import { WallDisplaySettings } from "../display/WallDisplay";
 import { DashboardSettings } from "../today/DashboardSettings";
+import { RecipeUnitsSettings } from "../meals/RecipeUnitsSettings";
 import { TravelSettings } from "../travel/TravelSettings";
 import { AppearanceSettings } from "../shell/appearance";
 import { ConfirmButton, SettingsCard, SettingsStatus } from "./SettingsCard";
@@ -365,6 +366,7 @@ function SettingsContent({
           <AppearanceSettings />
           <WallDisplaySettings />
           <DashboardSettings />
+          <RecipeUnitsSettings />
           <AlertSoundSettings />
           <PushNotificationSettings />
           <PwaInstallSettings />

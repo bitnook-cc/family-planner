@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { UnitSystem } from "@homebase/core";
 
+// Each app keeps its own choice (they run on different origins).
 const unitsKey = "homebase-recipes:units";
 const changed = "homebase-recipes:preferences-changed";
 

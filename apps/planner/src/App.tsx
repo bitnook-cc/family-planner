@@ -12,6 +12,7 @@ import type { CaptureKind } from "./features/dashboard/QuickCapture";
 import { WallDisplay } from "./features/display/WallDisplay";
 import { useHousehold } from "./features/household/HouseholdContext";
 import { MealsPage } from "./features/meals/MealsPage";
+import { RecipeEditPage } from "./features/meals/RecipeEditPage";
 import { SettingsPage } from "./features/settings/SettingsPage";
 import { ShoppingItemEditor } from "./features/shopping/ShoppingItemEditor";
 import { ShoppingPage } from "./features/shopping/ShoppingPage";
@@ -91,7 +92,10 @@ export function App() {
             <Route path="/tasks" element={<TasksPage key={location.search} />} />
             <Route path="/reminders" element={<Navigate replace to="/tasks" />} />
             <Route path="/shopping" element={<ShoppingPage />} />
-            <Route path="/meals" element={<MealsPage />} />
+            <Route path="/meals" element={<MealsPage tab="plan" />} />
+            <Route path="/meals/recipes" element={<MealsPage tab="recipes" />} />
+            <Route path="/meals/recipes/new" element={<RecipeEditPage />} />
+            <Route path="/meals/recipes/:id/edit" element={<RecipeEditPage />} />
             <Route path="/share" element={<ShareTarget key={location.search} />} />
             <Route path="*" element={<Navigate replace to="/" />} />
           </Routes>

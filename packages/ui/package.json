@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Design tokens, base and component styles, and dialog helpers shared by the Homebase apps.",
+  "description": "Design tokens, base and component styles, dialog helpers and the recipe form shared by the Homebase apps.",
   "exports": {
     ".": "./src/index.ts",
     "./styles/*": "./src/styles/*"
@@ -11,6 +11,9 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
+  },
+  "dependencies": {
+    "@homebase/core": "workspace:*"
   },
   "peerDependencies": {
     "react": "^19.2.8",

@@ -4,7 +4,7 @@ import { ArrowLeft, Clock, ExternalLink, Minus, Pencil, Plus, ShoppingBasket, Sn
 import { RecipePhoto } from "../RecipePhoto";
 import { useRecipes } from "../recipesContext";
 import { formatIngredient, formatMethod, formatMinutes, unitSystems } from "@homebase/core";
-import { useUnitSystem } from "../preferences";
+import { useUnitSystem } from "@homebase/ui";
 import { AddToShoppingDialog } from "./AddToShoppingDialog";
 
 function siteName(url: string) {

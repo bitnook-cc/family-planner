@@ -543,3 +543,83 @@ button.meal-title:hover {
   font-weight: 650;
   text-decoration: none;
 }
+
+/* Picking a recipe for a day, and the empty collection */
+
+.meal-pick-for {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--r-md);
+  background: var(--area-soft);
+  color: var(--area-ink);
+}
+
+.meal-recipes-empty strong {
+  color: var(--text);
+  font-size: var(--fs-md);
+}
+
+.meal-recipes-empty p {
+  max-width: 46ch;
+}
+
+.meal-recipes-empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.plan-recipe-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.plan-recipe-row > label {
+  flex: 1;
+  min-width: 0;
+}
+
+.plan-no-match {
+  margin-top: -6px;
+  font-size: var(--fs-sm);
+}
+
+/* Recipes sub-tab: search with New recipe, and the editor page */
+
+.meal-recipes-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.meal-recipes-bar .meal-search {
+  flex: 1;
+  min-width: 0;
+}
+
+.recipe-sheet-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.recipe-sheet-units {
+  justify-self: start;
+  font-size: var(--fs-sm);
+}
+
+.recipe-edit-page {
+  max-width: 860px;
+}
+
+.recipe-edit-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: start;
+}

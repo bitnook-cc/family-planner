@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { X } from "lucide-react";
+import { BookOpen, X } from "lucide-react";
 import { ModalBackdrop, useDialog } from "@homebase/ui";
 import { recipeMatches } from "@homebase/core";
 import type { Recipe } from "@homebase/core";
@@ -13,12 +13,14 @@ import { dayLabel, suggestedMeal } from "./mealPlanning";
  * Put a meal on the plan: a recipe (given, or searched for) or free text,
  * for a day and meal, cooked for some number of people.
  */
-export function PlanMealDialog({ recipe: given, day: givenDay, today, onClose, onDone }: {
+export function PlanMealDialog({ recipe: given, day: givenDay, today, onClose, onDone, onBrowse }: {
   recipe?: Recipe;
   day?: string;
   today: string;
   onClose: () => void;
-  onDone: (message: string) => void;
+  onDone: (message: string, day: string) => void;
+  /** Leave to browse the recipes, coming back with one for this day. */
+  onBrowse?: (day: string) => void;
 }) {
   const { recipes, planMeal } = useMeals();
   const [recipe, setRecipe] = useState<Recipe | null>(given ?? null);
@@ -51,7 +53,7 @@ export function PlanMealDialog({ recipe: given, day: givenDay, today, onClose, o
     try {
       await planMeal({ day, meal, recipeId: recipe?.id ?? null, title: title.slice(0, 160), servings: recipe ? servings : null, note: null });
       const when = dayLabel(day, today);
-      onDone(`${title} is planned for ${when === "Today" || when === "Tomorrow" ? when.toLowerCase() : when}.`);
+      onDone(`${title} is planned for ${when === "Today" || when === "Tomorrow" ? when.toLowerCase() : when}.`, day);
     } catch {
       setError("The meal couldn't be planned. Check your connection and try again.");
       setBusy(false);
@@ -74,9 +76,15 @@ export function PlanMealDialog({ recipe: given, day: givenDay, today, onClose, o
               </div>
             ) : (
               <>
-                <label>Recipe
-                  <input aria-label="Find a recipe" autoFocus onChange={(event) => setQuery(event.target.value)} placeholder="Search your recipes" type="search" value={query} />
-                </label>
+                <div className="plan-recipe-row">
+                  <label>Recipe
+                    <input aria-label="Find a recipe" autoFocus onChange={(event) => setQuery(event.target.value)} placeholder={recipes.length ? "Search your recipes" : "No recipes yet"} type="search" value={query} />
+                  </label>
+                  {onBrowse ? (
+                    <button className="btn btn-secondary" onClick={() => onBrowse(day)} type="button"><BookOpen size={18} aria-hidden="true" />Browse recipes</button>
+                  ) : null}
+                </div>
+                {query.trim() && !matches.length ? <p className="subtle plan-no-match">No recipes match “{query.trim()}”.</p> : null}
                 {matches.length ? (
                   <ul className="plan-matches" aria-label="Matching recipes">
                     {matches.map((candidate) => (

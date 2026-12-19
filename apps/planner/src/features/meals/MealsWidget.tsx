@@ -7,7 +7,7 @@ import { dayLabel, upcomingEntries } from "./mealPlanning";
 
 /** What's planned to eat from today on, on the dashboard. */
 export function MealsWidget({ today }: { today: string }) {
-  const { entries, state } = useMeals();
+  const { entries, recipes, state } = useMeals();
   const upcoming = upcomingEntries(entries, today);
   return (
     <section className="card meals-widget today-meals" aria-labelledby="today-meals-title">
@@ -28,7 +28,7 @@ export function MealsWidget({ today }: { today: string }) {
             rows.push(
               <NavLink className="meals-widget-row" key={entry.id} to={entry.recipeId ? `/meals?recipe=${entry.recipeId}` : "/meals"}>
                 <span className="meals-widget-meal">{mealLabels[entry.meal]}</span>
-                <span className="meals-widget-title">{entry.title}</span>
+                <span className="meals-widget-title">{recipes.find((recipe) => recipe.id === entry.recipeId)?.title ?? entry.title}</span>
               </NavLink>,
             );
             return rows;
