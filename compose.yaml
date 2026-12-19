@@ -1,24 +1,37 @@
 name: family-planner
 
+# One development container runs every app: the planner on 5173 and recipes on 5174.
 services:
   web:
     build:
       context: .
       target: development
-    command: sh -c "pnpm install --store-dir /pnpm/store --frozen-lockfile=false && pnpm dev --host 0.0.0.0"
+    command: sh -c "pnpm install --store-dir /pnpm/store --frozen-lockfile=false && pnpm dev"
     environment:
       CI: "true"
       VITE_SUPABASE_PUBLISHABLE_KEY: ${VITE_SUPABASE_PUBLISHABLE_KEY:-}
       VITE_SUPABASE_URL: ${VITE_SUPABASE_URL:-}
       VITE_WEB_PUSH_PUBLIC_KEY: ${VITE_WEB_PUSH_PUBLIC_KEY:-}
+      VITE_PLANNER_URL: ${VITE_PLANNER_URL:-http://localhost:5173}
+      VITE_RECIPES_URL: ${VITE_RECIPES_URL:-http://localhost:5174}
       npm_config_store_dir: /pnpm/store
     ports:
       - "5173:5173"
+      - "5174:5174"
     volumes:
       - .:/workspace
+      # Dependencies stay inside Docker, one volume per workspace.
       - node_modules:/workspace/node_modules
+      - planner_modules:/workspace/apps/planner/node_modules
+      - recipes_modules:/workspace/apps/recipes/node_modules
+      - core_modules:/workspace/packages/core/node_modules
+      - ui_modules:/workspace/packages/ui/node_modules
       - pnpm_store:/pnpm/store
 
 volumes:
   node_modules:
+  planner_modules:
+  recipes_modules:
+  core_modules:
+  ui_modules:
   pnpm_store:

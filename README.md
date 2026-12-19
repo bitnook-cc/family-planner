@@ -28,6 +28,20 @@ The application now includes Supabase Google sign-in, one-household-per-account 
 - The wall display and personal devices share one household data set.
 - The first release should be useful without AI, smart-home integration, or native mobile apps.
 
+## Repository layout
+
+This is a pnpm workspace with Turborepo, one Supabase backend, and one Vercel project per app:
+
+| Path | What it is |
+|---|---|
+| `apps/planner` | The Homebase planner: Today board, calendar, tasks, shopping, reminders, settings. |
+| `apps/recipes` | Homebase Recipes, optional: the household's meal-prep recipes; sends ingredients to the planner's shopping list. |
+| `packages/core` | Supabase client setup and the shopping helpers both apps use (categories, auto-categorising, ingredient-line parsing). |
+| `packages/ui` | Design tokens, base and component styles, and dialog helpers, so the apps look like one product. |
+| `supabase` | The shared database migrations, database tests, and Edge Functions. |
+
+Packages are used straight from their TypeScript source; there is no package build step. Apps sign in with the same Google account and work on the same household, and Row Level Security keeps households apart.
+
 ## Development
 
 Docker is the only required development runtime. Node, pnpm, `node_modules`, and the pnpm package store live inside Docker; the host contains source files and the lockfile only.
@@ -38,7 +52,7 @@ Start the development server:
 docker compose up --build
 ```
 
-Then open <http://localhost:5173>.
+Then open the planner at <http://localhost:5173> and Recipes at <http://localhost:5174>. Without Supabase values both run as local demos.
 
 Copy `.env.example` to `.env` and fill in the browser-safe Supabase values to enable authentication. Add the public VAPID key to enable the push-notification control. Keep Google Maps, Google OAuth, and VAPID private keys in Supabase Edge Function secrets, never in a `VITE_` variable. See the [Calendar integration guide](docs/google-calendar-setup.md), [Maps setup guide](docs/google-maps-setup.md), and [push setup guide](docs/push-notifications.md).
 
@@ -58,6 +72,7 @@ Run validation inside the container:
 
 ```sh
 docker compose run --rm web pnpm lint
+docker compose run --rm web pnpm typecheck
 docker compose run --rm web pnpm test
 docker compose run --rm web pnpm build
 ```

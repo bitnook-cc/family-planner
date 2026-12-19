@@ -14,21 +14,22 @@ WORKDIR /workspace
 
 FROM tooling AS development
 
-EXPOSE 5173
+EXPOSE 5173 5174
 
-CMD ["sh", "-c", "pnpm install --store-dir /pnpm/store --frozen-lockfile=false && pnpm dev --host 0.0.0.0"]
+CMD ["sh", "-c", "pnpm install --store-dir /pnpm/store --frozen-lockfile=false && pnpm dev"]
 
+# Builds one app: docker build --build-arg APP=recipes --target production .
 FROM tooling AS build
 
-COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
-
+ARG APP=planner
 COPY . .
-RUN pnpm build
+RUN pnpm install --frozen-lockfile \
+    && pnpm turbo build --filter=@homebase/${APP}
 
 FROM nginx:1.29-alpine AS production
 
+ARG APP=planner
 COPY docker/nginx.conf /etc/nginx/conf.d/default.conf
-COPY --from=build /workspace/dist /usr/share/nginx/html
+COPY --from=build /workspace/apps/${APP}/dist /usr/share/nginx/html
 
 EXPOSE 80

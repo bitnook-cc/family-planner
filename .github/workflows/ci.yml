@@ -10,16 +10,17 @@ jobs:
       - run: docker compose build web
       - run: docker compose run --rm web pnpm install --frozen-lockfile
       - run: docker compose run --rm web pnpm lint
+      - run: docker compose run --rm web pnpm typecheck
       - run: docker compose run --rm web pnpm test
       - run: docker compose run --rm web pnpm build
       # Playwright requires glibc, whereas the application development image uses Alpine.
       - run: docker build -f docker/Dockerfile.browser -t homebase-browser-tests:local .
-      - run: docker run --rm -e CI=true -v "$PWD:/workspace" -v /workspace/node_modules -w /workspace homebase-browser-tests:local sh -c 'pnpm install --frozen-lockfile && pnpm test:e2e'
+      - run: docker run --rm -e CI=true -v "$PWD:/workspace" -v /workspace/node_modules -v /workspace/apps/planner/node_modules -v /workspace/apps/recipes/node_modules -v /workspace/packages/core/node_modules -v /workspace/packages/ui/node_modules -w /workspace homebase-browser-tests:local sh -c 'pnpm install --frozen-lockfile && pnpm test:e2e'
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: browser-traces
-          path: test-results/
+          path: apps/*/test-results/
   database:
     runs-on: ubuntu-latest
     steps:

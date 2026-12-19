@@ -8,51 +8,30 @@
     "node": "24.x"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && vite build",
-    "pwa:assets": "node scripts/generate-pwa-assets.mjs",
-    "preview": "vite preview --host 0.0.0.0",
+    "dev": "turbo dev",
+    "dev:planner": "turbo dev --filter=@homebase/planner",
+    "dev:recipes": "turbo dev --filter=@homebase/recipes",
+    "build": "turbo build",
+    "typecheck": "turbo typecheck",
+    "test": "turbo test && vitest run",
+    "test:e2e": "turbo test:e2e --concurrency=1",
+    "lint": "eslint .",
     "push:vapid": "web-push generate-vapid-keys --json",
     "supabase": "supabase",
-    "test": "vitest run",
-    "test:e2e": "playwright test",
-    "test:watch": "vitest",
-    "lint": "eslint ."
-  },
-  "dependencies": {
-    "@supabase/supabase-js": "^2.112.3",
-    "@vercel/analytics": "^2.0.1",
-    "lucide-react": "^1.31.0",
-    "react": "^19.2.8",
-    "react-dom": "^19.2.8",
-    "react-router-dom": "^7.18.2",
-    "workbox-window": "^7.4.1"
+    "test:functions": "vitest run"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "1.58.2",
-    "@testing-library/jest-dom": "^7.0.1",
-    "@testing-library/react": "^16.3.2",
-    "@testing-library/user-event": "^14.6.4",
     "@types/node": "^26.2.0",
-    "@types/react": "^19.2.18",
-    "@types/react-dom": "^19.2.4",
-    "@vitejs/plugin-react": "^6.0.5",
     "eslint": "^10.8.1",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.4",
     "globals": "^17.11.0",
-    "jsdom": "^30.0.1",
-    "sharp": "^0.35.4",
     "supabase": "^2.114.0",
+    "turbo": "^2.8.17",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.67.0",
-    "vite": "^8.2.1",
-    "vite-plugin-pwa": "^1.3.0",
     "vitest": "^4.1.10",
-    "web-push": "3.6.7",
-    "workbox-core": "^7.4.1",
-    "workbox-precaching": "^7.4.1",
-    "workbox-routing": "^7.4.1"
+    "web-push": "3.6.7"
   }
 }
