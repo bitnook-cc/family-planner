@@ -101,8 +101,9 @@ describe("Meals", () => {
     await user.click(within(dialog).getByRole("button", { name: "Add to plan" }));
     expect(await screen.findByText("Overnight oats is planned for tomorrow.")).toBeInTheDocument();
     // Back on the week, with the meal on it.
-    expect(screen.getByRole("region", { name: "Meal plan" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "Meal plan" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Overnight oats" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("offers the starter collection when there are no recipes", async () => {

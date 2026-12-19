@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { startTransition, useMemo, useState } from "react";
 import { Navigate, NavLink, useNavigate, useSearchParams } from "react-router-dom";
 import { BookOpen, ChevronLeft, ChevronRight, Clock, Plus, Search, ShoppingBasket, Snowflake, Users, X } from "lucide-react";
 import { useUnitSystem } from "@homebase/ui";
@@ -96,14 +96,18 @@ export function MealsPage({ tab }: { tab: "plan" | "recipes" }) {
           onClose={() => setPlanning(null)}
           onBrowse={planning.recipe ? undefined : (day) => { setPlanning(null); navigate(`/meals/recipes?for=${day}`); }}
           onDone={(message, day) => {
-            setPlanning(null);
-            // Picked from the browser for a day: back to the week it's on.
-            if (pickingFor) {
-              const week = weekStart(day);
-              navigate(week === weekStart(today) ? "/meals" : `/meals?week=${week}`);
-            } else {
-              update({ recipe: null });
-            }
+            // Navigation is a transition: close the dialog in the same one, so
+            // the recipe doesn't flash open again before the address changes.
+            startTransition(() => {
+              setPlanning(null);
+              // Picked from the browser for a day: back to the week it's on.
+              if (pickingFor) {
+                const week = weekStart(day);
+                navigate(week === weekStart(today) ? "/meals" : `/meals?week=${week}`);
+              } else {
+                update({ recipe: null });
+              }
+            });
             toast({ message });
           }}
           recipe={planning.recipe}
