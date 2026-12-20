@@ -111,6 +111,19 @@ describe("Recipes app", () => {
     expect(await screen.findByText("31 recipes")).toBeInTheDocument();
   });
 
+  it("adds single recipes from a set", async () => {
+    const user = userEvent.setup();
+    renderApp(createDemoStore([]), "/sets");
+    await user.click(await screen.findByRole("button", { name: "See the recipes in Austrian classics" }));
+    const list = within(await screen.findByRole("list", { name: "Recipes in Austrian classics" }));
+    const add = list.getAllByRole("button", { name: /^Add / })[0];
+    const title = add.getAttribute("aria-label")!.replace(/^Add /, "");
+    await user.click(add);
+    expect(await screen.findByText(`Added ${title} to your recipes.`)).toBeInTheDocument();
+    await user.click(await list.findByRole("button", { name: title }));
+    expect(await screen.findByRole("heading", { level: 1, name: title })).toBeInTheDocument();
+  });
+
   it("merges duplicate recipes", async () => {
     const user = userEvent.setup();
     renderApp(createDemoStore([...fixtureRecipes, { ...fixtureRecipes[0], id: "ragu-copy" }]), "/sets");

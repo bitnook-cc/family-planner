@@ -126,6 +126,27 @@ describe("Meals", () => {
     expect(await screen.findByText("33 recipes")).toBeInTheDocument();
   });
 
+  it("shows a set's recipes to add one by one or subscribe to", async () => {
+    const user = userEvent.setup();
+    renderMeals("/meals/recipes/sets", [], []);
+    await user.click(await screen.findByRole("button", { name: "See the recipes in One pot and one pan" }));
+    expect(await screen.findByRole("heading", { name: "One pot and one pan" })).toBeInTheDocument();
+    expect(screen.getByText("25 recipes · 0 in your library")).toBeInTheDocument();
+    const list = within(screen.getByRole("list", { name: "Recipes in One pot and one pan" }));
+    expect(list.queryByText("In your library")).not.toBeInTheDocument();
+    await user.click(list.getByRole("button", { name: "Add Jambalaya" }));
+    expect(await screen.findByText("Added Jambalaya to your recipes.")).toBeInTheDocument();
+    expect(await list.findByText("In your library")).toBeInTheDocument();
+    expect(screen.getByText("25 recipes · 1 in your library")).toBeInTheDocument();
+    // Subscribing adds the rest.
+    await user.click(screen.getByRole("button", { name: "Subscribe to One pot and one pan" }));
+    expect(await screen.findByText("Added 24 recipes from One pot and one pan. New ones will arrive by themselves.")).toBeInTheDocument();
+    expect(await screen.findByText("25 recipes · you have them all")).toBeInTheDocument();
+    // A recipe in the library opens from the set.
+    await user.click(list.getByRole("button", { name: "Jambalaya" }));
+    expect(await screen.findByRole("heading", { name: "Jambalaya" })).toBeInTheDocument();
+  });
+
   it("merges duplicate recipes", async () => {
     const user = userEvent.setup();
     renderMeals("/meals/recipes/sets", plan, [...recipes, { ...recipes[0], id: "ragu-copy", updatedAt: "2020-01-01T00:00:00Z" }]);

@@ -57,6 +57,7 @@ function Shell() {
               <Route element={<RecipeEditor />} path="/recipes/:id/edit" />
               <Route element={<SettingsPage />} path="/settings" />
               <Route element={<RecipeSetsPage />} path="/sets" />
+              <Route element={<RecipeSetsPage />} path="/sets/:setId" />
               <Route element={<Navigate replace to="/" />} path="*" />
             </Routes>
           </RecipesProvider>

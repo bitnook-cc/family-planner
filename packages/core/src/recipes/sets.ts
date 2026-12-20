@@ -16,7 +16,18 @@ export interface RecipeSet {
   id: string;
   title: string;
   description: string | null;
-  recipes: Array<{ slug: string; title: string; photoUrl: string | null }>;
+  recipes: RecipeSetItem[];
+}
+
+/** A recipe in a set, as much as the set's page shows of it. */
+export interface RecipeSetItem {
+  slug: string;
+  title: string;
+  photoUrl: string | null;
+  summary: string | null;
+  /** Prep plus cook time, when known. */
+  minutes: number | null;
+  tags: string[];
 }
 
 /** A set's definition in recipeSets.json. */
@@ -38,6 +49,11 @@ export interface RecipeSetsSource {
   load(): Promise<RecipeSetsState>;
   /** Subscribes and copies the set's recipes in. Resolves to how many were added. */
   subscribe(setId: string): Promise<number>;
+  /**
+   * Adds one recipe from a set without subscribing. A recipe the household
+   * already has under the same title is returned instead. Resolves to its id.
+   */
+  addRecipe(slug: string): Promise<string>;
   /** Stops new recipes arriving; the recipes already copied stay. */
   unsubscribe(setId: string): Promise<void>;
   /** Merges recipes that share a title. Resolves to how many were removed. */
@@ -63,6 +79,20 @@ export async function loadCatalogue(): Promise<{ recipes: Map<string, StarterRec
 
 const titleKey = (title: string) => title.trim().toLowerCase();
 
+const totalMinutes = (prep: number | null | undefined, cook: number | null | undefined) =>
+  prep == null && cook == null ? null : (prep ?? 0) + (cook ?? 0);
+
+function itemFromStarter(recipe: StarterRecipe): RecipeSetItem {
+  return {
+    slug: recipe.slug,
+    title: recipe.title,
+    photoUrl: recipe.photoUrl,
+    summary: recipe.summary,
+    minutes: totalMinutes(recipe.prepMinutes, recipe.cookMinutes),
+    tags: recipe.tags,
+  };
+}
+
 /** Recipes sharing a title with another, grouped; the first of each group is the one kept. */
 export function duplicateGroups(recipes: Recipe[]): Recipe[][] {
   const groups = new Map<string, Recipe[]>();
@@ -76,7 +106,18 @@ interface SetRow {
   id: string;
   title: string;
   description: string | null;
-  recipe_set_items: Array<{ recipe_slug: string; position: number; recipe_catalogue: { title: string; photo_url: string | null } | null }>;
+  recipe_set_items: Array<{
+    recipe_slug: string;
+    position: number;
+    recipe_catalogue: {
+      title: string;
+      photo_url: string | null;
+      summary: string | null;
+      prep_minutes: number | null;
+      cook_minutes: number | null;
+      tags: string[] | null;
+    } | null;
+  }>;
 }
 
 /** Sets from the shared database: subscribing copies on the server, and new set recipes arrive for every subscriber. */
@@ -85,7 +126,7 @@ export function createSupabaseSetsSource(client: SupabaseClient, householdId: st
     async load() {
       const [sets, subscriptions] = await Promise.all([
         client.from("recipe_sets")
-          .select("id, title, description, recipe_set_items(recipe_slug, position, recipe_catalogue(title, photo_url))")
+          .select("id, title, description, recipe_set_items(recipe_slug, position, recipe_catalogue(title, photo_url, summary, prep_minutes, cook_minutes, tags))")
           .order("position"),
         client.from("recipe_set_subscriptions").select("set_id").eq("household_id", householdId),
       ]);
@@ -98,7 +139,14 @@ export function createSupabaseSetsSource(client: SupabaseClient, householdId: st
           description: row.description,
           recipes: [...row.recipe_set_items]
             .sort((a, b) => a.position - b.position)
-            .map((item) => ({ slug: item.recipe_slug, title: item.recipe_catalogue?.title ?? item.recipe_slug, photoUrl: item.recipe_catalogue?.photo_url ?? null })),
+            .map((item) => ({
+              slug: item.recipe_slug,
+              title: item.recipe_catalogue?.title ?? item.recipe_slug,
+              photoUrl: item.recipe_catalogue?.photo_url ?? null,
+              summary: item.recipe_catalogue?.summary ?? null,
+              minutes: totalMinutes(item.recipe_catalogue?.prep_minutes, item.recipe_catalogue?.cook_minutes),
+              tags: item.recipe_catalogue?.tags ?? [],
+            })),
         })),
         subscribed: ((subscriptions.data ?? []) as Array<{ set_id: string }>).map((row) => row.set_id),
       };
@@ -107,6 +155,11 @@ export function createSupabaseSetsSource(client: SupabaseClient, householdId: st
       const { data, error } = await client.rpc("subscribe_recipe_set", { p_household: householdId, p_set: setId });
       if (error) throw error;
       return Number(data ?? 0);
+    },
+    async addRecipe(slug) {
+      const { data, error } = await client.rpc("add_catalogue_recipe", { p_household: householdId, p_slug: slug });
+      if (error) throw error;
+      return String(data);
     },
     async unsubscribe(setId) {
       const { error } = await client.from("recipe_set_subscriptions").delete().eq("household_id", householdId).eq("set_id", setId);
@@ -193,13 +246,23 @@ export function createLocalSetsSource(storageKey: string, recipes: LocalRecipes)
           description: set.description,
           recipes: set.recipes.flatMap((slug) => {
             const recipe = catalogue.get(slug);
-            return recipe ? [{ slug, title: recipe.title, photoUrl: recipe.photoUrl }] : [];
+            return recipe ? [itemFromStarter(recipe)] : [];
           }),
         })),
         subscribed,
       };
     },
     subscribe: (setId) => sync([setId], true),
+    async addRecipe(slug) {
+      const { recipes: catalogue } = await loadCatalogue();
+      const recipe = catalogue.get(slug);
+      if (!recipe) throw new Error(`No catalogue recipe ${slug}`);
+      const copy = starterToRecipe(recipe);
+      const existing = (await recipes.list()).find((candidate) => candidate.id === copy.id || titleKey(candidate.title) === titleKey(copy.title));
+      if (existing) return existing.id;
+      await recipes.add([copy]);
+      return copy.id;
+    },
     async unsubscribe(setId) {
       const subscriptions = read();
       delete subscriptions[setId];

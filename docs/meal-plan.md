@@ -52,6 +52,10 @@ Curated sets (Meal prep favourites, One pot and one pan, Austrian classics, Indi
 Quick weeknights, Vegetarian) that a household subscribes to in either app (`RecipeSets` from
 `@homebase/ui`).
 
+- **A set's page** (`/meals/recipes/sets/<set>`, `/sets/<set>` in the Recipes app) lists its
+  recipes with photo, summary, time and tags. Recipes the household already has are marked **In
+  your library** and open from there; the others have **Add**, which copies just that one
+  (`add_catalogue_recipe`, which also brings back a recipe the household deleted).
 - **Subscribing** copies the set's recipes into the household's own collection, where they can be
   edited or deleted like any other recipe.
 - **Recipes added to a set later** reach every subscriber by themselves: a trigger on

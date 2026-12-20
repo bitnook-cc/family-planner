@@ -103,6 +103,7 @@ export function App() {
             <Route path="/meals" element={<MealsPage tab="plan" />} />
             <Route path="/meals/recipes" element={<MealsPage tab="recipes" />} />
             <Route path="/meals/recipes/sets" element={<RecipeSetsPage />} />
+            <Route path="/meals/recipes/sets/:setId" element={<RecipeSetsPage />} />
             <Route path="/meals/recipes/new" element={<RecipeEditPage />} />
             <Route path="/meals/recipes/:id/edit" element={<RecipeEditPage />} />
             <Route path="/share" element={<ShareTarget key={location.search} />} />

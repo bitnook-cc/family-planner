@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(14);
+select plan(19);
 
 insert into auth.users (id, email, raw_user_meta_data)
 values ('10000000-0000-4000-8000-000000000031', 'sets-a@homebase.test', '{"full_name":"Sets A"}'),
@@ -64,6 +64,18 @@ select is(
   (select r.catalogue_slug from public.meal_plan_entries e join public.recipes r on r.id = e.recipe_id),
   'sheet-pan-fish', 'Meal plans point at the recipe that was kept');
 select is((select count(*)::integer from public.recipe_catalogue_removals), 1, 'Merging does not count as deleting a set recipe');
+
+-- Adding single recipes, without subscribing.
+select set_config('test.orzo', public.add_catalogue_recipe(current_setting('test.household_a')::uuid, 'lemon-orzo')::text, true);
+select is((select catalogue_slug from public.recipes where id = current_setting('test.orzo')::uuid), 'lemon-orzo', 'Adding one recipe brings a deleted copy back');
+select is((select count(*)::integer from public.recipe_catalogue_removals), 0, 'It is no longer remembered as deleted');
+select is(public.add_catalogue_recipe(current_setting('test.household_a')::uuid, 'lemon-orzo')::text, current_setting('test.orzo'), 'Adding it again returns the same recipe');
+select is(
+  public.add_catalogue_recipe(current_setting('test.household_a')::uuid, 'one-pot-chilli'),
+  (select id from public.recipes where title = 'one-pot CHILLI'), 'A recipe already in the library is returned, not copied');
+select throws_ok(
+  $test$select public.add_catalogue_recipe(current_setting('test.household_b')::uuid, 'lemon-orzo')$test$,
+  '42501', null, 'Cannot add recipes to another household');
 
 reset role;
 select * from finish();
