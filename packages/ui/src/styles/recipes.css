@@ -134,3 +134,126 @@
   font-weight: 650;
   cursor: pointer;
 }
+
+/* Recipe sets: curated collections to subscribe to */
+
+.recipe-sets {
+  display: grid;
+  gap: 16px;
+}
+
+.recipe-sets-intro {
+  max-width: 68ch;
+  margin: 0;
+  color: var(--text-2);
+}
+
+.recipe-sets-message {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--r-sm);
+  background: var(--area-soft, var(--accent-soft));
+  color: var(--area-ink, var(--accent-ink));
+  font-weight: 600;
+}
+
+.recipe-set-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recipe-set-card {
+  display: grid;
+  gap: 12px;
+  grid-template-rows: auto 1fr auto;
+  overflow: hidden;
+  padding: 0 0 16px;
+}
+
+.recipe-set-photos {
+  display: grid;
+  height: 120px;
+  overflow: hidden;
+  grid-template-rows: minmax(0, 1fr);
+  gap: 2px;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  background: var(--surface-2);
+}
+
+.recipe-set-photos img {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  object-fit: cover;
+}
+
+.recipe-set-photo-empty {
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+}
+
+.recipe-set-copy {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 0 16px;
+}
+
+.recipe-set-copy h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--fs-lg);
+}
+
+.recipe-set-copy p {
+  margin: 0;
+  color: var(--text-2);
+  font-size: var(--fs-sm);
+}
+
+.recipe-set-meta {
+  font-weight: 600;
+}
+
+.recipe-set-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 0 16px;
+}
+
+.recipe-set-subscribed {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.recipe-duplicates {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0;
+}
+
+.recipe-duplicates .btn {
+  margin: 0 16px;
+}
+
+.recipe-set-card .recipe-sets-message,
+.recipe-duplicates .recipe-sets-message {
+  margin: 0 16px;
+  font-size: var(--fs-sm);
+}

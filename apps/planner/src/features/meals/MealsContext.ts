@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { Recipe, RecipeDraft } from "@homebase/core";
+import type { Recipe, RecipeDraft, RecipeSetsSource } from "@homebase/core";
 import type { MealPlanEntry, MealPlanInput } from "../../integrations/mealPlan";
 
 export type MealsState = "loading" | "ready" | "error";
@@ -14,8 +14,8 @@ export interface MealsContextValue {
   canWrite: boolean;
   planMeal: (input: MealPlanInput) => Promise<void>;
   removeMeal: (id: string) => Promise<void>;
-  /** Adds the starter collection to the household's recipes; returns how many. */
-  addStarters: () => Promise<number>;
+  /** Curated recipe sets to subscribe to (null until the household is known). */
+  sets: RecipeSetsSource | null;
   /** Creates or updates a recipe. */
   saveRecipe: (draft: RecipeDraft) => Promise<Recipe>;
   removeRecipe: (id: string) => Promise<void>;
@@ -30,7 +30,7 @@ export const MealsContext = createContext<MealsContextValue>({
   canWrite: false,
   planMeal: async () => undefined,
   removeMeal: async () => undefined,
-  addStarters: async () => 0,
+  sets: null,
   saveRecipe: async () => { throw new Error("Meals are unavailable"); },
   removeRecipe: async () => undefined,
   refresh: async () => undefined,

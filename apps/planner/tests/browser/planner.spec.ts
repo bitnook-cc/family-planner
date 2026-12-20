@@ -1,6 +1,23 @@
 import { test, expect } from "@playwright/test";
 
-test("dashboard widgets fit the screen and clear fixed capture and navigation", async ({ page }) => {
+test("phones get four tabs around Add and Today as one scrolling list", async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.startsWith("phone"), "Phone layout only");
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "Primary navigation" });
+  await expect(nav.getByRole("link")).toHaveText(["Today", "Calendar", "Tasks", "Shopping"]);
+  await expect(nav.getByRole("button", { name: "Quick add", exact: true })).toBeVisible();
+  await expect(page.locator(".phone-today-stack > .card").first()).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "More" }).getByRole("link", { name: "Meals" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBeTruthy();
+  // Scrolled to the end, the last card sits above the tab bar.
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  const last = await page.locator(".phone-today-stack > .card").last().boundingBox();
+  const bar = await nav.boundingBox();
+  expect(last!.y + last!.height).toBeLessThanOrEqual(bar!.y + 1);
+});
+
+test("dashboard widgets fit the screen and clear fixed capture and navigation", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name.startsWith("phone"), "Phones show Today as a list, not the board");
   await page.goto("/");
   const widgets = page.locator(".dashboard-grid > .widget");
   await expect(widgets.first()).toBeVisible();

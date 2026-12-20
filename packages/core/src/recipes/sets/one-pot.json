@@ -1,0 +1,1748 @@
+[
+  {
+    "slug": "one-pot-greek-chicken-and-lemon-rice",
+    "title": "One-pot Greek chicken and lemon rice",
+    "summary": "Lemon and oregano chicken thighs baked on top of rice, which soaks up the juices as it cooks. Keeps and reheats well for lunches.",
+    "servings": 5,
+    "prepMinutes": 10,
+    "cookMinutes": 50,
+    "fridgeDays": 4,
+    "freezerFriendly": true,
+    "ingredients": [
+      {
+        "name": "chicken thighs",
+        "quantity": 5,
+        "unit": null,
+        "note": "skin on, bone in, about 1 kg"
+      },
+      {
+        "name": "lemon juice",
+        "quantity": 4,
+        "unit": "tbsp",
+        "note": "from 1 to 2 lemons, plus their zest"
+      },
+      {
+        "name": "dried oregano",
+        "quantity": 1,
+        "unit": "tbsp",
+        "note": "for the marinade"
+      },
+      {
+        "name": "garlic",
+        "quantity": 4,
+        "unit": "clove",
+        "note": "minced"
+      },
+      {
+        "name": "salt",
+        "quantity": 0.5,
+        "unit": "tsp",
+        "note": "for the marinade"
+      },
+      {
+        "name": "olive oil",
+        "quantity": 1.5,
+        "unit": "tbsp",
+        "note": "divided"
+      },
+      {
+        "name": "onion",
+        "quantity": 1,
+        "unit": null,
+        "note": "small, finely diced"
+      },
+      {
+        "name": "long grain rice",
+        "quantity": 180,
+        "unit": "g",
+        "note": "uncooked"
+      },
+      {
+        "name": "chicken stock",
+        "quantity": 375,
+        "unit": "ml",
+        "note": null
+      },
+      {
+        "name": "water",
+        "quantity": 185,
+        "unit": "ml",
+        "note": null
+      },
+      {
+        "name": "dried oregano",
+        "quantity": 1,
+        "unit": "tbsp",
+        "note": "for the rice"
+      },
+      {
+        "name": "salt",
+        "quantity": 0.75,
+        "unit": "tsp",
+        "note": "for the rice"
+      },
+      {
+        "name": "black pepper",
+        "quantity": null,
+        "unit": null,
+        "note": "to taste"
+      },
+      {
+        "name": "parsley or oregano",
+        "quantity": null,
+        "unit": null,
+        "note": "finely chopped, to garnish"
+      },
+      {
+        "name": "lemon zest",
+        "quantity": null,
+        "unit": null,
+        "note": "to serve"
+      }
+    ],
+    "method": "Marinate the chicken with the lemon zest and juice, {1 tbsp} oregano, the garlic and {0.5 tsp} salt for at least 20 minutes, or overnight.\nHeat the oven to 180C. Lift the chicken out, keeping the marinade, and brown both sides in {0.5 tbsp} oil in a deep ovenproof skillet; set aside.\nPour off the fat, wipe the pan, then soften the onion in the remaining oil.\nAdd the rice, stock, water, remaining oregano and salt, pepper and the saved marinade and bring to a simmer.\nSit the chicken on top, cover and bake for 35 minutes, then uncover and bake 10 minutes more until the rice is tender and the liquid absorbed.\nRest for 5 to 10 minutes and finish with herbs and fresh lemon zest.",
+    "tags": [
+      "chicken",
+      "dairy-free",
+      "high-protein",
+      "dinner",
+      "one-pot",
+      "oven",
+      "rice",
+      "greek"
+    ],
+    "sourceUrl": "https://www.recipetineats.com/one-pot-greek-chicken-lemon-rice/",
+    "photoUrl": "https://www.recipetineats.com/tachyon/2015/04/One-Pot-Greek-Chicken-Lemon-Rice.jpg"
+  },
+  {
+    "slug": "one-pot-chinese-chicken-and-rice",
+    "title": "One-pot Chinese chicken and rice",
+    "summary": "Soy and oyster sauce chicken cooked on a bed of rice with Chinese broccoli, all in one pot in about half an hour.",
+    "servings": 4,
+    "prepMinutes": 10,
+    "cookMinutes": 20,
+    "fridgeDays": 3,
+    "freezerFriendly": false,
+    "ingredients": [
+      {
+        "name": "oil",
+        "quantity": 1,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "garlic",
+        "quantity": 2,
+        "unit": "clove",
+        "note": "minced"
+      },
+      {
+        "name": "ginger",
+        "quantity": 1,
+        "unit": "tsp",
+        "note": "grated"
+      },
+      {
+        "name": "onion",
+        "quantity": 1,
+        "unit": null,
+        "note": "finely chopped"
+      },
+      {
+        "name": "chicken thighs",
+        "quantity": 500,
+        "unit": "g",
+        "note": "skinless, boneless, halved"
+      },
+      {
+        "name": "Chinese broccoli (gai lan)",
+        "quantity": 1,
+        "unit": "bunch",
+        "note": "large, with thick stems"
+      },
+      {
+        "name": "white rice",
+        "quantity": 180,
+        "unit": "g",
+        "note": "uncooked"
+      },
+      {
+        "name": "chicken broth",
+        "quantity": 375,
+        "unit": "ml",
+        "note": "low salt"
+      },
+      {
+        "name": "garlic",
+        "quantity": 2,
+        "unit": "clove",
+        "note": "small, chopped, for the sauce"
+      },
+      {
+        "name": "Chinese cooking wine",
+        "quantity": 2,
+        "unit": "tbsp",
+        "note": "or mirin"
+      },
+      {
+        "name": "oyster sauce",
+        "quantity": 3,
+        "unit": "tbsp",
+        "note": "or hoisin"
+      },
+      {
+        "name": "dark soy sauce",
+        "quantity": 1.5,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "white pepper",
+        "quantity": 0.25,
+        "unit": "tsp",
+        "note": "or black"
+      },
+      {
+        "name": "green onion",
+        "quantity": null,
+        "unit": null,
+        "note": "sliced, to garnish"
+      },
+      {
+        "name": "sesame seeds",
+        "quantity": null,
+        "unit": null,
+        "note": "to garnish"
+      }
+    ],
+    "method": "Mix the chopped garlic, cooking wine, oyster sauce, dark soy and white pepper, add the chicken and leave for at least 10 minutes.\nCut the gai lan stems into short pieces and the leaves into larger ones, keeping them apart.\nLift the chicken out of the marinade (keep it) and brown it quickly on both sides in the oil in a large pot, then set aside.\nFry the onion, minced garlic and ginger for 2 minutes, stir in the rice, then add the broth, the saved marinade and the stems.\nLay the chicken on top, cover and simmer on medium for 12 to 15 minutes until the liquid is absorbed.\nOff the heat, scatter over the leaves, cover again and rest for 10 minutes, then toss and serve with green onion and sesame seeds.",
+    "tags": [
+      "chicken",
+      "dairy-free",
+      "high-protein",
+      "dinner",
+      "quick",
+      "one-pot",
+      "rice",
+      "chinese"
+    ],
+    "sourceUrl": "https://www.recipetineats.com/one-pot-chinese-chicken-and-rice/",
+    "photoUrl": "https://www.recipetineats.com/tachyon/2018/09/One-Pot-Chinese-Chicken-and-Rice_3.jpg"
+  },
+  {
+    "slug": "one-pot-mexican-chicken-and-rice",
+    "title": "One-pot Mexican chicken and rice",
+    "summary": "Spice-rubbed chicken baked over rice with black beans, corn and tomato. A filling all-in-one dinner that freezes well.",
+    "servings": 5,
+    "prepMinutes": 15,
+    "cookMinutes": 50,
+    "fridgeDays": 4,
+    "freezerFriendly": true,
+    "ingredients": [
+      {
+        "name": "garlic powder",
+        "quantity": 2,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "paprika",
+        "quantity": 2,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "ground cumin",
+        "quantity": 2,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "salt",
+        "quantity": 1.75,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "cayenne pepper",
+        "quantity": 0.5,
+        "unit": "tsp",
+        "note": "optional"
+      },
+      {
+        "name": "black pepper",
+        "quantity": null,
+        "unit": null,
+        "note": "to taste"
+      },
+      {
+        "name": "chicken thighs",
+        "quantity": 5,
+        "unit": null,
+        "note": "bone in, skin on"
+      },
+      {
+        "name": "olive oil",
+        "quantity": 2,
+        "unit": "tbsp",
+        "note": "divided"
+      },
+      {
+        "name": "lime juice",
+        "quantity": 1,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "onion",
+        "quantity": 1,
+        "unit": null,
+        "note": "small, diced"
+      },
+      {
+        "name": "garlic",
+        "quantity": 1,
+        "unit": "clove",
+        "note": "minced"
+      },
+      {
+        "name": "red bell pepper",
+        "quantity": 1,
+        "unit": null,
+        "note": "diced"
+      },
+      {
+        "name": "long grain rice",
+        "quantity": 1,
+        "unit": "cup",
+        "note": "uncooked"
+      },
+      {
+        "name": "chicken stock",
+        "quantity": 1,
+        "unit": "cup",
+        "note": "low sodium"
+      },
+      {
+        "name": "tomato passata",
+        "quantity": 0.75,
+        "unit": "cup",
+        "note": null
+      },
+      {
+        "name": "frozen corn kernels",
+        "quantity": 1,
+        "unit": "cup",
+        "note": null
+      },
+      {
+        "name": "black beans",
+        "quantity": 400,
+        "unit": "g",
+        "note": "1 can, drained and rinsed"
+      },
+      {
+        "name": "lime",
+        "quantity": 1,
+        "unit": null,
+        "note": "plus wedges to serve"
+      },
+      {
+        "name": "coriander leaves",
+        "quantity": null,
+        "unit": null,
+        "note": "to garnish"
+      },
+      {
+        "name": "jalapeño",
+        "quantity": null,
+        "unit": null,
+        "note": "sliced, optional"
+      }
+    ],
+    "method": "Heat the oven to 180C and mix the garlic powder, paprika, cumin, salt, cayenne and pepper.\nRub the chicken with {1.5 tbsp} of the spice mix, {1 tbsp} oil and the lime juice; marinate for up to a day if you have time.\nBrown the chicken, skin side first, in the remaining oil in a deep ovenproof skillet, then set aside.\nSoften the onion, garlic and pepper for 3 minutes, then stir in the rice, stock, passata, corn, beans and the rest of the spice mix.\nSit the chicken on top skin side up, bring to a simmer, cover and bake for 25 minutes, then uncover and bake 15 minutes more.\nRest for 10 minutes, squeeze over the lime and serve with coriander and jalapeño.",
+    "tags": [
+      "chicken",
+      "legumes",
+      "gluten-free",
+      "dairy-free",
+      "high-protein",
+      "dinner",
+      "one-pot",
+      "oven",
+      "rice",
+      "mexican"
+    ],
+    "sourceUrl": "https://www.recipetineats.com/one-pot-mexican-chicken-rice/",
+    "photoUrl": "https://www.recipetineats.com/tachyon/2014/12/One-Pot-mexican-chicken-and-rice_3.jpg"
+  },
+  {
+    "slug": "jambalaya",
+    "title": "Jambalaya",
+    "summary": "Cajun-spiced rice baked in one pot with smoky sausage, bacon, chicken and prawns. Big on flavour and easy to portion up.",
+    "servings": 5,
+    "prepMinutes": 20,
+    "cookMinutes": 50,
+    "fridgeDays": 3,
+    "freezerFriendly": true,
+    "ingredients": [
+      {
+        "name": "vegetable oil",
+        "quantity": 1,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "smoked bacon",
+        "quantity": 180,
+        "unit": "g",
+        "note": "chopped"
+      },
+      {
+        "name": "andouille or smoked sausage",
+        "quantity": 200,
+        "unit": "g",
+        "note": "sliced 5 mm thick"
+      },
+      {
+        "name": "chicken thigh",
+        "quantity": 300,
+        "unit": "g",
+        "note": "skinless, boneless, cut into 2.5 cm pieces"
+      },
+      {
+        "name": "raw prawns",
+        "quantity": 12,
+        "unit": null,
+        "note": "large, peeled"
+      },
+      {
+        "name": "garlic",
+        "quantity": 4,
+        "unit": "clove",
+        "note": "minced"
+      },
+      {
+        "name": "butter",
+        "quantity": 15,
+        "unit": "g",
+        "note": null
+      },
+      {
+        "name": "onion",
+        "quantity": 1,
+        "unit": null,
+        "note": "large, cut into 1.5 cm pieces"
+      },
+      {
+        "name": "celery ribs",
+        "quantity": 2,
+        "unit": null,
+        "note": "cut into 1.5 cm pieces"
+      },
+      {
+        "name": "green bell peppers",
+        "quantity": 2,
+        "unit": null,
+        "note": "medium, cut into 1.5 cm pieces"
+      },
+      {
+        "name": "long grain rice",
+        "quantity": 1.25,
+        "unit": "cup",
+        "note": "uncooked"
+      },
+      {
+        "name": "chicken stock",
+        "quantity": 625,
+        "unit": "ml",
+        "note": "low sodium"
+      },
+      {
+        "name": "crushed tomatoes",
+        "quantity": 200,
+        "unit": "g",
+        "note": "canned"
+      },
+      {
+        "name": "tomato paste",
+        "quantity": 2,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "green onions",
+        "quantity": 1,
+        "unit": "cup",
+        "note": "sliced, plus extra to serve"
+      },
+      {
+        "name": "fresh thyme",
+        "quantity": 2,
+        "unit": "tsp",
+        "note": "chopped, or 1 tsp dried"
+      },
+      {
+        "name": "sweet paprika",
+        "quantity": 4,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "garlic powder",
+        "quantity": 1,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "onion powder",
+        "quantity": 1,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "cayenne pepper",
+        "quantity": 0.5,
+        "unit": "tsp",
+        "note": "adjust to taste"
+      },
+      {
+        "name": "black pepper",
+        "quantity": 0.5,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "salt",
+        "quantity": 0.5,
+        "unit": "tsp",
+        "note": null
+      }
+    ],
+    "method": "Heat the oven to 180C and mix the paprika, garlic and onion powders, cayenne, pepper and salt.\nIn a large Dutch oven, brown the bacon and sausage in the oil and lift them out, then brown the chicken and add it to them.\nSear the prawns briefly on both sides and keep them separately.\nMelt the butter and soften the garlic, onion, celery and peppers for 3 to 4 minutes, then stir in the rice.\nAdd the stock, tomato paste, tomatoes, thyme and spice mix, then the meats and their juices; once bubbling, stir, cover and bake for 20 to 30 minutes until the rice is just tender.\nFold in the prawns and green onions, cover and return to the oven for 3 minutes, then fluff and serve.",
+    "tags": [
+      "chicken",
+      "pork",
+      "seafood",
+      "high-protein",
+      "dinner",
+      "one-pot",
+      "oven",
+      "rice",
+      "american"
+    ],
+    "sourceUrl": "https://www.recipetineats.com/jambalaya-recipe/",
+    "photoUrl": "https://www.recipetineats.com/tachyon/2019/06/Jambalaya_0.jpg"
+  },
+  {
+    "slug": "lamb-tagine-with-apricots",
+    "title": "Lamb tagine with apricots",
+    "summary": "Lamb shoulder braised in the oven with warm Moroccan spices and dried apricots until meltingly tender. Even better the next day.",
+    "servings": 5,
+    "prepMinutes": 15,
+    "cookMinutes": 120,
+    "fridgeDays": 4,
+    "freezerFriendly": true,
+    "ingredients": [
+      {
+        "name": "boneless lamb shoulder",
+        "quantity": 1,
+        "unit": "kg",
+        "note": "trimmed weight, cut into 3.5 cm cubes"
+      },
+      {
+        "name": "salt",
+        "quantity": 1,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "black pepper",
+        "quantity": 0.5,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "canola oil",
+        "quantity": 3,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "garlic",
+        "quantity": 3,
+        "unit": "clove",
+        "note": "finely minced"
+      },
+      {
+        "name": "brown onions",
+        "quantity": 2,
+        "unit": null,
+        "note": "diced"
+      },
+      {
+        "name": "tomato paste",
+        "quantity": 1.5,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "ginger",
+        "quantity": 2,
+        "unit": "tsp",
+        "note": "grated"
+      },
+      {
+        "name": "cinnamon sticks",
+        "quantity": 2,
+        "unit": null,
+        "note": null
+      },
+      {
+        "name": "chicken stock",
+        "quantity": 2.5,
+        "unit": "cup",
+        "note": "low sodium"
+      },
+      {
+        "name": "dried apricots",
+        "quantity": 1,
+        "unit": "cup",
+        "note": "whole"
+      },
+      {
+        "name": "lemon zest",
+        "quantity": 2,
+        "unit": "tsp",
+        "note": "from about 1 lemon"
+      },
+      {
+        "name": "ground coriander",
+        "quantity": 1,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "ground cumin",
+        "quantity": 1,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "ground cardamom",
+        "quantity": 2,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "ground turmeric",
+        "quantity": 2,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "ground fennel",
+        "quantity": 1.5,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "cayenne pepper",
+        "quantity": 1,
+        "unit": "tsp",
+        "note": "use less for a milder dish"
+      },
+      {
+        "name": "ground cloves",
+        "quantity": 0.25,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "ground ginger",
+        "quantity": 0.25,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "salt",
+        "quantity": 0.5,
+        "unit": "tsp",
+        "note": "for the spice mix"
+      },
+      {
+        "name": "slivered almonds",
+        "quantity": 0.5,
+        "unit": "cup",
+        "note": "toasted"
+      },
+      {
+        "name": "coriander leaves",
+        "quantity": 0.5,
+        "unit": "cup",
+        "note": "roughly chopped"
+      },
+      {
+        "name": "couscous",
+        "quantity": null,
+        "unit": null,
+        "note": "to serve"
+      }
+    ],
+    "method": "Heat the oven to 180C (160C fan) and mix the ground spices with {0.5 tsp} salt.\nSeason the lamb and brown it in batches in the oil in a large ovenproof Dutch oven, then set aside.\nSoften the onion and garlic for 3 minutes, then add the tomato paste, ginger, cinnamon and spice mix and stir for about 90 seconds.\nPour in the stock, return the lamb, bring to a simmer, cover and bake for 45 minutes.\nAdd the apricots and bake covered for about another hour, adding a splash of water if the sauce gets too thick.\nStir in the lemon zest and serve over couscous with almonds and coriander.",
+    "tags": [
+      "lamb",
+      "dairy-free",
+      "high-protein",
+      "dinner",
+      "slow-cooked",
+      "one-pot",
+      "oven",
+      "stew",
+      "moroccan"
+    ],
+    "sourceUrl": "https://www.recipetineats.com/lamb-tagine/",
+    "photoUrl": "https://www.recipetineats.com/tachyon/2023/08/Lamb-tagine_4.jpg"
+  },
+  {
+    "slug": "one-pan-beef-stroganoff",
+    "title": "One-pan beef stroganoff",
+    "summary": "Quick-seared steak strips in a creamy mushroom and onion sauce, done in one pan in 30 minutes. Serve over egg noodles, rice or mash.",
+    "servings": 4,
+    "prepMinutes": 15,
+    "cookMinutes": 15,
+    "fridgeDays": 3,
+    "freezerFriendly": false,
+    "ingredients": [
+      {
+        "name": "top sirloin steak",
+        "quantity": 1,
+        "unit": "lb",
+        "note": "thinly sliced into strips"
+      },
+      {
+        "name": "olive oil",
+        "quantity": 2,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "unsalted butter",
+        "quantity": 2,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "onion",
+        "quantity": 0.5,
+        "unit": null,
+        "note": "medium, finely chopped"
+      },
+      {
+        "name": "brown mushrooms",
+        "quantity": 0.5,
+        "unit": "lb",
+        "note": "thickly sliced"
+      },
+      {
+        "name": "garlic",
+        "quantity": 1,
+        "unit": "clove",
+        "note": "minced"
+      },
+      {
+        "name": "all-purpose flour",
+        "quantity": 1,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "beef broth",
+        "quantity": 1,
+        "unit": "cup",
+        "note": null
+      },
+      {
+        "name": "heavy cream",
+        "quantity": 0.75,
+        "unit": "cup",
+        "note": null
+      },
+      {
+        "name": "sour cream",
+        "quantity": 0.25,
+        "unit": "cup",
+        "note": null
+      },
+      {
+        "name": "Worcestershire sauce",
+        "quantity": 1,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "Dijon mustard",
+        "quantity": 0.5,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "salt",
+        "quantity": 0.5,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "black pepper",
+        "quantity": 0.25,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "green onion or parsley",
+        "quantity": 1,
+        "unit": "tbsp",
+        "note": "chopped, to garnish"
+      },
+      {
+        "name": "egg noodles",
+        "quantity": 8,
+        "unit": "oz",
+        "note": "up to 12 oz, cooked, to serve"
+      }
+    ],
+    "method": "Sear the beef strips in batches in very hot oil in a large deep pan, about 1 minute a side, then set aside.\nLower the heat to medium, add the butter, onion and mushrooms and cook for 6 to 8 minutes until golden and dry.\nStir in the garlic for a minute, then the flour for another minute.\nPour in the broth, scraping up the browned bits, add the cream and simmer until slightly thickened.\nWarm the sour cream with a few spoonfuls of sauce before stirring it in, then add the Worcestershire, mustard, salt and pepper.\nReturn the beef and its juices just until hot, and serve over noodles with the herbs.",
+    "tags": [
+      "beef",
+      "high-protein",
+      "dinner",
+      "quick",
+      "one-pan"
+    ],
+    "sourceUrl": "https://natashaskitchen.com/beef-stroganoff/",
+    "photoUrl": "https://natashaskitchen.com/wp-content/uploads/2019/04/Beef-Stroganoff-6.jpg"
+  },
+  {
+    "slug": "dutch-oven-beef-stew-with-carrots-and-potatoes",
+    "title": "Dutch oven beef stew with carrots and potatoes",
+    "summary": "Classic red wine beef stew braised low and slow in the oven until the chuck falls apart. Make it a day ahead; it only gets better.",
+    "servings": 6,
+    "prepMinutes": 30,
+    "cookMinutes": 210,
+    "fridgeDays": 4,
+    "freezerFriendly": true,
+    "ingredients": [
+      {
+        "name": "boneless beef chuck",
+        "quantity": 3,
+        "unit": "lb",
+        "note": "well marbled, cut into 4 cm pieces"
+      },
+      {
+        "name": "salt",
+        "quantity": 2,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "black pepper",
+        "quantity": 1,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "olive oil",
+        "quantity": 3,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "yellow onions",
+        "quantity": 2,
+        "unit": null,
+        "note": "medium, cut into 2.5 cm chunks"
+      },
+      {
+        "name": "garlic",
+        "quantity": 7,
+        "unit": "clove",
+        "note": "peeled and smashed"
+      },
+      {
+        "name": "balsamic vinegar",
+        "quantity": 2,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "tomato paste",
+        "quantity": 1.5,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "all-purpose flour",
+        "quantity": 0.25,
+        "unit": "cup",
+        "note": null
+      },
+      {
+        "name": "dry red wine",
+        "quantity": 2,
+        "unit": "cup",
+        "note": null
+      },
+      {
+        "name": "beef broth",
+        "quantity": 2,
+        "unit": "cup",
+        "note": null
+      },
+      {
+        "name": "water",
+        "quantity": 2,
+        "unit": "cup",
+        "note": null
+      },
+      {
+        "name": "bay leaf",
+        "quantity": 1,
+        "unit": null,
+        "note": null
+      },
+      {
+        "name": "dried thyme",
+        "quantity": 0.5,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "sugar",
+        "quantity": 1.5,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "carrots",
+        "quantity": 4,
+        "unit": null,
+        "note": "large, peeled and cut into 2.5 cm chunks"
+      },
+      {
+        "name": "baby potatoes",
+        "quantity": 1,
+        "unit": "lb",
+        "note": "halved"
+      },
+      {
+        "name": "parsley",
+        "quantity": null,
+        "unit": null,
+        "note": "chopped, to serve"
+      }
+    ],
+    "method": "Heat the oven to 165C. Pat the beef dry, season it and brown it well in three batches in a large Dutch oven, using {1 tbsp} oil per batch; set aside.\nCook the onions, garlic and vinegar for about 5 minutes, scraping up the browned bits, then stir in the tomato paste for a minute.\nReturn the beef with its juices, sprinkle over the flour and stir until it disappears.\nAdd the wine, broth, water, bay leaf, thyme and sugar, bring to a boil, cover and braise in the oven for 2 hours.\nAdd the carrots and potatoes and braise for about 1 hour more, until the meat and vegetables are tender and the sauce has thickened.\nRemove the bay leaf and adjust the seasoning; serve with parsley.",
+    "tags": [
+      "beef",
+      "dairy-free",
+      "high-protein",
+      "dinner",
+      "slow-cooked",
+      "one-pot",
+      "oven",
+      "stew",
+      "american"
+    ],
+    "sourceUrl": "https://www.onceuponachef.com/recipes/beef-stew-with-carrots-potatoes.html",
+    "photoUrl": "https://www.onceuponachef.com/images/2026/08/Beef-Stew-4.jpg"
+  },
+  {
+    "slug": "sheet-pan-sausage-and-vegetables",
+    "title": "Sheet pan sausage and vegetables",
+    "summary": "Italian sausages roasted on one tray with carrots, Brussels sprouts and red onion. Barely any prep and no stirring.",
+    "servings": 4,
+    "prepMinutes": 20,
+    "cookMinutes": 25,
+    "fridgeDays": 4,
+    "freezerFriendly": false,
+    "ingredients": [
+      {
+        "name": "red onion",
+        "quantity": 1,
+        "unit": null,
+        "note": "large, halved and sliced 6 mm thick"
+      },
+      {
+        "name": "carrots",
+        "quantity": 3,
+        "unit": null,
+        "note": "large, sliced on an angle 1 cm thick"
+      },
+      {
+        "name": "Brussels sprouts",
+        "quantity": 1,
+        "unit": "lb",
+        "note": "trimmed and halved"
+      },
+      {
+        "name": "extra-virgin olive oil",
+        "quantity": 3,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "salt",
+        "quantity": 1,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "black pepper",
+        "quantity": 0.5,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "dried thyme",
+        "quantity": 1,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "fresh Italian sausages",
+        "quantity": 1,
+        "unit": "lb",
+        "note": "hot or sweet, or fresh bratwurst"
+      }
+    ],
+    "method": "Heat the oven to 220C and line a large baking sheet with foil if you like.\nToss the onion, carrots and sprouts with the oil, salt, pepper and thyme right on the sheet.\nTuck the sausages in among the vegetables and spread everything into a single layer.\nRoast for about 25 minutes without stirring, until the sausages are cooked through and the vegetables are caramelised.",
+    "tags": [
+      "pork",
+      "dairy-free",
+      "high-protein",
+      "dinner",
+      "one-pan",
+      "sheet-pan",
+      "oven"
+    ],
+    "sourceUrl": "https://www.onceuponachef.com/recipes/sheet-pan-sausage-and-vegetables.html",
+    "photoUrl": "https://www.onceuponachef.com/images/2020/09/Sheet-Pan-Sausage-and-Vegetables-1200x1496.jpg"
+  },
+  {
+    "slug": "ground-turkey-skillet-with-zucchini-corn-and-black-beans",
+    "title": "Ground turkey skillet with zucchini, corn and black beans",
+    "summary": "Lean turkey mince with zucchini, black beans, corn and tomato, cumin-spiced and ready in 25 minutes. Great in bowls or tortillas.",
+    "servings": 4,
+    "prepMinutes": 10,
+    "cookMinutes": 15,
+    "fridgeDays": 4,
+    "freezerFriendly": true,
+    "ingredients": [
+      {
+        "name": "zucchini",
+        "quantity": 14,
+        "unit": "oz",
+        "note": "2 medium or 1 large, quartered and sliced 2 cm thick"
+      },
+      {
+        "name": "ground turkey",
+        "quantity": 1,
+        "unit": "lb",
+        "note": "93% lean"
+      },
+      {
+        "name": "onion",
+        "quantity": 0.25,
+        "unit": "cup",
+        "note": "chopped"
+      },
+      {
+        "name": "tomato paste",
+        "quantity": 1,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "canned black beans",
+        "quantity": 0.75,
+        "unit": "cup",
+        "note": "rinsed and drained"
+      },
+      {
+        "name": "corn kernels",
+        "quantity": 0.75,
+        "unit": "cup",
+        "note": "fresh or frozen"
+      },
+      {
+        "name": "tomato",
+        "quantity": 1,
+        "unit": null,
+        "note": "large, diced"
+      },
+      {
+        "name": "jalapeño",
+        "quantity": 1,
+        "unit": null,
+        "note": "diced"
+      },
+      {
+        "name": "garlic",
+        "quantity": 1,
+        "unit": "clove",
+        "note": "minced"
+      },
+      {
+        "name": "coriander leaves",
+        "quantity": 2,
+        "unit": "tbsp",
+        "note": "chopped, plus more to serve"
+      },
+      {
+        "name": "ground cumin",
+        "quantity": 1.25,
+        "unit": "tsp",
+        "note": "divided"
+      },
+      {
+        "name": "kosher salt",
+        "quantity": 1.25,
+        "unit": "tsp",
+        "note": "divided"
+      },
+      {
+        "name": "water",
+        "quantity": 0.25,
+        "unit": "cup",
+        "note": null
+      },
+      {
+        "name": "lime wedges",
+        "quantity": null,
+        "unit": null,
+        "note": "to serve"
+      }
+    ],
+    "method": "Brown the turkey in a lightly oiled large skillet over high heat with {1 tsp} salt and {1 tsp} cumin, breaking it up, for about 5 minutes.\nPush the meat to one side and cook the onion and tomato paste for a minute.\nStir in the beans, corn, tomato, jalapeño, garlic, coriander and water.\nAdd the zucchini with the rest of the salt and cumin, cover and cook on low for 4 to 5 minutes until just tender.\nServe with lime wedges and extra coriander.",
+    "tags": [
+      "turkey",
+      "legumes",
+      "gluten-free",
+      "dairy-free",
+      "high-protein",
+      "lunch",
+      "dinner",
+      "quick",
+      "one-pan",
+      "mexican"
+    ],
+    "sourceUrl": "https://www.skinnytaste.com/ground-turkey-skillet-with-zucchini-corn-black-beans-and-tomato/",
+    "photoUrl": "https://www.skinnytaste.com/wp-content/uploads/2021/06/Santa-Fe-Turkey-Zucchini-Bowls_-4.jpg"
+  },
+  {
+    "slug": "chickpea-shakshuka",
+    "title": "Chickpea shakshuka",
+    "summary": "An egg-free take on shakshuka: chickpeas simmered in a smoky, spiced tomato and pepper sauce. Vegan, and it keeps and freezes well.",
+    "servings": 6,
+    "prepMinutes": 5,
+    "cookMinutes": 25,
+    "fridgeDays": 4,
+    "freezerFriendly": true,
+    "ingredients": [
+      {
+        "name": "olive oil",
+        "quantity": 1,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "white onion or shallot",
+        "quantity": 0.5,
+        "unit": "cup",
+        "note": "diced"
+      },
+      {
+        "name": "red bell pepper",
+        "quantity": 0.5,
+        "unit": null,
+        "note": "medium, chopped"
+      },
+      {
+        "name": "garlic",
+        "quantity": 3,
+        "unit": "clove",
+        "note": "minced"
+      },
+      {
+        "name": "crushed tomatoes",
+        "quantity": 28,
+        "unit": "oz",
+        "note": "1 can"
+      },
+      {
+        "name": "tomato paste",
+        "quantity": 2,
+        "unit": "tbsp",
+        "note": "1 to 3 tbsp, to taste"
+      },
+      {
+        "name": "maple syrup",
+        "quantity": 2,
+        "unit": "tsp",
+        "note": "or leave out"
+      },
+      {
+        "name": "sea salt",
+        "quantity": null,
+        "unit": null,
+        "note": "to taste"
+      },
+      {
+        "name": "smoked or sweet paprika",
+        "quantity": 2,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "ground cumin",
+        "quantity": 1,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "chili powder",
+        "quantity": 2,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "ground cinnamon",
+        "quantity": 0.25,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "cayenne pepper",
+        "quantity": 1,
+        "unit": "pinch",
+        "note": "optional"
+      },
+      {
+        "name": "ground cardamom and coriander",
+        "quantity": 1,
+        "unit": "pinch",
+        "note": "each, optional"
+      },
+      {
+        "name": "chickpeas",
+        "quantity": 1.5,
+        "unit": "can",
+        "note": "15 oz cans, rinsed and drained"
+      },
+      {
+        "name": "kalamata or green olives",
+        "quantity": 5,
+        "unit": null,
+        "note": "pitted and halved, optional"
+      },
+      {
+        "name": "lemon wedges",
+        "quantity": null,
+        "unit": null,
+        "note": "to serve"
+      },
+      {
+        "name": "parsley or coriander",
+        "quantity": null,
+        "unit": null,
+        "note": "chopped, to serve"
+      }
+    ],
+    "method": "Soften the onion, pepper and garlic in the oil in a large skillet over medium heat for 4 to 5 minutes.\nStir in the tomatoes, tomato paste, maple syrup, salt and all the spices and simmer for 2 to 3 minutes.\nAdd the chickpeas and olives, lower the heat and simmer for 15 to 20 minutes so the flavours come together.\nTaste and adjust the spices, then serve with lemon and herbs, with bread, rice or pasta.",
+    "tags": [
+      "vegan",
+      "vegetarian",
+      "legumes",
+      "gluten-free",
+      "dairy-free",
+      "lunch",
+      "dinner",
+      "quick",
+      "one-pan",
+      "middle-eastern"
+    ],
+    "sourceUrl": "https://minimalistbaker.com/1-pot-chickpea-shakshuka/",
+    "photoUrl": "https://minimalistbaker.com/wp-content/uploads/2016/08/AMAZING-Chickpea-SHAKSHUKA-1-Pot-30-minutes-so-much-plantprotein-vegan-glutenfree-plantbased-shakshuka-recipe-easy-healthy.jpg"
+  },
+  {
+    "slug": "minestrone",
+    "title": "Minestrone",
+    "summary": "A hearty Italian vegetable, bean and pasta soup made in one pot. To freeze, leave out the pasta and add it when reheating.",
+    "servings": 4,
+    "prepMinutes": 15,
+    "cookMinutes": 30,
+    "fridgeDays": 4,
+    "freezerFriendly": true,
+    "ingredients": [
+      {
+        "name": "extra-virgin olive oil",
+        "quantity": 2,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "yellow onion",
+        "quantity": 1,
+        "unit": null,
+        "note": "medium, diced"
+      },
+      {
+        "name": "carrots",
+        "quantity": 2,
+        "unit": null,
+        "note": "medium, chopped"
+      },
+      {
+        "name": "celery ribs",
+        "quantity": 2,
+        "unit": null,
+        "note": "thinly sliced"
+      },
+      {
+        "name": "sea salt",
+        "quantity": 1,
+        "unit": "tsp",
+        "note": "plus more to taste"
+      },
+      {
+        "name": "black pepper",
+        "quantity": null,
+        "unit": null,
+        "note": "freshly ground"
+      },
+      {
+        "name": "garlic",
+        "quantity": 3,
+        "unit": "clove",
+        "note": "grated"
+      },
+      {
+        "name": "diced tomatoes",
+        "quantity": 28,
+        "unit": "oz",
+        "note": "1 can"
+      },
+      {
+        "name": "cooked white or kidney beans",
+        "quantity": 1.5,
+        "unit": "cup",
+        "note": "drained and rinsed"
+      },
+      {
+        "name": "green beans",
+        "quantity": 1,
+        "unit": "cup",
+        "note": "chopped"
+      },
+      {
+        "name": "vegetable broth",
+        "quantity": 4,
+        "unit": "cup",
+        "note": null
+      },
+      {
+        "name": "bay leaves",
+        "quantity": 2,
+        "unit": null,
+        "note": null
+      },
+      {
+        "name": "dried oregano",
+        "quantity": 1,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "dried thyme",
+        "quantity": 1,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "small pasta",
+        "quantity": 0.75,
+        "unit": "cup",
+        "note": null
+      },
+      {
+        "name": "fresh parsley",
+        "quantity": 0.5,
+        "unit": "cup",
+        "note": "chopped"
+      },
+      {
+        "name": "red pepper flakes",
+        "quantity": null,
+        "unit": null,
+        "note": "to serve"
+      },
+      {
+        "name": "Parmesan",
+        "quantity": null,
+        "unit": null,
+        "note": "grated, optional; leave out for vegan"
+      }
+    ],
+    "method": "Cook the onion, carrots, celery, salt and pepper in the oil in a large pot for about 8 minutes until they start to soften.\nAdd the garlic, tomatoes, both kinds of beans, broth, bay leaves, oregano and thyme, cover and simmer for 20 minutes.\nStir in the pasta and simmer uncovered for about 10 minutes until tender.\nSeason to taste and serve with parsley, chilli flakes and Parmesan if you like.",
+    "tags": [
+      "vegetarian",
+      "vegan",
+      "legumes",
+      "dairy-free",
+      "lunch",
+      "dinner",
+      "one-pot",
+      "soup",
+      "pasta",
+      "italian"
+    ],
+    "sourceUrl": "https://www.loveandlemons.com/minestrone-soup/",
+    "photoUrl": "https://cdn.loveandlemons.com/wp-content/uploads/opengraph/2021/11/minestrone-soup-1.jpg"
+  },
+  {
+    "slug": "one-pan-ratatouille",
+    "title": "One-pan ratatouille",
+    "summary": "Provençal stew of eggplant, zucchini, pepper and ripe tomatoes, each cooked in turn in the same pan. Good warm or cold and keeps for days.",
+    "servings": 8,
+    "prepMinutes": 30,
+    "cookMinutes": 45,
+    "fridgeDays": 5,
+    "freezerFriendly": true,
+    "ingredients": [
+      {
+        "name": "eggplant",
+        "quantity": 1,
+        "unit": null,
+        "note": "large, about 1.25 lb, cut into 1 cm cubes"
+      },
+      {
+        "name": "salt",
+        "quantity": 1.25,
+        "unit": "tsp",
+        "note": "divided"
+      },
+      {
+        "name": "extra-virgin olive oil",
+        "quantity": 6,
+        "unit": "tbsp",
+        "note": "plus more to serve"
+      },
+      {
+        "name": "zucchini",
+        "quantity": 2,
+        "unit": null,
+        "note": "medium, about 1 lb, cut into 1 cm cubes"
+      },
+      {
+        "name": "yellow onion",
+        "quantity": 1,
+        "unit": null,
+        "note": "medium, finely chopped"
+      },
+      {
+        "name": "red bell pepper",
+        "quantity": 1,
+        "unit": null,
+        "note": "or orange or yellow, cut into small cubes"
+      },
+      {
+        "name": "garlic",
+        "quantity": 5,
+        "unit": "clove",
+        "note": "large, chopped"
+      },
+      {
+        "name": "ripe tomatoes",
+        "quantity": 5,
+        "unit": null,
+        "note": "large, about 1.75 lb, cut into 1 cm cubes with their juices"
+      },
+      {
+        "name": "tomato paste",
+        "quantity": 1,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "fresh thyme",
+        "quantity": 2,
+        "unit": "tsp",
+        "note": "chopped, plus more to serve"
+      },
+      {
+        "name": "sugar",
+        "quantity": 0.75,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "red pepper flakes",
+        "quantity": 0.25,
+        "unit": "tsp",
+        "note": "optional"
+      },
+      {
+        "name": "fresh basil",
+        "quantity": 3,
+        "unit": "tbsp",
+        "note": "chopped"
+      }
+    ],
+    "method": "Cook the eggplant in {3 tbsp} oil with a little salt in a large nonstick pan for 10 to 12 minutes until soft and browning, then set aside.\nAdd {1 tbsp} oil and cook the zucchini for 3 to 4 minutes until tender-crisp; salt it and set aside.\nAdd the remaining oil and cook the onion and pepper for 5 minutes, then the garlic for 3 more without letting it brown.\nAdd the tomatoes, tomato paste, thyme, sugar, chilli flakes and the rest of the salt and cook for 8 to 10 minutes into a sauce.\nReturn the eggplant and simmer gently for about 10 minutes, then stir in the zucchini to warm through.\nFinish with basil and thyme; serve warm or cold.",
+    "tags": [
+      "vegetarian",
+      "vegan",
+      "gluten-free",
+      "dairy-free",
+      "lunch",
+      "dinner",
+      "one-pan",
+      "stew",
+      "french"
+    ],
+    "sourceUrl": "https://www.onceuponachef.com/recipes/ratatouille.html",
+    "photoUrl": "https://www.onceuponachef.com/images/2024/05/ratatouille-1200x1787.jpg"
+  },
+  {
+    "slug": "instant-pot-masoor-dal",
+    "title": "Instant Pot masoor dal (red lentil dal)",
+    "summary": "Everyday red lentil dal with tomato, garlic and a cumin tempering, cooked start to finish in a pressure cooker. Vegan when made with oil.",
+    "servings": 2,
+    "prepMinutes": 5,
+    "cookMinutes": 20,
+    "fridgeDays": 4,
+    "freezerFriendly": true,
+    "ingredients": [
+      {
+        "name": "red lentils (masoor dal)",
+        "quantity": 0.5,
+        "unit": "cup",
+        "note": "about 95 g"
+      },
+      {
+        "name": "moong dal",
+        "quantity": 2,
+        "unit": "tbsp",
+        "note": "optional"
+      },
+      {
+        "name": "tomatoes",
+        "quantity": 2,
+        "unit": null,
+        "note": "medium, deseeded and chopped"
+      },
+      {
+        "name": "green chilli",
+        "quantity": 1,
+        "unit": null,
+        "note": "optional"
+      },
+      {
+        "name": "water",
+        "quantity": 1,
+        "unit": "cup",
+        "note": "plus 1/4 cup if using moong dal"
+      },
+      {
+        "name": "oil or ghee",
+        "quantity": 1,
+        "unit": "tbsp",
+        "note": "use oil for vegan"
+      },
+      {
+        "name": "dried red chilli",
+        "quantity": 1,
+        "unit": null,
+        "note": "broken"
+      },
+      {
+        "name": "garlic",
+        "quantity": 2,
+        "unit": "clove",
+        "note": "chopped"
+      },
+      {
+        "name": "mustard seeds",
+        "quantity": 0.25,
+        "unit": "tsp",
+        "note": "optional"
+      },
+      {
+        "name": "cumin seeds",
+        "quantity": 0.5,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "asafoetida (hing)",
+        "quantity": 1,
+        "unit": "pinch",
+        "note": null
+      },
+      {
+        "name": "salt",
+        "quantity": 0.5,
+        "unit": "tsp",
+        "note": "adjust to taste"
+      },
+      {
+        "name": "Kashmiri chilli powder",
+        "quantity": 0.25,
+        "unit": "tsp",
+        "note": "up to 1/2 tsp"
+      },
+      {
+        "name": "ground turmeric",
+        "quantity": 0.25,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "garam masala",
+        "quantity": 0.125,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "kasuri methi (dried fenugreek leaves)",
+        "quantity": 0.5,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "coriander leaves",
+        "quantity": 2,
+        "unit": "tbsp",
+        "note": "finely chopped"
+      },
+      {
+        "name": "lemon juice",
+        "quantity": 1,
+        "unit": "tbsp",
+        "note": "or more, to serve"
+      }
+    ],
+    "method": "Rinse the lentils until the water runs clear.\nOn the Instant Pot's sauté setting, heat the oil and fry the mustard seeds, cumin, dried chilli and garlic until they sizzle.\nAdd the tomatoes with the salt, chilli powder, asafoetida, turmeric and garam masala and cook for a minute.\nAdd the lentils, green chilli and water, scrape the bottom well, seal and pressure cook for 7 minutes, then let the pressure release naturally.\nStir in the crushed kasuri methi and adjust the thickness with a little hot water or a few minutes of sautéing.\nFinish with lemon juice and coriander and serve with rice or roti.",
+    "tags": [
+      "vegetarian",
+      "vegan",
+      "legumes",
+      "dairy-free",
+      "lunch",
+      "dinner",
+      "quick",
+      "one-pot",
+      "pressure-cooker",
+      "curry",
+      "indian"
+    ],
+    "sourceUrl": "https://www.indianhealthyrecipes.com/masoor-dal-recipe/",
+    "photoUrl": "https://www.indianhealthyrecipes.com/wp-content/uploads/2022/02/masoor-dal-recipe.jpg"
+  },
+  {
+    "slug": "potato-goulash-with-sausage-erdaepfelgulasch",
+    "title": "Potato goulash with sausage (Erdäpfelgulasch)",
+    "summary": "Austrian paprika potato stew with marjoram and caraway, finished with chunks of smoked sausage. Cheap, filling and freezes well.",
+    "servings": 4,
+    "prepMinutes": 20,
+    "cookMinutes": 30,
+    "fridgeDays": 3,
+    "freezerFriendly": true,
+    "ingredients": [
+      {
+        "name": "onions",
+        "quantity": 2,
+        "unit": null,
+        "note": "large, finely diced"
+      },
+      {
+        "name": "garlic",
+        "quantity": 2,
+        "unit": "clove",
+        "note": "crushed"
+      },
+      {
+        "name": "caraway seeds",
+        "quantity": 1,
+        "unit": "tsp",
+        "note": "whole"
+      },
+      {
+        "name": "bay leaves",
+        "quantity": 2,
+        "unit": null,
+        "note": null
+      },
+      {
+        "name": "dried marjoram",
+        "quantity": 1,
+        "unit": "tsp",
+        "note": null
+      },
+      {
+        "name": "floury potatoes",
+        "quantity": 800,
+        "unit": "g",
+        "note": "peeled, cut into large cubes"
+      },
+      {
+        "name": "sweet paprika",
+        "quantity": 2,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "pepper",
+        "quantity": 1,
+        "unit": "pinch",
+        "note": null
+      },
+      {
+        "name": "salt",
+        "quantity": 1,
+        "unit": "pinch",
+        "note": "to taste"
+      },
+      {
+        "name": "lard or oil",
+        "quantity": 2,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "stock",
+        "quantity": 750,
+        "unit": "ml",
+        "note": null
+      },
+      {
+        "name": "smoked sausage (Dürre or Debreziner)",
+        "quantity": 300,
+        "unit": "g",
+        "note": "skinned and cut into large cubes"
+      }
+    ],
+    "method": "Peel the potatoes and cut them into quarters or large cubes; finely dice the onions.\nMelt the lard in a large pot and gently fry the onions until translucent.\nTake the pot off the heat, stir in the paprika so it doesn't scorch, then pour in the stock and return it to the heat.\nAdd the potatoes, bay leaves, caraway, marjoram and garlic and simmer on medium for about 30 minutes until the potatoes are soft.\nStir in the sausage to heat through and season with salt and pepper.",
+    "tags": [
+      "pork",
+      "dairy-free",
+      "lunch",
+      "dinner",
+      "one-pot",
+      "stew",
+      "austrian"
+    ],
+    "sourceUrl": "https://www.gutekueche.at/erdapfelgulasch-rezept-29701",
+    "photoUrl": "https://www.gutekueche.at/storage/media/recipe/34426/conv/erdapfelgulasch-default.jpg"
+  }
+]

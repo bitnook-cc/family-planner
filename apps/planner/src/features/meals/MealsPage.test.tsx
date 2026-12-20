@@ -10,6 +10,7 @@ import { HouseholdProvider } from "../household/HouseholdProvider";
 import { ResponsibilitiesProvider } from "../responsibilities/ResponsibilitiesProvider";
 import { ShoppingProvider } from "../shopping/ShoppingProvider";
 import { MealsProvider } from "./MealsProvider";
+import { weekStart } from "./mealPlanning";
 
 const today = zonedParts(new Date(), "Australia/Sydney").date;
 
@@ -80,6 +81,8 @@ describe("Meals", () => {
     await user.click(within(dialog).getByRole("button", { name: "Add to plan" }));
     expect(await screen.findByText("Overnight oats is planned for tomorrow.")).toBeInTheDocument();
     await user.click(within(screen.getByRole("navigation", { name: "Meals" })).getByRole("link", { name: "Plan" }));
+    // On a Sunday, tomorrow is in next week.
+    if (weekStart(addDateDays(today, 1)) !== weekStart(today)) await user.click(screen.getByRole("button", { name: "Next week" }));
     expect(screen.getByRole("button", { name: "Overnight oats" })).toBeInTheDocument();
   });
 
@@ -106,13 +109,30 @@ describe("Meals", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
-  it("offers the starter collection when there are no recipes", async () => {
+  it("fills an empty collection from a recipe set", async () => {
     const user = userEvent.setup();
     renderMeals("/meals/recipes", [], []);
     expect(screen.getByText("No recipes yet")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Add starter recipes" }));
-    expect(await screen.findByText("Added 91 recipes.")).toBeInTheDocument();
-    expect(screen.getByText("91 recipes")).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Browse recipe sets" }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Recipe sets" })).toBeInTheDocument();
+    const sets = within(await screen.findByRole("list", { name: "Recipe sets" }));
+    await user.click(sets.getByRole("button", { name: "Subscribe to One pot and one pan" }));
+    expect(await screen.findByText("Added 25 recipes from One pot and one pan. New ones will arrive by themselves.")).toBeInTheDocument();
+    expect(await sets.findByRole("button", { name: "Unsubscribe from One pot and one pan" })).toBeInTheDocument();
+    // Recipes already in the collection aren't added twice.
+    await user.click(sets.getByRole("button", { name: "Subscribe to Indian batch cooking" }));
+    expect(await screen.findByText("Added 8 recipes from Indian batch cooking. New ones will arrive by themselves.")).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "Recipes" }));
+    expect(await screen.findByText("33 recipes")).toBeInTheDocument();
+  });
+
+  it("merges duplicate recipes", async () => {
+    const user = userEvent.setup();
+    renderMeals("/meals/recipes/sets", plan, [...recipes, { ...recipes[0], id: "ragu-copy", updatedAt: "2020-01-01T00:00:00Z" }]);
+    expect(await screen.findByRole("heading", { name: "1 duplicate recipe" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Merge duplicates" }));
+    expect(await screen.findByText("Removed 1 duplicate recipe.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "1 duplicate recipe" })).not.toBeInTheDocument();
   });
 
   it("plans something that isn't a recipe", async () => {

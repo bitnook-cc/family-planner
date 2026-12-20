@@ -90,15 +90,6 @@ export async function deleteRecipe(householdId: string, id: string) {
 }
 
 /** Copies recipes (the starter collection) into the household's own recipes. */
-export async function addRecipes(householdId: string, user: Pick<User, "id">, recipes: Recipe[]) {
-  if (!recipes.length) return [];
-  const { data, error } = await client().from("recipes")
-    .insert(recipes.map((recipe) => ({ ...toRecipeFields(recipe), id: crypto.randomUUID(), household_id: householdId, created_by: user.id })))
-    .select(recipeColumns);
-  if (error) throw error;
-  return ((data ?? []) as RecipeRow[]).map(toRecipe);
-}
-
 export async function deleteMealPlanEntry(householdId: string, id: string) {
   const { error } = await client().from("meal_plan_entries").delete().eq("household_id", householdId).eq("id", id);
   if (error) throw error;

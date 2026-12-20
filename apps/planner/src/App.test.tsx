@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
@@ -298,5 +298,30 @@ describe("Homebase", () => {
 
     await user.click(screen.getByRole("button", { name: "Undo" }));
     expect(await screen.findByText("Coffee beans")).toBeInTheDocument();
+  });
+
+  it("gives phones four tabs around Add and a simple Today list", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      matches: query.includes("max-width: 599px"), media: query, addEventListener: () => {}, removeEventListener: () => {},
+    }));
+    try {
+      renderApp();
+      const nav = within(screen.getByRole("navigation", { name: "Primary navigation" }));
+      expect(nav.getAllByRole("link").map((link) => link.textContent)).toEqual(["Today", "Calendar", "Tasks", "Shopping"]);
+      // Add sits in the bar, between Calendar and Tasks.
+      expect(nav.getByRole("button", { name: "Quick add" })).toBeInTheDocument();
+      // Meals and Settings move to Today's header; there's no board to customize.
+      const more = within(screen.getByRole("navigation", { name: "More" }));
+      expect(more.getByRole("link", { name: "Meals" })).toHaveAttribute("href", "/meals");
+      expect(more.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
+      expect(screen.getByRole("heading", { level: 2, name: "Calendar" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 2, name: "Meals" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: /^Shopping list, \d+ items? to buy$/ })).toBeInTheDocument();
+      await user.click(nav.getByRole("button", { name: "Quick add" }));
+      expect(screen.getByRole("dialog", { name: "Quick add" })).toBeInTheDocument();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

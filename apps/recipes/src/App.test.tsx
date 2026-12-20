@@ -100,13 +100,24 @@ describe("Recipes app", () => {
     }
   });
 
-  it("offers the starter collection when there are no recipes", async () => {
+  it("fills an empty collection from a recipe set", async () => {
     const user = userEvent.setup();
     renderApp(createDemoStore([]));
-    await user.click(await screen.findByRole("button", { name: "Add starter recipes" }));
-    const starters = await loadStarterRecipes();
-    expect(await screen.findByText(`${starters.length} recipes`)).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: /serves/ })).toHaveLength(starters.length);
+    await user.click(await screen.findByRole("link", { name: "Browse recipe sets" }));
+    const sets = within(await screen.findByRole("list", { name: "Recipe sets" }));
+    await user.click(sets.getByRole("button", { name: "Subscribe to Austrian classics" }));
+    expect(await screen.findByText("Added 31 recipes from Austrian classics. New ones will arrive by themselves.")).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "All recipes" }));
+    expect(await screen.findByText("31 recipes")).toBeInTheDocument();
+  });
+
+  it("merges duplicate recipes", async () => {
+    const user = userEvent.setup();
+    renderApp(createDemoStore([...fixtureRecipes, { ...fixtureRecipes[0], id: "ragu-copy" }]), "/sets");
+    await user.click(await screen.findByRole("button", { name: "Merge duplicates" }));
+    expect(await screen.findByText("Removed 1 duplicate recipe.")).toBeInTheDocument();
+    await user.click(screen.getByRole("link", { name: "All recipes" }));
+    expect(await screen.findByText("3 recipes")).toBeInTheDocument();
   });
 
   it("starts the demo with the starter collection", async () => {

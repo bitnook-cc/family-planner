@@ -46,11 +46,12 @@ function CaptureMenu({ onSelect, onClose }: { onSelect: (kind: CaptureKind) => v
   );
 }
 
-export function QuickCapture({ onSelect }: { onSelect: (kind: CaptureKind) => void }) {
+/** The Add button: floating (tablets), at the top of the rail (landscape) or in the middle of the phone tab bar. */
+export function QuickCapture({ onSelect, inTabBar = false }: { onSelect: (kind: CaptureKind) => void; inTabBar?: boolean }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="quick-add" aria-label="Quick add" aria-haspopup="dialog" onClick={() => setOpen(true)} type="button">
+      <button className={inTabBar ? "quick-add nav-capture" : "quick-add"} aria-label="Quick add" aria-haspopup="dialog" onClick={() => setOpen(true)} type="button">
         <Plus size={26} strokeWidth={2.4} aria-hidden="true" />
         <span className="quick-add-label">New</span>
       </button>

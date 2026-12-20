@@ -378,3 +378,18 @@
   object-fit: cover;
   background: var(--surface-2);
 }
+
+.recipes-page-actions {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 599px) {
+  .recipes-page-actions .btn {
+    padding-inline: 12px;
+  }
+
+  .recipes-action-label {
+    display: none;
+  }
+}

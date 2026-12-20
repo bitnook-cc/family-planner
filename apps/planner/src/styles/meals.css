@@ -623,3 +623,26 @@ button.meal-title:hover {
   gap: 6px;
   justify-self: start;
 }
+
+.meal-recipes-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+/* Phones: icon-only buttons, so the search keeps its width. */
+@media (max-width: 599px) {
+  .meal-recipes-actions .btn {
+    padding-inline: 12px;
+  }
+
+  .meal-action-label {
+    display: none;
+  }
+}
+
+.recipe-sets-page {
+  --area: var(--c-meals);
+  --area-soft: var(--c-meals-soft);
+  --area-ink: var(--c-meals-ink);
+}

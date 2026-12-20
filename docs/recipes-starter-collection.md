@@ -18,7 +18,7 @@ the recipe's times.
 Each recipe shows the photo from its source page (the page's own preview image), loaded from the
 source site, for personal use; the recipe links back to the original.
 
-The data lives in `apps/recipes/src/data/starterRecipes.json`; `starterRecipes.test.ts` checks every
+The data lives in `packages/core/src/recipes/starterRecipes.json` (later batches, such as the 14 one-pot recipes, in `sets/*.json`); `starterRecipes.test.ts` checks every
 recipe against the database limits and the tag vocabulary.
 
 | Recipe | Source | Rating | Ratings | Tags |

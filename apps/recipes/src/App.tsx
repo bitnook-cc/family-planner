@@ -8,6 +8,7 @@ import { RecipeList } from "./pages/RecipeList";
 import { RecipeDetail } from "./pages/RecipeDetail";
 import { RecipeEditor } from "./pages/RecipeEditor";
 import { SettingsPage } from "./pages/SettingsPage";
+import { RecipeSetsPage } from "./pages/RecipeSetsPage";
 import type { RecipeStore } from "./data/types";
 
 export function App({ store }: { store?: RecipeStore }) {
@@ -55,6 +56,7 @@ function Shell() {
               <Route element={<RecipeDetail />} path="/recipes/:id" />
               <Route element={<RecipeEditor />} path="/recipes/:id/edit" />
               <Route element={<SettingsPage />} path="/settings" />
+              <Route element={<RecipeSetsPage />} path="/sets" />
               <Route element={<Navigate replace to="/" />} path="*" />
             </Routes>
           </RecipesProvider>

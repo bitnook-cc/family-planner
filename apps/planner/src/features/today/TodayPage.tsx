@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { NavLink, useSearchParams } from "react-router-dom";
-import { CalendarCheck2, CalendarDays, Car, ChevronRight, CircleCheckBig, Clock, CloudSun, MapPin, PartyPopper, Plus, RotateCcw, ShoppingBasket, UtensilsCrossed, X } from "lucide-react";
+import { CalendarCheck2, CalendarDays, Car, ChevronRight, CircleCheckBig, Clock, CloudSun, MapPin, PartyPopper, Plus, RotateCcw, Settings2, ShoppingBasket, UtensilsCrossed, X } from "lucide-react";
 import type { PlannerEvent } from "../../data/fixtures";
 import { useGoogleCalendarEvents } from "../calendar/calendarEvents";
 import { useHousehold } from "../household/HouseholdContext";
@@ -22,6 +22,7 @@ import type { WidgetDefinition } from "./DashboardGrid";
 import { ClockWidget, WeatherWidget } from "./InfoWidgets";
 import { useBoardSize, useDashboardLayout } from "./useDashboardLayout";
 import { MealsWidget } from "../meals/MealsWidget";
+import { usePhoneLayout } from "../shell/phoneLayout";
 import { FitList } from "./FitList";
 import { defaultLayout, hasWidget, isDefaultLayout, sameBoard, saveLayout } from "./dashboardLayout";
 import type { BoardSize, DashboardLayout, WidgetId } from "./dashboardLayout";
@@ -298,6 +299,7 @@ export function TodayPage() {
   const drafting = customizing && draft && sameBoard(draft.board, board) ? draft : null;
   const layout = drafting ? drafting.layout : saved;
   const title = new Intl.DateTimeFormat("en-AU", { timeZone: timezone, weekday: "long", day: "numeric", month: "long" }).format(clock);
+  const phone = usePhoneLayout();
 
   const finish = (save: boolean) => {
     if (save && drafting) saveLayout(board, drafting.layout);
@@ -313,6 +315,31 @@ export function TodayPage() {
     weather: { label: "Weather", icon: <CloudSun size={20} aria-hidden="true" />, content: <WeatherWidget /> },
     clock: { label: "Clock", icon: <Clock size={20} aria-hidden="true" />, content: <ClockWidget /> },
   };
+
+  // Phones skip the board: a compact header, then the widgets as one list.
+  if (phone && !customizing) {
+    return (
+      <div className="page today-page phone-today">
+        <PageHeader
+          actions={(
+            <nav className="phone-today-links" aria-label="More">
+              <NavLink aria-label="Meals" className="icon-link nav-meals" to="/meals"><UtensilsCrossed size={20} aria-hidden="true" /></NavLink>
+              <NavLink aria-label="Settings" className="icon-link nav-settings" to="/settings"><Settings2 size={20} aria-hidden="true" /></NavLink>
+            </nav>
+          )}
+          hideClock
+          title={new Intl.DateTimeFormat("en-AU", { timeZone: timezone, weekday: "long", day: "numeric", month: "short" }).format(clock)}
+        />
+        {members.length > 1 ? <PersonFocusPicker onChange={setPerson} person={person} /> : null}
+        <div className="phone-today-stack">
+          {widgets.calendar.content}
+          {widgets.tasks.content}
+          {widgets.meals.content}
+          {widgets.shopping.content}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={`page today-page${customizing ? " customizing" : ""}`}>

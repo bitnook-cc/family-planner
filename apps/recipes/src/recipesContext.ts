@@ -8,8 +8,6 @@ export interface RecipesValue {
   error: string | null;
   save: (draft: RecipeDraft) => Promise<Recipe>;
   remove: (id: string) => Promise<void>;
-  /** Adds the whole starter collection. */
-  addStarters: () => Promise<number>;
   reload: () => void;
 }
 

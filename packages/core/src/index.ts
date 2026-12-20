@@ -21,3 +21,5 @@ export { loadStarterRecipes, starterToRecipe } from "./recipes/starterRecipes";
 export type { StarterRecipe } from "./recipes/starterRecipes";
 export { filterGroups, hasFilters, isQuick, matchesFilters, noFilters, quickMinutes, tagGroup, tagGroups, tagLabel } from "./recipes/filters";
 export type { FilterGroup, RecipeFilters, TagGroupId } from "./recipes/filters";
+export { createLocalSetsSource, createSupabaseSetsSource, duplicateGroups, loadCatalogue } from "./recipes/sets";
+export type { LocalRecipes, RecipeSet, RecipeSetDefinition, RecipeSetsSource, RecipeSetsState } from "./recipes/sets";

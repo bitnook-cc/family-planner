@@ -16,10 +16,10 @@
     "test": "turbo test && vitest run",
     "test:e2e": "turbo test:e2e --concurrency=1",
     "lint": "eslint .",
-    "seed:recipes": "node scripts/seed-recipes.mjs",
     "push:vapid": "web-push generate-vapid-keys --json",
     "supabase": "supabase",
-    "test:functions": "vitest run"
+    "test:functions": "vitest run",
+    "recipes:publish": "node scripts/publish-recipe-sets.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

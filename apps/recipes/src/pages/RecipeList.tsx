@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Clock, Plus, Search, Snowflake, Users } from "lucide-react";
+import { Clock, Library, Plus, Search, Snowflake, Users } from "lucide-react";
 import { RecipePhoto } from "../RecipePhoto";
 import { useRecipes } from "../recipesContext";
 import { formatMinutes, matchesFilters, noFilters, recipeMatches, totalMinutes } from "@homebase/core";
@@ -8,29 +8,19 @@ import type { RecipeFilters } from "@homebase/core";
 import { RecipeFilterBar } from "@homebase/ui";
 
 export function RecipeList() {
-  const { recipes, loading, error, reload, addStarters } = useRecipes();
-  const [adding, setAdding] = useState(false);
-  const [addError, setAddError] = useState<string | null>(null);
+  const { recipes, loading, error, reload } = useRecipes();
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<RecipeFilters>(noFilters);
-  const startWithStarters = async () => {
-    setAdding(true);
-    setAddError(null);
-    try {
-      await addStarters();
-    } catch {
-      setAddError("The starter recipes couldn't be added. Check your connection and try again.");
-    } finally {
-      setAdding(false);
-    }
-  };
   const shown = recipes.filter((recipe) => recipeMatches(recipe, query) && matchesFilters(recipe, filters));
 
   return (
     <div className="recipes-page">
       <div className="recipes-page-head">
         <h1>Recipes</h1>
-        <Link className="btn" to="/recipes/new"><Plus size={18} aria-hidden="true" />New recipe</Link>
+        <div className="recipes-page-actions">
+          <Link aria-label="Recipe sets" className="btn btn-secondary" to="/sets"><Library size={18} aria-hidden="true" /><span className="recipes-action-label">Sets</span></Link>
+          <Link aria-label="New recipe" className="btn" to="/recipes/new"><Plus size={18} aria-hidden="true" /><span className="recipes-action-label">New recipe</span></Link>
+        </div>
       </div>
       <label className="recipes-search">
         <Search size={18} aria-hidden="true" />
@@ -41,11 +31,8 @@ export function RecipeList() {
       {loading ? <p className="recipes-status" role="status">Loading recipes…</p> : null}
       {!loading && !error && !recipes.length ? (
         <div className="empty-state recipes-empty">
-          <p>No recipes yet. Add the meals you cook and prep most, or start with our collection of well-reviewed meal-prep recipes and make it your own.</p>
-          <button className="btn" disabled={adding} onClick={() => void startWithStarters()} type="button">
-            <BookOpen size={18} aria-hidden="true" />{adding ? "Adding recipes…" : "Add starter recipes"}
-          </button>
-          {addError ? <p className="auth-error" role="alert">{addError}</p> : null}
+          <p>No recipes yet. Add the meals you cook and prep most, or subscribe to a recipe set (meal prep favourites, Austrian classics, one pot and more) and make it your own.</p>
+          <Link className="btn" to="/sets"><Library size={18} aria-hidden="true" />Browse recipe sets</Link>
         </div>
       ) : null}
       {!loading && recipes.length > 0 ? (

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ReactNode } from "react";
-import { loadStarterRecipes } from "@homebase/core";
+import { createLocalSetsSource, createSupabaseSetsSource, loadStarterRecipes } from "@homebase/core";
 import type { Recipe, RecipeDraft } from "@homebase/core";
 import { demoDataEnabled } from "../../data/demoData";
-import { addRecipes, createMealPlanEntry, deleteMealPlanEntry, deleteRecipe, saveRecipe as storeRecipe, getMealPlan, getRecipes } from "../../integrations/mealPlan";
+import { createMealPlanEntry, deleteMealPlanEntry, deleteRecipe, saveRecipe as storeRecipe, getMealPlan, getRecipes } from "../../integrations/mealPlan";
 import type { MealPlanEntry, MealPlanInput } from "../../integrations/mealPlan";
 import { supabase } from "../../integrations/supabase/client";
 import { addDateDays, zonedParts } from "../../lib/time";
@@ -120,15 +120,22 @@ export function MealsProvider({ children, demoRecipes, demoEntries }: {
     }
   }, [demo, householdId]);
 
-  const addStarters = useCallback(async () => {
-    const starters = await loadStarterRecipes();
-    const added = demo ? starters : await (() => {
-      if (!householdId || !user) throw new Error("Household is unavailable");
-      return addRecipes(householdId, user, starters);
-    })();
-    setRecipes((current) => [...current, ...added].sort(byTitle));
-    return added.length;
-  }, [demo, householdId, user]);
+  // Recipe sets: the server copies subscribed sets' recipes for a household;
+  // the demo does the same with the bundled sets, in this browser.
+  const sets = useMemo(() => {
+    if (demo) {
+      return createLocalSetsSource("homebase:demo:recipe-sets", {
+        // Reads the latest list without re-creating the source on every change.
+        list: () => new Promise<Recipe[]>((resolve) => setRecipes((current) => { resolve(current); return current; })),
+        add: async (added) => setRecipes((current) => [...current, ...added].sort(byTitle)),
+        remove: async (ids) => {
+          setRecipes((current) => current.filter((recipe) => !ids.includes(recipe.id)));
+          setEntries((current) => current.map((entry) => (entry.recipeId && ids.includes(entry.recipeId) ? { ...entry, recipeId: null } : entry)));
+        },
+      });
+    }
+    return supabase && householdId && signedIn ? createSupabaseSetsSource(supabase, householdId) : null;
+  }, [demo, householdId, signedIn]);
 
   const saveRecipe = useCallback(async (draft: RecipeDraft) => {
     let saved: Recipe;
@@ -160,11 +167,11 @@ export function MealsProvider({ children, demoRecipes, demoEntries }: {
     canWrite: demo || signedIn,
     planMeal,
     removeMeal,
-    addStarters,
+    sets,
     saveRecipe,
     removeRecipe,
     refresh: load,
-  }), [addStarters, demo, entries, error, load, planMeal, recipes, removeMeal, removeRecipe, saveRecipe, signedIn, state]);
+  }), [demo, entries, error, load, planMeal, recipes, removeMeal, removeRecipe, saveRecipe, sets, signedIn, state]);
 
   return <MealsContext.Provider value={value}>{children}</MealsContext.Provider>;
 }

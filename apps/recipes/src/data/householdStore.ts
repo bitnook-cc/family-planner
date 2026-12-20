@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { recipeColumns as columns, toRecipe, toRecipeFields as toFields } from "@homebase/core";
+import { createSupabaseSetsSource, recipeColumns as columns, toRecipe, toRecipeFields as toFields } from "@homebase/core";
 import type { RecipeRow } from "@homebase/core";
 import type { RecipeStore } from "./types";
 
@@ -7,6 +7,7 @@ import type { RecipeStore } from "./types";
 export function createHouseholdStore(client: SupabaseClient, householdId: string, userId: string): RecipeStore {
   return {
     kind: "household",
+    sets: createSupabaseSetsSource(client, householdId),
     async list() {
       const { data, error } = await client.from("recipes").select(columns).eq("household_id", householdId).order("title");
       if (error) throw error;

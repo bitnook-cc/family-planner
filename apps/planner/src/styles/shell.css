@@ -554,3 +554,132 @@ body {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
 }
+
+/* ---------------------------------------------------------------------------
+ * Phone layout (usePhoneLayout): four tabs with Add raised in the middle of
+ * the bar, so nothing floats over the content.
+ * ------------------------------------------------------------------------- */
+
+.phone-layout .app-main {
+  padding-bottom: calc(var(--tabbar-height) + var(--safe-bottom) + 24px);
+}
+
+.phone-layout .quick-add.nav-capture {
+  position: static;
+  width: 56px;
+  height: 48px;
+  flex: none;
+  align-self: center;
+  margin: 0 4px;
+  border-radius: 18px;
+  box-shadow: 0 6px 16px color-mix(in srgb, #b45cf6 35%, transparent);
+}
+
+.phone-layout .nav-items {
+  align-items: stretch;
+}
+
+.phone-layout .nav-label {
+  font-size: 0.72rem;
+}
+
+.phone-today-links {
+  display: flex;
+  gap: 4px;
+}
+
+.phone-today-links .icon-link {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--area-ink);
+}
+
+.phone-today .page-header {
+  flex-wrap: nowrap;
+  min-height: 48px;
+}
+
+.phone-today .page-title h1 {
+  font-size: 1.35rem;
+  white-space: nowrap;
+}
+
+.phone-today .page-actions {
+  order: 3;
+  width: auto;
+}
+
+/* Weather stays, as a small chip; the phone shows the time itself. */
+.phone-today .status-cluster {
+  display: flex;
+  margin-left: auto;
+}
+
+.phone-today .status-weather .status-range {
+  display: none;
+}
+
+.phone-today .person-focus {
+  order: 0;
+  flex: none;
+  justify-self: start;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.phone-today .person-focus button {
+  min-width: 42px;
+  min-height: 42px;
+}
+
+/* A phone shows today and the next day or two; the calendar has the rest. */
+.phone-today .agenda-list {
+  max-height: 22rem;
+}
+
+.phone-today-stack {
+  display: grid;
+  gap: 14px;
+}
+
+.phone-today-stack > .card {
+  min-height: 0;
+}
+
+/* The shopping tile becomes a slim row: count on the left, Add on the right. */
+.phone-today .shopping-tile {
+  display: flex;
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 14px;
+}
+
+.phone-today .shopping-tile-count {
+  grid-template-columns: auto auto auto;
+  align-items: center;
+  gap: 10px;
+}
+
+.phone-today .shopping-tile-count strong {
+  font-size: var(--fs-2xl, 1.6rem);
+}
+
+.phone-today .shopping-tile-add {
+  width: 52px;
+  height: 52px;
+  border-radius: 16px;
+}
+
+/* The phone Today scrolls like any page instead of filling the screen. */
+.today-page.phone-today {
+  height: auto;
+  grid-template-rows: none;
+}

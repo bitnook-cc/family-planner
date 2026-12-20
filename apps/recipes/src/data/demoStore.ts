@@ -1,4 +1,4 @@
-import { loadStarterRecipes, normalizeShoppingName } from "@homebase/core";
+import { createLocalSetsSource, loadStarterRecipes, normalizeShoppingName } from "@homebase/core";
 import type { Recipe, RecipeStore, ShoppingLine } from "./types";
 
 const recipesKey = "homebase-recipes:demo:recipes:v2";
@@ -27,8 +27,14 @@ function write(key: string, value: unknown) {
  */
 export function createDemoStore(initial?: Recipe[]): RecipeStore {
   let recipes: Recipe[] | null = initial ?? read<Recipe[] | null>(recipesKey, null);
-  return {
+  const store: RecipeStore = {
     kind: "demo",
+    // The bundled sets, with subscriptions kept in this browser.
+    sets: createLocalSetsSource("homebase-recipes:demo:recipe-sets", {
+      list: () => store.list(),
+      add: async (added) => { await store.addMany(added); },
+      remove: async (ids) => { for (const id of ids) await store.remove(id); },
+    }),
     async list() {
       recipes ??= await loadStarterRecipes();
       return recipes;
@@ -59,4 +65,5 @@ export function createDemoStore(initial?: Recipe[]): RecipeStore {
       write(shoppingKey, [...list, ...lines.filter((line) => !titles.has(normalizeShoppingName(line.title)))]);
     },
   };
+  return store;
 }

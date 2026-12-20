@@ -1,6 +1,6 @@
 import { startTransition, useState } from "react";
 import { Navigate, NavLink, useNavigate, useSearchParams } from "react-router-dom";
-import { BookOpen, ChevronLeft, ChevronRight, Clock, Plus, Search, ShoppingBasket, Snowflake, Users, X } from "lucide-react";
+import { BookOpen, ChevronLeft, ChevronRight, Clock, Library, Plus, Search, ShoppingBasket, Snowflake, Users, X } from "lucide-react";
 import { RecipeFilterBar, useUnitSystem } from "@homebase/ui";
 import { formatMinutes, matchesFilters, noFilters, recipeMatches, totalMinutes } from "@homebase/core";
 import type { PlannedShoppingLine, Recipe, RecipeFilters } from "@homebase/core";
@@ -216,27 +216,11 @@ function RecipeBrowser({ onOpen, onNew, pickingFor, onCancelPick }: {
   pickingFor: string | null;
   onCancelPick: () => void;
 }) {
-  const { recipes, canWrite, addStarters } = useMeals();
-  const toast = useToast();
-  const [adding, setAdding] = useState(false);
-  const [addError, setAddError] = useState<string | null>(null);
+  const { recipes, canWrite } = useMeals();
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<RecipeFilters>(noFilters);
   const shown = recipes.filter((recipe) => recipeMatches(recipe, query) && matchesFilters(recipe, filters));
   const app = recipesUrl();
-
-  const addCollection = async () => {
-    setAdding(true);
-    setAddError(null);
-    try {
-      const count = await addStarters();
-      toast({ message: `Added ${count} recipes.` });
-    } catch {
-      setAddError("The starter recipes couldn't be added. Check your connection and try again.");
-    } finally {
-      setAdding(false);
-    }
-  };
 
   const pickBar = pickingFor ? (
     <div className="meal-pick-for" role="status">
@@ -250,15 +234,12 @@ function RecipeBrowser({ onOpen, onNew, pickingFor, onCancelPick }: {
       <div className="card meal-recipes-empty">
         <BookOpen size={28} aria-hidden="true" />
         <strong>No recipes yet</strong>
-        <p>Start with 91 well-reviewed meal-prep recipes (Austrian, Indian, fish, vegetarian and more), or write your own.</p>
+        <p>Subscribe to a recipe set (meal prep favourites, Austrian classics, one pot and more) to fill your collection, or write your own.</p>
         <div className="meal-recipes-empty-actions">
-          <button className="btn" disabled={adding || !canWrite} onClick={() => void addCollection()} type="button">
-            <BookOpen size={18} aria-hidden="true" />{adding ? "Adding recipes…" : "Add starter recipes"}
-          </button>
+          <NavLink className="btn" to="/meals/recipes/sets"><Library size={18} aria-hidden="true" />Browse recipe sets</NavLink>
           <button className="btn btn-secondary" disabled={!canWrite} onClick={onNew} type="button"><Plus size={18} aria-hidden="true" />New recipe</button>
           {app ? <a className="btn btn-ghost" href={app} rel="noreferrer" target="_blank">Open the Recipes app</a> : null}
         </div>
-        {addError ? <p className="settings-error" role="alert">{addError}</p> : null}
       </div>
     </>);
   }
@@ -271,7 +252,12 @@ function RecipeBrowser({ onOpen, onNew, pickingFor, onCancelPick }: {
         <Search size={18} aria-hidden="true" />
         <input aria-label="Search recipes" onChange={(event) => setQuery(event.target.value)} placeholder="Search by name, tag or ingredient" type="search" value={query} />
       </label>
-        {pickingFor ? null : <button className="btn" disabled={!canWrite} onClick={onNew} type="button"><Plus size={18} aria-hidden="true" />New recipe</button>}
+        {pickingFor ? null : (
+          <div className="meal-recipes-actions">
+            <NavLink aria-label="Recipe sets" className="btn btn-secondary" to="/meals/recipes/sets"><Library size={18} aria-hidden="true" /><span className="meal-action-label">Sets</span></NavLink>
+            <button aria-label="New recipe" className="btn" disabled={!canWrite} onClick={onNew} type="button"><Plus size={18} aria-hidden="true" /><span className="meal-action-label">New recipe</span></button>
+          </div>
+        )}
       </div>
       <RecipeFilterBar filters={filters} onChange={setFilters} recipes={recipes} />
       <p className="subtle meal-count" role="status">
