@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { formatMethod, ingredientsToText, parseIngredients, totalMinutes } from "./ingredients";
 import starters from "./starterRecipes.json";
+import more from "./sets/more.json";
 import onePot from "./sets/one-pot.json";
 import recipeSets from "./recipeSets.json";
 import type { StarterRecipe } from "./starterRecipes";
@@ -8,7 +9,7 @@ import type { RecipeSetDefinition } from "./sets";
 
 const recipes = starters as StarterRecipe[];
 /** Every curated recipe: the starter collection and later batches for the recipe sets. */
-const catalogue = [...recipes, ...(onePot as StarterRecipe[])];
+const catalogue = [...recipes, ...(onePot as StarterRecipe[]), ...(more as StarterRecipe[])];
 const sets = recipeSets as RecipeSetDefinition[];
 
 /** The tag vocabulary the collection was written against, so search and filters stay tidy. */

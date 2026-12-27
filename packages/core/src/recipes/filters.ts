@@ -31,8 +31,8 @@ export const tagGroups = [
     id: "dish",
     label: "Dish",
     tags: [
-      "bake", "bowl", "burger", "casserole", "curry", "dumplings", "meatballs", "noodles", "pasta", "pie", "pizza",
-      "rice", "risotto", "roast", "salad", "sandwich", "soup", "stew", "stir-fry", "tacos", "wrap",
+      "bake", "bowl", "bread", "burger", "casserole", "cocktail", "curry", "drink", "dumplings", "meatballs", "noodles", "pasta", "pie", "pizza",
+      "rice", "risotto", "roast", "salad", "sandwich", "sauce", "soup", "stew", "stir-fry", "tacos", "wrap",
     ],
   },
   {

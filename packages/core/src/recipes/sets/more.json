@@ -1,0 +1,106 @@
+[
+  {
+    "slug": "egg-fried-rice",
+    "title": "Egg fried rice",
+    "summary": "Fifteen-minute fried rice with egg, bacon and vegetables in a savoury oyster and soy sauce; best with cold rice from the day before.",
+    "servings": 2,
+    "prepMinutes": 5,
+    "cookMinutes": 10,
+    "fridgeDays": null,
+    "freezerFriendly": false,
+    "ingredients": [
+      {
+        "name": "neutral oil",
+        "quantity": 2,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "onion",
+        "quantity": 0.5,
+        "unit": null,
+        "note": "finely chopped"
+      },
+      {
+        "name": "garlic",
+        "quantity": 2,
+        "unit": "cloves",
+        "note": "finely chopped"
+      },
+      {
+        "name": "bacon",
+        "quantity": 120,
+        "unit": "g",
+        "note": "chopped; optional, or use ham"
+      },
+      {
+        "name": "mixed vegetables",
+        "quantity": 1,
+        "unit": "cup",
+        "note": "diced, fresh or frozen; up to 1½ cups"
+      },
+      {
+        "name": "cooked white rice",
+        "quantity": 2,
+        "unit": "cups",
+        "note": "packed; cold, from the day before"
+      },
+      {
+        "name": "eggs",
+        "quantity": 3,
+        "unit": null,
+        "note": "beaten"
+      },
+      {
+        "name": "spring onions",
+        "quantity": 0.75,
+        "unit": "cup",
+        "note": "sliced"
+      },
+      {
+        "name": "Chinese cooking wine",
+        "quantity": 1,
+        "unit": "tbsp",
+        "note": "or mirin or dry sherry"
+      },
+      {
+        "name": "oyster sauce",
+        "quantity": 1,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "light soy sauce",
+        "quantity": 1,
+        "unit": "tbsp",
+        "note": null
+      },
+      {
+        "name": "sesame oil",
+        "quantity": 1,
+        "unit": "tsp",
+        "note": "optional"
+      },
+      {
+        "name": "ground white pepper",
+        "quantity": 0.25,
+        "unit": "tsp",
+        "note": null
+      }
+    ],
+    "method": "Get everything chopped and measured first; the cooking is fast.\nHeat {1½ tbsp} oil in a wok or large frying pan over high heat until it just smokes.\nFry the onion, garlic and bacon for about 1½ minutes, until the bacon starts to colour.\nAdd the vegetables, straight from the freezer if you like, and cook for 2 minutes until the water has gone.\nAdd the rice, cooking wine, oyster sauce, soy sauce, sesame oil and pepper and toss for 1½ minutes, until the rice is hot and dry.\nPush the rice aside, add the last {½ tbsp} oil to the gap and scramble the eggs there until fully set.\nToss the egg and spring onions through the rice and serve at once.",
+    "tags": [
+      "eggs",
+      "pork",
+      "dinner",
+      "lunch",
+      "chinese",
+      "rice",
+      "dairy-free",
+      "one-pan",
+      "quick"
+    ],
+    "sourceUrl": "https://www.recipetineats.com/egg-fried-rice/",
+    "photoUrl": "https://www.recipetineats.com/tachyon/2018/03/Egg-Fried-Rice_5-1.jpg"
+  }
+]

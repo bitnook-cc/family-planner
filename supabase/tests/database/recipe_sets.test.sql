@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(26);
 
 insert into auth.users (id, email, raw_user_meta_data)
 values ('10000000-0000-4000-8000-000000000031', 'sets-a@homebase.test', '{"full_name":"Sets A"}'),
@@ -76,6 +76,36 @@ select is(
 select throws_ok(
   $test$select public.add_catalogue_recipe(current_setting('test.household_b')::uuid, 'lemon-orzo')$test$,
   '42501', null, 'Cannot add recipes to another household');
+
+-- A private set belongs to household A alone.
+reset role;
+insert into public.recipe_catalogue (slug, title, private_to) values ('book-dal', 'Book dal', current_setting('test.household_a')::uuid);
+insert into public.recipe_sets (id, title, private_to) values ('our-book', 'Our cookbook', current_setting('test.household_a')::uuid);
+insert into public.recipe_set_items (set_id, recipe_slug) values ('our-book', 'book-dal');
+-- Even a subscription that should not exist gets nothing.
+insert into public.recipe_set_subscriptions (household_id, set_id, created_by)
+values (current_setting('test.household_b')::uuid, 'our-book', '10000000-0000-4000-8000-000000000032');
+select public.sync_recipe_sets(null);
+select is((select count(*)::integer from public.recipes where household_id = current_setting('test.household_b')::uuid), 0, 'Private recipes are never copied to another household');
+delete from public.recipe_set_subscriptions where set_id = 'our-book';
+
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000032', true);
+set local role authenticated;
+select is(
+  (select count(*)::integer from public.recipe_sets where id = 'our-book')
+  + (select count(*)::integer from public.recipe_catalogue where slug = 'book-dal')
+  + (select count(*)::integer from public.recipe_set_items where set_id = 'our-book'), 0, 'Other households cannot see a private set, its recipes or its items');
+select throws_ok(
+  $test$select public.subscribe_recipe_set(current_setting('test.household_b')::uuid, 'our-book')$test$,
+  'P0002', null, 'Other households cannot subscribe to a private set');
+select throws_ok(
+  $test$select public.add_catalogue_recipe(current_setting('test.household_b')::uuid, 'book-dal')$test$,
+  'P0002', null, 'Other households cannot add a private recipe');
+select is((select count(*)::integer from public.recipe_sets where id = 'one-pot'), 1, 'Shared sets stay visible to everyone');
+
+select set_config('request.jwt.claim.sub', '10000000-0000-4000-8000-000000000031', true);
+select is((select count(*)::integer from public.recipe_set_items where set_id = 'our-book'), 1, 'The household sees its private set');
+select is(public.subscribe_recipe_set(current_setting('test.household_a')::uuid, 'our-book'), 1, 'The household can subscribe to its private set');
 
 reset role;
 select * from finish();

@@ -74,6 +74,8 @@ Households get recipes by subscribing to the curated **recipe sets** in the Meal
 pnpm recipes:publish
 ```
 
+A set only one household may see (say, from a cookbook you own) goes in the gitignored `private/recipe-sets/`; the script header describes the format.
+
 Run validation inside the container:
 
 ```sh

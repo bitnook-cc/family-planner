@@ -117,13 +117,13 @@ describe("Meals", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Recipe sets" })).toBeInTheDocument();
     const sets = within(await screen.findByRole("list", { name: "Recipe sets" }));
     await user.click(sets.getByRole("button", { name: "Subscribe to One pot and one pan" }));
-    expect(await screen.findByText("Added 25 recipes from One pot and one pan. New ones will arrive by themselves.")).toBeInTheDocument();
+    expect(await screen.findByText("Added 26 recipes from One pot and one pan. New ones will arrive by themselves.")).toBeInTheDocument();
     expect(await sets.findByRole("button", { name: "Unsubscribe from One pot and one pan" })).toBeInTheDocument();
     // Recipes already in the collection aren't added twice.
     await user.click(sets.getByRole("button", { name: "Subscribe to Indian batch cooking" }));
     expect(await screen.findByText("Added 8 recipes from Indian batch cooking. New ones will arrive by themselves.")).toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: "Recipes" }));
-    expect(await screen.findByText("33 recipes")).toBeInTheDocument();
+    expect(await screen.findByText("34 recipes")).toBeInTheDocument();
   });
 
   it("shows a set's recipes to add one by one or subscribe to", async () => {
@@ -131,17 +131,17 @@ describe("Meals", () => {
     renderMeals("/meals/recipes/sets", [], []);
     await user.click(await screen.findByRole("button", { name: "See the recipes in One pot and one pan" }));
     expect(await screen.findByRole("heading", { name: "One pot and one pan" })).toBeInTheDocument();
-    expect(screen.getByText("25 recipes · 0 in your library")).toBeInTheDocument();
+    expect(screen.getByText("26 recipes · 0 in your library")).toBeInTheDocument();
     const list = within(screen.getByRole("list", { name: "Recipes in One pot and one pan" }));
     expect(list.queryByText("In your library")).not.toBeInTheDocument();
     await user.click(list.getByRole("button", { name: "Add Jambalaya" }));
     expect(await screen.findByText("Added Jambalaya to your recipes.")).toBeInTheDocument();
     expect(await list.findByText("In your library")).toBeInTheDocument();
-    expect(screen.getByText("25 recipes · 1 in your library")).toBeInTheDocument();
+    expect(screen.getByText("26 recipes · 1 in your library")).toBeInTheDocument();
     // Subscribing adds the rest.
     await user.click(screen.getByRole("button", { name: "Subscribe to One pot and one pan" }));
-    expect(await screen.findByText("Added 24 recipes from One pot and one pan. New ones will arrive by themselves.")).toBeInTheDocument();
-    expect(await screen.findByText("25 recipes · you have them all")).toBeInTheDocument();
+    expect(await screen.findByText("Added 25 recipes from One pot and one pan. New ones will arrive by themselves.")).toBeInTheDocument();
+    expect(await screen.findByText("26 recipes · you have them all")).toBeInTheDocument();
     // A recipe in the library opens from the set.
     await user.click(list.getByRole("button", { name: "Jambalaya" }));
     expect(await screen.findByRole("heading", { name: "Jambalaya" })).toBeInTheDocument();

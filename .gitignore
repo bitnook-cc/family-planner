@@ -15,6 +15,9 @@ dev-dist/
 .env.*
 !.env.example
 
+# Private recipe sets (see scripts/publish-recipe-sets.mjs)
+private/
+
 # Supabase local state
 .supabase/
 supabase/.branches/

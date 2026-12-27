@@ -63,6 +63,7 @@ export interface RecipeSetsSource {
 /** Curated recipes beyond the starter collection, one file per batch. */
 const extraRecipeFiles: Array<() => Promise<{ default: unknown }>> = [
   () => import("./sets/one-pot.json"),
+  () => import("./sets/more.json"),
 ];
 
 /** Every curated recipe, keyed by slug, and the set definitions. */

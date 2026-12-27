@@ -13,6 +13,11 @@
  *   starterRecipes.json and sets/*.json   the catalogue (recipes, keyed by slug)
  *   recipeSets.json                       the sets: id, title, description, recipe slugs
  *
+ * Private sets, which only one household can see, are in the gitignored
+ * private/recipe-sets/*.json: { household, id, title, description, recipes },
+ * with the household's id and the full recipes. Use them for recipes that
+ * aren't ours to share, such as ones from a cookbook the household owns.
+ *
  * Uses SUPABASE_ACCESS_TOKEN and SUPABASE_PROJECT_REF from the gitignored .env
  * and the Supabase Management API.
  *
@@ -21,7 +26,7 @@
  * with households that have it. A set missing from recipeSets.json is only
  * reported, never deleted, because deleting it would drop its subscriptions.
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -43,6 +48,14 @@ const catalogue = [
 ];
 const sets = readJson(join(folder, "recipeSets.json"));
 
+const privateFolder = join(root, "private/recipe-sets");
+for (const name of existsSync(privateFolder) ? readdirSync(privateFolder).filter((file) => file.endsWith(".json")).sort() : []) {
+  const { household, recipes, ...set } = readJson(join(privateFolder, name));
+  if (!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(household ?? "")) throw new Error(`${name} needs the id of the household it belongs to.`);
+  catalogue.push(...recipes.map((recipe) => ({ ...recipe, privateTo: household })));
+  sets.push({ ...set, privateTo: household, recipes: recipes.map((recipe) => recipe.slug) });
+}
+
 // Check the sources before touching the database.
 const slugs = new Set();
 for (const recipe of catalogue) {
@@ -62,9 +75,9 @@ if (recipesJson.includes(quote) || setsJson.includes(quote)) throw new Error("Th
 const recipeRows = `jsonb_to_recordset(${quote}${recipesJson}${quote}::jsonb) as r(
     slug text, title text, summary text, servings integer, "prepMinutes" integer, "cookMinutes" integer,
     "fridgeDays" integer, "freezerFriendly" boolean, ingredients jsonb, method text, tags text[],
-    "sourceUrl" text, "photoUrl" text
+    "sourceUrl" text, "photoUrl" text, "privateTo" uuid
   )`;
-const setRows = `jsonb_to_recordset(${quote}${setsJson}${quote}::jsonb) as s(id text, title text, description text, position integer, recipes text[])`;
+const setRows = `jsonb_to_recordset(${quote}${setsJson}${quote}::jsonb) as s(id text, title text, description text, position integer, recipes text[], "privateTo" uuid)`;
 const itemRows = `(select s.id as set_id, item.slug as recipe_slug, item.position::integer as position
     from ${setRows}
     cross join lateral unnest(s.recipes) with ordinality as item(slug, position)) as i`;
@@ -72,27 +85,27 @@ const itemRows = `(select s.id as set_id, item.slug as recipe_slug, item.positio
 const publish = `
 insert into public.recipe_catalogue as c (
   slug, title, summary, servings, prep_minutes, cook_minutes, fridge_days, freezer_friendly,
-  ingredients, method, tags, source_url, photo_url
+  ingredients, method, tags, source_url, photo_url, private_to
 )
 select r.slug, r.title, r.summary, r.servings, r."prepMinutes", r."cookMinutes", r."fridgeDays",
   coalesce(r."freezerFriendly", false), coalesce(r.ingredients, '[]'::jsonb), r.method,
-  coalesce(r.tags, '{}'), r."sourceUrl", r."photoUrl"
+  coalesce(r.tags, '{}'), r."sourceUrl", r."photoUrl", r."privateTo"
 from ${recipeRows}
 on conflict (slug) do update set
   title = excluded.title, summary = excluded.summary, servings = excluded.servings,
   prep_minutes = excluded.prep_minutes, cook_minutes = excluded.cook_minutes, fridge_days = excluded.fridge_days,
   freezer_friendly = excluded.freezer_friendly, ingredients = excluded.ingredients, method = excluded.method,
-  tags = excluded.tags, source_url = excluded.source_url, photo_url = excluded.photo_url, updated_at = now()
+  tags = excluded.tags, source_url = excluded.source_url, photo_url = excluded.photo_url, private_to = excluded.private_to, updated_at = now()
 where (c.title, c.summary, c.servings, c.prep_minutes, c.cook_minutes, c.fridge_days, c.freezer_friendly,
-       c.ingredients, c.method, c.tags, c.source_url, c.photo_url)
+       c.ingredients, c.method, c.tags, c.source_url, c.photo_url, c.private_to)
   is distinct from
       (excluded.title, excluded.summary, excluded.servings, excluded.prep_minutes, excluded.cook_minutes, excluded.fridge_days,
-       excluded.freezer_friendly, excluded.ingredients, excluded.method, excluded.tags, excluded.source_url, excluded.photo_url);
+       excluded.freezer_friendly, excluded.ingredients, excluded.method, excluded.tags, excluded.source_url, excluded.photo_url, excluded.private_to);
 
-insert into public.recipe_sets as t (id, title, description, position)
-select s.id, s.title, s.description, s.position from ${setRows}
-on conflict (id) do update set title = excluded.title, description = excluded.description, position = excluded.position, updated_at = now()
-where (t.title, t.description, t.position) is distinct from (excluded.title, excluded.description, excluded.position);
+insert into public.recipe_sets as t (id, title, description, position, private_to)
+select s.id, s.title, s.description, s.position, s."privateTo" from ${setRows}
+on conflict (id) do update set title = excluded.title, description = excluded.description, position = excluded.position, private_to = excluded.private_to, updated_at = now()
+where (t.title, t.description, t.position, t.private_to) is distinct from (excluded.title, excluded.description, excluded.position, excluded.private_to);
 
 delete from public.recipe_set_items existing
 where existing.set_id in (select s.id from ${setRows})
@@ -159,7 +172,7 @@ for (const set of before) {
   const subscribers = set.subscribers ? `, reaching ${set.subscribers} subscribed ${set.subscribers === 1 ? "household" : "households"}` : "";
   console.log(`${set.title}: ${set.new_recipes} new ${set.new_recipes === 1 ? "recipe" : "recipes"}${set.new_recipes ? subscribers : ""}`);
 }
-for (const orphan of orphans) console.log(`Note: the set ${orphan.id} is in the database but not in recipeSets.json; it was left as it is.`);
+for (const orphan of orphans) console.log(`Note: the set ${orphan.id} is in the database but not in recipeSets.json or private/; it was left as it is.`);
 
 if (dryRun) {
   console.log(`Dry run: ${catalogue.length} catalogue recipes and ${sets.length} sets checked; nothing was changed.`);
